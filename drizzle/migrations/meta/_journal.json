@@ -257,8 +257,6 @@
     {
       "idx": 36,
       "version": "7",
-      "when": 1795600000000,
-      "tag": "0036_daily_reminders",
       "when": 1795497977770,
       "tag": "0036_profiles_timezone",
       "breakpoints": true
@@ -282,6 +280,13 @@
       "version": "7",
       "when": 1795685835811,
       "tag": "0039_pods_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795937826625,
+      "tag": "0040_daily_reminders",
       "breakpoints": true
     }
   ]
