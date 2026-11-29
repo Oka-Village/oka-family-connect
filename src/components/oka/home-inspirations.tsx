@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTodayReminder } from "@/lib/daily-reminders";
+import { dailyQuote } from "@/lib/home-content";
 import { FULL_ACCESS_OPENS_AT } from "@/lib/member-access";
 import { currentKey, periodLabel, useTheme } from "@/lib/themes";
 
@@ -36,6 +37,17 @@ function MonthlyThemeBanner() {
         <span className="ml-3 text-sm">days until the whole home opens on December 1</span>
       </p>
     </section>
+  );
+}
+
+function QuoteOfDay() {
+  const { quote, author } = dailyQuote();
+  return (
+    <article className="surface-card flex h-full flex-col p-6 md:p-8">
+      <p className="section-label">Quote of the Day</p>
+      <p className="mt-5 flex-1 font-serif text-[22px] italic leading-[1.35] text-foreground md:text-[26px]">“{quote}”</p>
+      <p className="mt-4 text-sm text-muted-foreground">— {author}</p>
+    </article>
   );
 }
 
@@ -96,15 +108,16 @@ function WeeklyThemeCard() {
   );
 }
 
-/** Month / day / week from admin themes only. */
+/** Daily quote plus custom themes with yearly-plan reminder fallbacks. */
 export function HomeInspirations() {
   return (
     <section aria-label="Today's inspirations" className="flex flex-col gap-8 md:gap-10">
       <MonthlyThemeBanner />
       <div className="grid gap-4 md:grid-cols-2">
-        <DailyReminderCard />
+        <QuoteOfDay />
         <WeeklyThemeCard />
       </div>
+      <DailyReminderCard />
     </section>
   );
 }

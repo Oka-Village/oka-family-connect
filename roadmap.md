@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Restore Quote of the Day alongside Weekly Theme and put Daily Reminder below; retain existing custom-theme and yearly-plan sources. Four quote tests passed, build OK, and requesting-user Home verified at desktop/572px with loaded cards and no page errors; no publishing.
+
 - [x] Enable empty-title clearing of existing themes with verified scoped deletion, retain blank-new validation, and reload saved content on every Edit click; three focused tests and build pass. Authenticated Admin flow is blocked because the requesting account redirects to Events without staff access; no permissions changed.
 
 - [x] Restore the screenshot-style inline Month/Week/Day theme editor with period lookup, image upload and save/update, keeping live cards and existing authorization. Three related date tests and build pass; isolated signed-in desktop/mobile rendering and future-period loading verified. Real Admin save was not exercised because the requester session redirects to Events without staff access; no permissions changed.
