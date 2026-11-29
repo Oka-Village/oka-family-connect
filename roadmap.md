@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Enable empty-title clearing of existing themes with verified scoped deletion, retain blank-new validation, and reload saved content on every Edit click; three focused tests and build pass. Authenticated Admin flow is blocked because the requesting account redirects to Events without staff access; no permissions changed.
+
 - [x] Restore the screenshot-style inline Month/Week/Day theme editor with period lookup, image upload and save/update, keeping live cards and existing authorization. Three related date tests and build pass; isolated signed-in desktop/mobile rendering and future-period loading verified. Real Admin save was not exercised because the requester session redirects to Events without staff access; no permissions changed.
 
 - [x] Apply existing daily-theme SQL as 0041, verify live day/date constraints, and resolve merged theme-editor conflicts while preserving image resizing; three reminder tests passed. Historical 0038 Pods skip left untouched.
