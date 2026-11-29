@@ -43,7 +43,7 @@ export async function sendResendMessage(input: {
   text: string;
   html: string;
   from?: string;
-  replyTo?: string;
+  replyTo?: string | string[];
   attachment?: MailAttachment | null | undefined;
   idempotencyKey?: string;
 }) {
@@ -76,13 +76,22 @@ export async function sendResendMessage(input: {
   }
 }
 
-export async function sendResendEmail(input: { to: string; notice: EventNotice; attachment?: MailAttachment | null | undefined; idempotencyKey?: string }) {
+export async function sendResendEmail(input: {
+  to: string;
+  notice: EventNotice;
+  attachment?: MailAttachment | null | undefined;
+  idempotencyKey?: string;
+  from?: string;
+  replyTo?: string | string[];
+}) {
   return sendResendMessage({
     to: input.to,
     subject: input.notice.subject,
     text: noticeText(input.notice),
     html: renderNoticeHtml(input.notice),
     attachment: input.attachment,
+    ...(input.from ? { from: input.from } : {}),
+    ...(input.replyTo ? { replyTo: input.replyTo } : {}),
     ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
   });
 }
