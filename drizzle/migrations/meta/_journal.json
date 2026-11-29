@@ -302,6 +302,13 @@
       "when": 1795944772351,
       "tag": "0042_daily_reminders_signed_in_read",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795949637510,
+      "tag": "0043_optional_profile_contact",
+      "breakpoints": true
     }
   ]
 }
