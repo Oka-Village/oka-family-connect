@@ -35,6 +35,13 @@ beforeEach(() => {
 });
 
 describe("welcome email delivery", () => {
+  it("sends automatically after approval with no activation override", async () => {
+    vi.stubEnv("WELCOME_EMAILS_ENABLED", undefined);
+    await expect(sendWelcomeEmailToMember(input)).resolves.toMatchObject({ ok: true, id: "email-id" });
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ to: input.email }));
+  });
+
   it("claims a member once and skips every later duplicate before provider send", async () => {
     mocks.maybeSingle
       .mockResolvedValueOnce({ data: { id: input.userId }, error: null })

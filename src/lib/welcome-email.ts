@@ -16,9 +16,9 @@ export function welcomeFirstName(displayName: string | null | undefined) {
   return displayName === "A new member" ? "there" : firstNameFromDisplayName(displayName);
 }
 
-/** Explicit server opt-in keeps member sends paused while Liran reviews a real test. */
+/** Approved welcome emails send by default; an explicit false remains an emergency pause. */
 export function welcomeEmailAutomationEnabled(value: string | undefined) {
-  return value === "true";
+  return value !== "false";
 }
 
 /** The member UUID is also the notification-row UUID, making the claim atomic without a migration. */

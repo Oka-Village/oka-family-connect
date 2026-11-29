@@ -41,8 +41,8 @@ describe("welcome email", () => {
     expect(message.html).not.toContain("Hi <Fabia>,");
   });
 
-  it("keeps automatic member delivery disabled until explicitly activated", () => {
-    expect(welcomeEmailAutomationEnabled(undefined)).toBe(false);
+  it("automatically sends approved welcome emails without a separate activation setting", () => {
+    expect(welcomeEmailAutomationEnabled(undefined)).toBe(true);
     expect(welcomeEmailAutomationEnabled("false")).toBe(false);
     expect(welcomeEmailAutomationEnabled("true")).toBe(true);
   });
