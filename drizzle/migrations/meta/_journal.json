@@ -295,6 +295,13 @@
       "when": 1795941116055,
       "tag": "0041_themes_day_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795944772351,
+      "tag": "0042_daily_reminders_signed_in_read",
+      "breakpoints": true
     }
   ]
 }
