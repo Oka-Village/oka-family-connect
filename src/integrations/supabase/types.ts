@@ -372,42 +372,6 @@ export type Database = {
           },
         ]
       }
-      daily_reminders: {
-        Row: {
-          body: string
-          created_at: string
-          day_number: number
-          id: string
-          month_day: string
-          month_number: number
-          month_title: string
-          week_number: number
-          week_title: string
-        }
-        Insert: {
-          body: string
-          created_at?: string
-          day_number: number
-          id?: string
-          month_day: string
-          month_number: number
-          month_title: string
-          week_number: number
-          week_title: string
-        }
-        Update: {
-          body?: string
-          created_at?: string
-          day_number?: number
-          id?: string
-          month_day?: string
-          month_number?: number
-          month_title?: string
-          week_number?: number
-          week_title?: string
-        }
-        Relationships: []
-      }
       event_contributions: {
         Row: {
           base_points: number
