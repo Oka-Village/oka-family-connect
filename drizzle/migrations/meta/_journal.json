@@ -260,6 +260,13 @@
       "when": 1795600000000,
       "tag": "0036_daily_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795601000000,
+      "tag": "0037_themes_day_kind",
+      "breakpoints": true
     }
   ]
 }

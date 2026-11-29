@@ -1,5 +1,4 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTodayReminder } from "@/lib/daily-reminders";
 import { FULL_ACCESS_OPENS_AT } from "@/lib/member-access";
 import { currentKey, periodLabel, useTheme } from "@/lib/themes";
 
@@ -40,7 +39,8 @@ function MonthlyThemeBanner() {
 }
 
 function DailyReminderCard() {
-  const { data, isLoading, isError } = useTodayReminder();
+  const { data, isLoading, isError } = useTheme("day");
+  const text = data?.body?.trim() || data?.title?.trim() || null;
   return (
     <article className="surface-card flex h-full flex-col p-6 md:p-8">
       <p className="section-label">Daily Reminder</p>
@@ -49,8 +49,8 @@ function DailyReminderCard() {
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-2/3" />
         </div>
-      ) : data ? (
-        <p className="mt-5 flex-1 font-serif text-[22px] italic leading-[1.35] text-foreground md:text-[26px]">“{data.body}”</p>
+      ) : text ? (
+        <p className="mt-5 flex-1 font-serif text-[22px] italic leading-[1.35] text-foreground md:text-[26px]">“{text}”</p>
       ) : (
         <p className="mt-4 font-serif text-xl italic text-muted-foreground">
           {isError ? "The reminder couldn't load just now." : "No reminder for today yet. Something gentle is on its way."}
@@ -61,7 +61,7 @@ function DailyReminderCard() {
 }
 
 function WeeklyThemeCard() {
-  const { data, isLoading, isError } = useTodayReminder();
+  const { data, isLoading, isError } = useTheme("week");
   return (
     <article className="surface-card flex h-full flex-col p-6 md:p-8">
       <p className="section-label">Weekly Theme</p>
@@ -72,8 +72,8 @@ function WeeklyThemeCard() {
         </div>
       ) : data ? (
         <>
-          <h3 className="mt-5 font-serif text-[28px] leading-tight text-foreground md:text-[32px]">{data.week_title}</h3>
-          {data.month_title ? <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-[15px]">{data.month_title}</p> : null}
+          <h3 className="mt-5 font-serif text-[28px] leading-tight text-foreground md:text-[32px]">{data.title}</h3>
+          {data.body ? <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-[15px]">{data.body}</p> : null}
         </>
       ) : (
         <p className="mt-4 font-serif text-xl italic text-muted-foreground">
@@ -84,7 +84,7 @@ function WeeklyThemeCard() {
   );
 }
 
-/** Monthly banner from themes; Daily Reminder and Weekly Theme from today's plan row. */
+/** Month / day / week from admin themes only. */
 export function HomeInspirations() {
   return (
     <section aria-label="Today's inspirations" className="flex flex-col gap-8 md:gap-10">
