@@ -58,7 +58,7 @@ type DeliveryRow = {
   status: string;
   attempt_count: number;
   payload: StoredMail | null;
-  event_id: string;
+  event_id: string | null;
 };
 
 type EventRecord = {
@@ -545,6 +545,7 @@ export async function retryDelivery(id: string) {
   const row = data as DeliveryRow | null;
   if (!row || !row.payload?.text) return { ok: false as const, skipped: true as const };
   if (["reminder_7d", "reminder_24h"].includes(row.template_key)) {
+    if (!row.event_id) return { ok: true as const, skipped: true as const };
     const event = await loadEvent(row.event_id);
     if (!event || event.status !== "published") return { ok: true as const, skipped: true as const };
   }
@@ -555,6 +556,7 @@ export async function retryDelivery(id: string) {
     kumoji: row.payload.text.includes(KUMOJI),
     mood: row.payload.text.includes(KUMOJI_JOY) ? "joy" : "warm",
   };
+  const isStaffCampaign = row.template_key === "staff_campaign" || row.template_key.startsWith("staff_campaign:");
   return claimAndFinish(row, async () => {
     if (row.channel === "slack") {
       const slack = await sendSlackEventAlert(row.payload?.text ?? "");
@@ -562,12 +564,23 @@ export async function retryDelivery(id: string) {
     }
     if (row.channel === "in_app") {
       const note = await db().from("notifications").insert({
-        user_id: row.recipient_key, type: row.template_key, title: notice.subject, body: row.payload?.text, link: `/events/${row.event_id}`,
+        user_id: row.recipient_key, type: row.template_key, title: notice.subject, body: row.payload?.text, link: row.event_id ? `/events/${row.event_id}` : null,
       });
       if (note.error) return { ok: false, reason: "failed" as const, error: note.error.message };
       return { ok: true };
     }
     if (!row.recipient_address) return { ok: false, reason: "failed" as const, error: "No email address" };
+    if (isStaffCampaign) {
+      const { STAFF_MAIL_FROM, STAFF_MAIL_REPLY_TO } = await import("@/lib/staff-mail");
+      const sent = await sendResendEmail({
+        to: row.recipient_address,
+        notice,
+        attachment: row.payload?.attachment,
+        from: STAFF_MAIL_FROM,
+        replyTo: [...STAFF_MAIL_REPLY_TO],
+      });
+      return sent.ok ? { ok: true } : { ok: false, reason: sent.reason, error: sent.reason === "failed" ? sent.error : undefined };
+    }
     const sent = await sendResendEmail({
       to: row.recipient_address,
       notice,
@@ -590,6 +603,15 @@ export async function sendDeliveryPreviewTo(input: { deliveryId: string; to: str
     kumoji: row.payload.text.includes(KUMOJI),
     mood: row.payload.text.includes(KUMOJI_JOY) ? "joy" : "warm",
   };
+  if (!row.event_id) {
+    const { sendStaffMailTestTo } = await import("@/server/staff-mail.server");
+    return sendStaffMailTestTo({
+      to: input.to,
+      recipientKey: input.recipientKey,
+      subject: row.payload.subject,
+      body: row.payload.text,
+    });
+  }
   return deliver({
     templateKey: `${row.template_key}:test`,
     channel: "email",

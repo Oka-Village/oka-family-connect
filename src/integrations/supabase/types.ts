@@ -1000,7 +1000,7 @@ export type Database = {
           channel: string
           created_at: string
           error: string | null
-          event_id: string
+          event_id: string | null
           id: string
           payload: Json | null
           recipient_address: string | null
@@ -1019,7 +1019,7 @@ export type Database = {
           channel: string
           created_at?: string
           error?: string | null
-          event_id: string
+          event_id?: string | null
           id?: string
           payload?: Json | null
           recipient_address?: string | null
@@ -1038,7 +1038,7 @@ export type Database = {
           channel?: string
           created_at?: string
           error?: string | null
-          event_id?: string
+          event_id?: string | null
           id?: string
           payload?: Json | null
           recipient_address?: string | null
@@ -1311,6 +1311,7 @@ export type Database = {
         Row: {
           age_range: string | null
           complimentary_access: boolean
+          contact: string | null
           created_at: string
           display_name: string | null
           gift_excited_to_give: string | null
@@ -1338,6 +1339,7 @@ export type Database = {
         Insert: {
           age_range?: string | null
           complimentary_access?: boolean
+          contact?: string | null
           created_at?: string
           display_name?: string | null
           gift_excited_to_give?: string | null
@@ -1365,6 +1367,7 @@ export type Database = {
         Update: {
           age_range?: string | null
           complimentary_access?: boolean
+          contact?: string | null
           created_at?: string
           display_name?: string | null
           gift_excited_to_give?: string | null

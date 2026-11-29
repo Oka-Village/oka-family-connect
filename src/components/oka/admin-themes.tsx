@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toWebImage } from "@/lib/web-image";
+import { themeSubmitAction } from "@/lib/theme-submit";
 import { THEME_BUCKET, currentKey, isValidThemeKey, periodLabel, useTheme, type ThemeKind, type ThemeRow } from "@/lib/themes";
 
 const KIND_LABEL: Record<ThemeKind, string> = { month: "Month", week: "Week", day: "Day" };
@@ -30,7 +31,7 @@ function LivePreview({ kind, onEdit }: { kind: ThemeKind; onEdit: () => void }) 
         <p className="section-label">Live {kind === "month" ? "this month" : kind === "week" ? "this week" : "today"} · {periodLabel(kind, currentKey(kind))}</p>
         <p className="mt-1 truncate font-serif text-xl text-foreground">{isLoading ? "…" : data?.title ?? "Nothing set yet"}</p>
       </div>
-      <Button type="button" variant="outline" className="shrink-0 rounded-full" onClick={onEdit}>Edit</Button>
+      {data && <Button type="button" variant="outline" className="shrink-0 rounded-full" onClick={onEdit}>Edit</Button>}
     </div>
   );
 }
@@ -48,7 +49,8 @@ function ThemeForm({ kind, period, snapshot, prefill, onSavingChange }: {
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(prefill && Boolean(snapshot));
+  const saved = Boolean(snapshot);
+  const action = themeSubmitAction(title, saved);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -59,10 +61,22 @@ function ThemeForm({ kind, period, snapshot, prefill, onSavingChange }: {
   }, [file]);
 
   async function save() {
-    if (saving || !title.trim()) return;
+    if (saving || action === "disabled") return;
     setSaving(true);
     onSavingChange(true);
     try {
+      if (action === "clear" && snapshot) {
+        const { data, error } = await supabase.from("themes").delete().eq("id", snapshot.id).eq("kind", kind).eq("period_key", period).select("id");
+        if (error) throw error;
+        if (!data?.some((row) => row.id === snapshot.id)) throw new Error("Theme wasn't removed. Please try again.");
+        setTitle("");
+        setBody("");
+        setFile(null);
+        if (fileInput.current) fileInput.current.value = "";
+        await qc.invalidateQueries({ queryKey: ["theme"] });
+        toast.success("Theme removed");
+        return;
+      }
       let image_path = snapshot?.image_path ?? null;
       if (file) {
         const displayFile = await toWebImage(file);
@@ -75,7 +89,6 @@ function ThemeForm({ kind, period, snapshot, prefill, onSavingChange }: {
       if (error) throw error;
       await qc.invalidateQueries({ queryKey: ["theme"] });
       toast.success(saved ? "Theme updated" : "Theme saved");
-      setSaved(true);
       setFile(null);
       if (fileInput.current) fileInput.current.value = "";
     } catch (error) {
@@ -96,7 +109,7 @@ function ThemeForm({ kind, period, snapshot, prefill, onSavingChange }: {
           {preview && <img src={preview} alt="Theme preview" className="size-20 shrink-0 rounded-xl object-cover" />}
           <label className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground">Image<Input ref={fileInput} className="max-w-full sm:w-80" type="file" accept="image/*,.heic,.heif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
         </div>
-        <div><Button type="submit" className="rounded-full" disabled={saving || !title.trim()}>{saving ? "Saving…" : saved ? "Update theme" : "Save theme"}</Button></div>
+        <div><Button type="submit" className="rounded-full" disabled={saving || action === "disabled"}>{saving ? "Saving…" : action === "clear" ? "Clear theme" : saved ? "Update theme" : "Save theme"}</Button></div>
       </fieldset>
     </form>
   );
@@ -107,6 +120,7 @@ export function ThemesSection() {
   const [period, setPeriod] = useState(currentKey("month"));
   const [saving, setSaving] = useState(false);
   const [prefill, setPrefill] = useState(false);
+  const [editRevision, setEditRevision] = useState(0);
   const editor = useRef<HTMLDivElement>(null);
   const valid = isValidThemeKey(kind, period);
   const existing = useTheme(kind, period);
@@ -121,7 +135,7 @@ export function ThemesSection() {
   return (
     <section className="mt-10 flex flex-col gap-8">
       <div className="grid gap-4 md:grid-cols-3">
-        {KINDS.map((item) => <LivePreview key={item} kind={item} onEdit={() => { selectKind(item); setPrefill(true); editor.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} />)}
+        {KINDS.map((item) => <LivePreview key={item} kind={item} onEdit={() => { if (saving) return; selectKind(item); setPrefill(true); setEditRevision((value) => value + 1); editor.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} />)}
       </div>
       <div ref={editor} className="surface-card flex min-w-0 flex-col gap-5 p-6">
         <div className="flex flex-wrap items-end gap-3">
@@ -133,7 +147,7 @@ export function ThemesSection() {
           <label className="flex flex-col gap-1 text-sm text-muted-foreground">{keyFieldLabel(kind)}<Input value={period} disabled={saving} onChange={(event) => { setPeriod(event.target.value.trim()); setPrefill(false); }} className="w-40 rounded-full" aria-invalid={!valid} /></label>
           {valid && <span className="pb-2 text-sm text-muted-foreground">{periodLabel(kind, period)}</span>}
         </div>
-        {!valid ? <p role="alert" className="text-sm text-destructive">Enter a valid period.</p> : existing.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading…</p> : existing.isError ? <div className="flex items-center gap-3"><p role="alert" className="text-sm text-destructive">Couldn't load this theme.</p><Button variant="outline" onClick={() => void existing.refetch()}>Retry</Button></div> : <ThemeForm key={`${kind}/${period}/${prefill ? "edit" : "new"}`} prefill={prefill} kind={kind} period={period} snapshot={existing.data ?? null} onSavingChange={setSaving} />}
+        {!valid ? <p role="alert" className="text-sm text-destructive">Enter a valid period.</p> : existing.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading…</p> : existing.isError ? <div className="flex items-center gap-3"><p role="alert" className="text-sm text-destructive">Couldn't load this theme.</p><Button variant="outline" onClick={() => void existing.refetch()}>Retry</Button></div> : <ThemeForm key={`${kind}/${period}/${prefill ? "edit" : "new"}/${editRevision}`} prefill={prefill} kind={kind} period={period} snapshot={existing.data ?? null} onSavingChange={setSaving} />}
       </div>
     </section>
   );
