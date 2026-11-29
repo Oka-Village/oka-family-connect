@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarDays, Mail, Palette, Gift, Home, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, Users } from "lucide-react";
+import { Activity, CalendarDays, Download, Mail, Palette, Gift, Home, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { eventBelongsToMember } from "@/lib/event-publication";
 import { useCurrentUserId, useRoles } from "@/hooks/use-is-admin";
 import { supabase } from "@/integrations/supabase/client";
-import { getAdminMemberStatuses, searchAdminMembers } from "@/lib/admin-members.functions";
+import { exportAdminMembersCsv, getAdminMemberStatuses, searchAdminMembers } from "@/lib/admin-members.functions";
 import { deleteEvent } from "@/lib/event-admin";
 import {
   countExceptionReminders,
@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { AdminDeleteMember, AdminEditProfile, AdminMemberPhoto, AdminSuspendMember, BlockedEmails, useSuspendedIds } from "@/components/oka/admin-member-tools";
 import { AdminTrialDialog } from "@/components/oka/admin-trial-dialog";
 import { TRIAL_ACCESS_LAUNCH_AT, trialEndDate } from "@/lib/trial-access";
+import { listPendingPods, publishPod } from "@/lib/pods/pods.functions";
 
 const TABS = ["events", "members", "listings", "affiliates", "facilitators", "activity", "themes"] as const;
 type Tab = (typeof TABS)[number];
@@ -95,7 +96,12 @@ function AdminPage() {
           </button>
         ))}
       </div>
-      {active === "events" && <EventsSection />}
+      {active === "events" && (
+        <>
+          <PodsPendingSection />
+          <EventsSection />
+        </>
+      )}
       {active === "members" && roles.isAdmin && <MembersSection viewerIsAdmin={roles.isAdmin} />}
       {active === "listings" && <ListingsSection />}
       {active === "affiliates" && roles.isAdmin && <AffiliatesSection />}
@@ -108,6 +114,52 @@ function AdminPage() {
 
 function Card({ children }: { children: React.ReactNode }) {
   return <li className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-soft">{children}</li>;
+}
+
+function PodsPendingSection() {
+  const qc = useQueryClient();
+  const pending = useQuery({ queryKey: ["admin", "pending-pods"], queryFn: () => listPendingPods() });
+  const publish = useMutation({
+    mutationFn: (podId: string) => publishPod({ data: { podId } }),
+    onSuccess: () => {
+      toast.success("Pod published");
+      void qc.invalidateQueries({ queryKey: ["admin", "pending-pods"] });
+      void qc.invalidateQueries({ queryKey: ["pods-published"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const rows = pending.data?.pods ?? [];
+  if (pending.isLoading || rows.length === 0) return null;
+
+  return (
+    <section className="mb-10">
+      <h2 className="text-xl text-foreground">Pods awaiting review</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Facilitator submissions stay off the member list until you publish.</p>
+      <ul className="mt-4 flex flex-col gap-3">
+        {rows.map((pod) => (
+          <Card key={pod.id}>
+            <div>
+              <p className="font-medium text-foreground">{pod.title}</p>
+              <p className="text-sm text-muted-foreground">
+                {pod.host_name ?? "Facilitator"} · {new Date(pod.created_at).toLocaleDateString()}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to="/pods/$podId" params={{ podId: pod.id }}>
+                  Open
+                </Link>
+              </Button>
+              <Button size="sm" disabled={publish.isPending} onClick={() => publish.mutate(pod.id)}>
+                Publish
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 // ---------------- Events ----------------
@@ -312,6 +364,19 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [accessing, setAccessing] = useState<string | null>(null);
   const [shown, setShown] = useState(25);
+  const [exporting, setExporting] = useState(false);
+  const exportMembers = useServerFn(exportAdminMembersCsv);
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const { csv, count } = await exportMembers();
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = `members-list-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${count} members`);
+    } catch (e) { toast.error((e as Error).message); } finally { setExporting(false); }
+  };
   const { data: suspendedIds } = useSuspendedIds();
   const q = useQuery({
     queryKey: ["admin", "members", term, shown],
@@ -397,9 +462,12 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
 
   return (
     <section className="mt-10">
-      <div className="relative max-w-md">
-        <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-primary" strokeWidth={1.5} />
-        <Input value={term} onChange={(e) => { setTerm(e.target.value); setShown(25); }} placeholder="Search members by name or email" className="rounded-full pl-10" />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-md">
+          <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-primary" strokeWidth={1.5} />
+          <Input value={term} onChange={(e) => { setTerm(e.target.value); setShown(25); }} placeholder="Search members by name or email" className="rounded-full pl-10" />
+        </div>
+        <Button variant="outline" className="rounded-full" disabled={exporting} onClick={exportCsv}><Download className="size-4 text-primary" strokeWidth={1.5} /> {exporting ? "Exporting…" : "Export members (.csv)"}</Button>
       </div>
       <ul className="mt-6 grid gap-3">
         {q.data && <p className="text-sm text-muted-foreground">Showing {q.data.members.length} of {q.data.total} members</p>}

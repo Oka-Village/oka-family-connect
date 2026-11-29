@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toWebImage } from "@/lib/web-image";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -106,11 +107,20 @@ function ThemeEditDialog({
     if (!form || !form.title.trim() || !valid) return;
     setSaving(true);
     try {
+<<<<<<< HEAD
       let image_path = form.imagePath;
       if (form.file) {
         const ext = form.file.name.split(".").pop()?.toLowerCase() || "jpg";
         image_path = `${form.kind}/${form.key}-${Date.now()}.${ext}`;
         const { error } = await supabase.storage.from(THEME_BUCKET).upload(image_path, form.file, { contentType: form.file.type });
+=======
+      let image_path = existing.data?.image_path ?? null;
+      if (file) {
+        const file2 = await toWebImage(file);
+        const ext = file2.name.split(".").pop()?.toLowerCase() || "jpg";
+        image_path = `${kind}/${key}-${Date.now()}.${ext}`;
+        const { error } = await supabase.storage.from(THEME_BUCKET).upload(image_path, file2, { contentType: file2.type });
+>>>>>>> 5be9c9e008569da499605896b81af85a1a75a114
         if (error) throw error;
       }
       const { error } = await supabase
@@ -210,10 +220,32 @@ export function ThemesSection() {
 
   return (
     <section className="mt-10 flex flex-col gap-8">
+<<<<<<< HEAD
       <div className="grid gap-4 md:grid-cols-3">
         <LivePreview kind="month" onEdit={() => openEdit("month")} />
         <LivePreview kind="week" onEdit={() => openEdit("week")} />
         <LivePreview kind="day" onEdit={() => openEdit("day")} />
+=======
+      <div className="grid gap-4 md:grid-cols-2"><LivePreview kind="month" /><LivePreview kind="week" /></div>
+      <div className="surface-card flex flex-col gap-5 p-6">
+        <div className="flex flex-wrap items-end gap-3">
+          {(["month", "week"] as const).map((k) => (
+            <button key={k} type="button" onClick={() => { setKind(k); setKey(currentKey(k)); }} className={cn("rounded-full border px-4 py-2 text-sm", kind === k ? "border-transparent bg-secondary text-secondary-foreground" : "border-border text-muted-foreground")}>{k === "month" ? "Month" : "Week"}</button>
+          ))}
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+            {kind === "month" ? "Month (YYYY-MM)" : "ISO week (YYYY-WW)"}
+            <Input value={key} onChange={(e) => setKey(e.target.value.trim())} className="w-36 rounded-full" aria-invalid={!valid} />
+          </label>
+          {valid && <span className="pb-2 text-sm text-muted-foreground">{periodLabel(kind, key)}</span>}
+        </div>
+        <label className="flex flex-col gap-1 text-sm text-muted-foreground">Title<Input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} /></label>
+        <label className="flex flex-col gap-1 text-sm text-muted-foreground">Body<Textarea value={body} maxLength={600} rows={4} onChange={(e) => setBody(e.target.value)} /></label>
+        <div className="flex flex-wrap items-center gap-4">
+          {(file || existing.data?.imageUrl) && <img src={file ? URL.createObjectURL(file) : existing.data!.imageUrl!} alt="" className="size-20 rounded-xl object-cover" />}
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">Image<Input type="file" accept="image/*,.heic,.heif" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        </div>
+        <div><Button className="rounded-full" disabled={saving || !title.trim() || !valid} onClick={save}>{saving ? "Saving…" : existing.data ? "Update theme" : "Save theme"}</Button></div>
+>>>>>>> 5be9c9e008569da499605896b81af85a1a75a114
       </div>
       <p className="text-sm text-muted-foreground">
         Use Edit on a card to create or update that theme. Home shows only admin-saved month, week, and day.
