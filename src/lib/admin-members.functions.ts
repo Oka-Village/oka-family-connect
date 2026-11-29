@@ -123,9 +123,11 @@ export const searchAdminMembers = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const users = await readAuthUsers(supabaseAdmin);
     const emails = new Map(users.map((u) => [u.id, u.email ?? null]));
-    const { data: profiles, error: pErr } = await supabaseAdmin.from("profiles").select("id,display_name");
-    if (pErr) throw new Error("We couldn't read members.");
-    const rows = (profiles ?? []).map((p) => ({ id: p.id, display_name: p.display_name, email: emails.get(p.id) ?? null }));
+    const profiles = await readAllRows(
+      (from, to) => supabaseAdmin.from("profiles").select("id,display_name").order("created_at").order("id").range(from, to),
+      "We couldn't read members.",
+    );
+    const rows = profiles.map((p) => ({ id: p.id, display_name: p.display_name, email: emails.get(p.id) ?? null }));
     const { page, total } = filterAdminMembers(rows, data.term, data.offset, data.limit);
     return { members: page.map((m) => ({ id: m.id, email: m.email })), total };
   });
