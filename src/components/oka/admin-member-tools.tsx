@@ -125,9 +125,10 @@ export function AdminDeleteMember({ userId, name }: { userId: string; name: stri
   return <Button size="sm" variant="outline" className="rounded-full text-destructive" disabled={busy} onClick={run}>Delete member</Button>;
 }
 
-export function useSuspendedIds() {
+export function useSuspendedIds(enabled = true) {
   return useQuery({
     queryKey: ["admin", "suspensions"],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase.from("member_suspensions").select("user_id");
       if (error) throw error;
