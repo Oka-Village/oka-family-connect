@@ -13,6 +13,7 @@ import {
 } from "@/lib/community-notifications";
 import { firstNameFromDisplayName, type EventNotice } from "@/lib/event-notifications";
 import { sendResendEmail } from "@/server/email.server";
+import { sendWelcomeEmailToMember } from "@/server/welcome-mail.server";
 import { sendSlackEventAlert } from "@/server/slack.server";
 
 function db() {
@@ -113,6 +114,8 @@ export async function announceSignup(userId: string) {
     const { name, createdAt } = await profileName(userId);
     if (Date.now() - new Date(createdAt).getTime() > 7 * 24 * 60 * 60 * 1000) return;
     const [email, referrer] = await Promise.all([emailOf(userId), referrerOf(userId)]);
+
+    await safe("welcome member email", () => sendWelcomeEmailToMember({ userId, displayName: name, email }));
 
     const staff = await staffIds();
     let first = false;

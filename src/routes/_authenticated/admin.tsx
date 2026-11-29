@@ -34,6 +34,7 @@ import { AdminDeleteMember, AdminEditProfile, AdminMemberPhoto, AdminSuspendMemb
 import { AdminTrialDialog } from "@/components/oka/admin-trial-dialog";
 import { TRIAL_ACCESS_LAUNCH_AT, trialEndDate } from "@/lib/trial-access";
 import { listPendingPods, publishPod } from "@/lib/pods/pods.functions";
+import { getWelcomeEmailSettings, sendWelcomeEmailTestFn } from "@/lib/welcome-mail.functions";
 
 const TABS = ["events", "members", "listings", "affiliates", "facilitators", "activity", "themes"] as const;
 type Tab = (typeof TABS)[number];
@@ -355,6 +356,33 @@ function EventsSection() {
   );
 }
 
+function WelcomeEmailCard() {
+  const settings = useQuery({ queryKey: ["admin", "welcome-email"], queryFn: () => getWelcomeEmailSettings() });
+  const sendTest = useServerFn(sendWelcomeEmailTestFn);
+  const test = useMutation({
+    mutationFn: () => sendTest(),
+    onSuccess: (result) => toast.success(`Welcome email sent to ${result.to}`),
+    onError: (error: Error) => toast.error(error.message),
+  });
+  return (
+    <div className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
+      <p className="section-label flex items-center gap-2"><Mail className="size-4 text-primary" strokeWidth={1.5} /> New-member welcome email</p>
+      <h3 className="mt-3 font-serif text-2xl text-foreground">Review Liran's welcome before activation</h3>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        Every new member will receive this personalized email once. Automatic delivery is {settings.data?.automatic ? "active" : "paused until Liran approves the test"}.
+      </p>
+      <div className="mt-4 grid gap-2 text-sm text-muted-foreground">
+        <p><span className="font-medium text-foreground">From:</span> {settings.data?.from ?? "Liran | One World Family <liran@oneworldfamily.app>"}</p>
+        <p><span className="font-medium text-foreground">Replies go to:</span> {settings.data?.replyTo ?? "liran@okavillage.com"}</p>
+      </div>
+      <Button variant="outline" className="mt-5 rounded-full" disabled={test.isPending} onClick={() => test.mutate()}>
+        <Mail className="size-4 text-primary" strokeWidth={1.5} />
+        {test.isPending ? "Sending test…" : "Send test email to Liran"}
+      </Button>
+    </div>
+  );
+}
+
 // ---------------- Members (staff read; admin mutations) ----------------
 function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
   const qc = useQueryClient();
@@ -462,6 +490,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
 
   return (
     <section className="mt-10">
+      {viewerIsAdmin && <WelcomeEmailCard />}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-md">
           <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-primary" strokeWidth={1.5} />

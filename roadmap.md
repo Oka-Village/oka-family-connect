@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Build Liran's personalized welcome email with verified webinar/events/Pods links, Liran sender and reply-to, atomic one-per-member delivery records hidden from the bell, and an admin-only real test; automatic member sends stay disabled until approval. No migration. All three links returned 200, the email rendered without overflow, Fabia's real admin test to Liran succeeded with no page errors, all 419 tests and typecheck passed, and build OK. Liran's inbox itself was not opened.
+
 - [x] Give admins and moderators a read-only member list plus a complete CSV export: contact details, joined date, trial expiry, verified paid date/status and paid pod enrollment; all mutations remain admin-only, every table paginates and no migration was needed. All 395 tests and typecheck passed; Fabia's real 221-member/nine-column CSV and joined dates verified with no page errors. A separate moderator account flow was not exercised because test-account creation was declined.
 
 - [x] Compress new photo uploads and optimize 136 existing referenced photos (243.8 MB → 19.8 MB) with hash-verified private originals retained; three non-beneficial conversions skipped, no failures or authorization changes. Signed-in profile/events/skills/houses and guest/mobile image rendering verified; browser upload 1.82 MB → 238 KB, 363 tests passed, build OK. New-upload changes require publishing; existing browser image caches may need refresh.
