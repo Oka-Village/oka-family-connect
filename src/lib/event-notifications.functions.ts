@@ -208,7 +208,7 @@ export type DeliveryList = {
   channel: string;
   recipient_address: string | null;
   recipient_key: string;
-  event_id: string;
+  event_id: string | null;
   schedule_key: string;
   timezone: string | null;
   scheduled_for: string | null;
