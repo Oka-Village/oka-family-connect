@@ -11,6 +11,7 @@ import { resolvePhotoUrl, useProfile } from "@/hooks/use-profile";
 import { useIsStaff } from "@/hooks/use-is-admin";
 import { supabase } from "@/integrations/supabase/client";
 import { useClaimInvite } from "@/lib/affiliates";
+import { PODS_UI_ENABLED } from "@/lib/pods/flags";
 import { cn } from "@/lib/utils";
 import { CreditPill, ProfileCompletionBanner } from "@/components/oka/credit-pill";
 import { InviteFriendCta } from "@/components/oka/invite-friend";
@@ -24,7 +25,7 @@ import { showSupportOffer } from "@/lib/onboarding-rules";
 
 const SUPPORT_EMAIL = "daniel@zoe.garden";
 
-const NAV_ITEMS = [
+const BASE_NAV = [
   { to: "/home", label: "Home", icon: Heart },
   { to: "/events", label: "Events", icon: CalendarDays },
   { to: "/directory", label: "Members", icon: Users },
@@ -37,8 +38,16 @@ const NAV_ITEMS = [
   { to: "/earnings", label: "My Earnings", icon: Gift },
 ] as const;
 
-/** Desktop bar runs through Collections, then Open Accounting. */
-const PRIMARY_ITEMS = NAV_ITEMS.slice(0, 7);
+type NavItem = (typeof BASE_NAV)[number] | { readonly to: "/pods"; readonly label: "Pods"; readonly icon: typeof Users };
+
+const NAV_ITEMS: readonly NavItem[] = PODS_UI_ENABLED
+  ? [BASE_NAV[0], BASE_NAV[1], { to: "/pods", label: "Pods", icon: Users }, ...BASE_NAV.slice(2)]
+  : BASE_NAV;
+
+/** Desktop bar runs through Open Accounting (Pods inserts after Events when flagged). */
+const PRIMARY_COUNT = PODS_UI_ENABLED ? 8 : 7;
+const PRIMARY_ITEMS = NAV_ITEMS.slice(0, PRIMARY_COUNT);
+const ACCOUNT_MENU_START = PRIMARY_COUNT;
 /** Mobile bottom bar matches handoff: Home, Events, Homes, Members, Skills. */
 const MOBILE_TAB_ITEMS = [
   { to: "/home", label: "Home" },
@@ -50,7 +59,7 @@ const MOBILE_TAB_ITEMS = [
 ] as const;
 
 type AccountMenuItem =
-  | (typeof NAV_ITEMS)[number]
+  | NavItem
   | { readonly to: "/admin"; readonly label: string; readonly icon: typeof ShieldCheck };
 
 /** Avatar menu shared by the desktop and mobile headers. */
@@ -117,6 +126,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { data: isAdmin } = useIsStaff();
   const membership = useMembership(profile?.id);
   const [supportOpen, setSupportOpen] = useState(false);
+  // Remember the member's device timezone so time-change emails can show "Your time".
+  useEffect(() => {
+    if (!profile?.id) return;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!zone || (profile as { timezone?: string | null }).timezone === zone) return;
+    void supabase.from("profiles").update({ timezone: zone }).eq("id", profile.id);
+  }, [profile]);
   // Existing unpaid members get the same payment/trial offer as new ones, on each app entry.
   useEffect(() => {
     if (!profile || isAdmin !== false || membership.isPending || membership.isError) return;
@@ -202,7 +218,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 hidden items-center gap-8 border-b border-border bg-background/95 px-8 py-5 backdrop-blur lg:flex xl:px-14">
         <Link to="/home" aria-label="Oka home"><Wordmark /></Link>
         <nav className="flex items-center gap-7 xl:gap-8">
-          {PRIMARY_ITEMS.map((item) => {
+          {PRIMARY_ITEMS.filter((item) => isAdmin || item.to !== "/directory").map((item) => {
             const active = pathname.startsWith(item.to);
             return (
               <Link
@@ -226,7 +242,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <InviteFriendCta />
           <CreditPill />
           <NotificationsBell userId={profile?.id} />
-          <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(7)} onSignOut={handleSignOut} />
+          <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(ACCOUNT_MENU_START)} onSignOut={handleSignOut} />
         </div>
       </header>
 
@@ -235,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2">
           <InviteFriendCta className="px-3 text-sm" />
           <NotificationsBell userId={profile?.id} />
-          <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(7)} onSignOut={handleSignOut} />
+          <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(ACCOUNT_MENU_START)} onSignOut={handleSignOut} />
         </div>
       </header>
 
@@ -253,8 +269,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }}
       />
 
-      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 bg-card px-2 pb-[22px] pt-1.5 lg:hidden">
-        {MOBILE_TAB_ITEMS.map((item) => {
+      <nav aria-label="Mobile navigation" className={cn("fixed inset-x-0 bottom-0 z-10 grid bg-card", isAdmin ? "grid-cols-6" : "grid-cols-5", " px-2 pb-[22px] pt-1.5 lg:hidden")}>
+        {MOBILE_TAB_ITEMS.filter((item) => isAdmin || item.to !== "/directory").map((item) => {
           const active = pathname.startsWith(item.to);
           return (
             <Link
