@@ -274,6 +274,34 @@
       "when": 1795600000038,
       "tag": "0038_pods",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795685835811,
+      "tag": "0039_pods_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795937826625,
+      "tag": "0040_daily_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795941116055,
+      "tag": "0041_themes_day_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795944772351,
+      "tag": "0042_daily_reminders_signed_in_read",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,21 @@
 # Roadmap
 
+- [x] Restore the screenshot-style inline Month/Week/Day theme editor with period lookup, image upload and save/update, keeping live cards and existing authorization. Three related date tests and build pass; isolated signed-in desktop/mobile rendering and future-period loading verified. Real Admin save was not exercised because the requester session redirects to Events without staff access; no permissions changed.
+
+- [x] Apply existing daily-theme SQL as 0041, verify live day/date constraints, and resolve merged theme-editor conflicts while preserving image resizing; three reminder tests passed. Historical 0038 Pods skip left untouched.
+
+- [x] Apply the existing daily reminders SQL byte-for-byte as 0040_daily_reminders; verified 365 unique days, today's saved reminder, three date tests, signed-in Home reminder/weekly theme with no page errors, and build OK. Historical migration mismatches were not repaired; the tool reports older 0038_pods skipped, while the later Pods migration remains untouched.
+
+- [x] Activate approved automatic welcome emails by default and remove the Admin Members test card; 13 focused tests passed including default sending and deduplication, build OK, and Fabia's signed-in Members page has no test card or page errors. No new real signup/inbox delivery exercised; live activation requires publishing.
+
+- [x] Build Liran's personalized welcome email with verified webinar/events/Pods links, Liran sender and reply-to, atomic one-per-member delivery records hidden from the bell, and an admin-only real test; automatic member sends stay disabled until approval. No migration. All three links returned 200, the email rendered without overflow, Fabia's real admin test to Liran succeeded with no page errors, all 419 tests and typecheck passed, and build OK. Liran's inbox itself was not opened.
+
+- [x] Give admins and moderators a read-only member list plus a complete CSV export: contact details, joined date, trial expiry, verified paid date/status and paid pod enrollment; all mutations remain admin-only, every table paginates and no migration was needed. All 395 tests and typecheck passed; Fabia's real 221-member/nine-column CSV and joined dates verified with no page errors. A separate moderator account flow was not exercised because test-account creation was declined.
+
+- [x] Compress new photo uploads and optimize 136 existing referenced photos (243.8 MB → 19.8 MB) with hash-verified private originals retained; three non-beneficial conversions skipped, no failures or authorization changes. Signed-in profile/events/skills/houses and guest/mobile image rendering verified; browser upload 1.82 MB → 238 KB, 363 tests passed, build OK. New-upload changes require publishing; existing browser image caches may need refresh.
+
+- [x] Fix copied event invitations and direct event metadata to use the actual cover; real member clipboard, guest preview image and direct event metadata verified. Live sharing requires publishing; external chat-app rendering not exercised.
+
 - [x] Prepare automatic seven-day and 24-hour RSVP emails with managed 30-minute schedule and no dashboard controls or migration; authentication/body validation and real callback verified. Focused timing, timezone, deduplication and retry tests passed. No currently eligible real RSVPs, so actual recipient delivery was not exercised; production schedule requires publishing the new route. Bounded batches catch up on later runs under heavy volume.
 
 - [x] Make event list, calendar days and published details public through a published-only safe catalog; guest image access limited to published covers/host photos, with no anonymous profile/table grants and unchanged RSVP/location authorization.

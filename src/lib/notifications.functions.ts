@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { defaultPreferences, enforceLockedPreference, notificationSchema, preferenceSchema } from "@/lib/notifications";
+import { WELCOME_EMAIL_DELIVERY_TYPE } from "@/lib/welcome-email";
 
 // The future tables deliberately aren't in the generated schema. This local
 // client type permits querying them without modifying the generated integration.
@@ -12,7 +13,7 @@ export const listNotifications = createServerFn({ method: "GET" })
       const client = context.supabase as unknown as SupabaseClient;
       const { data, error } = await client.from("notifications")
         .select("id,type,title,body,created_at,read_at,link")
-        .eq("user_id", context.userId).order("created_at", { ascending: false });
+        .eq("user_id", context.userId).neq("type", WELCOME_EMAIL_DELIVERY_TYPE).order("created_at", { ascending: false });
       if (error) return { notifications: [], available: false };
       const parsed = notificationSchema.array().safeParse(data ?? []);
       return { notifications: parsed.success ? parsed.data : [], available: parsed.success };

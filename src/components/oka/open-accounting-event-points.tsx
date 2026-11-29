@@ -10,13 +10,20 @@ import {
 import {
   ACCOUNTING_TIMEZONE,
   EVENT_POINTS_RULES,
+  averageMemberPoints,
+  creatorPerformanceLabels,
+  equalEventPotCents,
+  eventEarningsFromAverageCents,
+  facilitatorActionLabels,
   pointsActionLabels,
+  scoreOutOfTen,
   scoreReviewResponse,
   validateReviewResponse,
   type EventPointTotals,
   type EventReviewResponse,
   type FacilitatorCredit,
   type MonthStatement,
+  type ScoredMemberEvent,
 } from "@/lib/open-accounting/event-points";
 import { formatCount, formatShare, formatUsd } from "@/lib/open-accounting/format";
 import { monthLabel } from "@/lib/open-accounting/allocate";
@@ -165,9 +172,18 @@ function CommunityView({
   onFinalize: () => void;
   finalizeNote: string | null;
 }) {
+  const walkthroughEvent = resolveWalkthroughEvent(bundle, statement, selectedEvent);
+
   return (
     <>
       <MonthSummary statement={statement} leaders={leaders} allocatedCents={allocatedCents} />
+
+      <FromOneEventWalkthrough
+        bundle={bundle}
+        statement={statement}
+        event={walkthroughEvent}
+        onOpenEvent={onSelectEvent}
+      />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-3">
@@ -509,6 +525,9 @@ function EventDetail({
           </div>
         ))}
       </dl>
+
+      <h4 className="mt-5 text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">Who scored</h4>
+      <MemberScoresList scores={event.memberScores} hostId={event.hostId} />
 
       <h4 className="mt-5 text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">Points by action</h4>
       <ul className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -880,15 +899,261 @@ function ReviewFormDemo() {
   );
 }
 
+function FromOneEventWalkthrough({
+  bundle,
+  statement,
+  event,
+  onOpenEvent,
+}: {
+  bundle: EventPointsSampleBundle;
+  statement: MonthStatement;
+  event: EventPointTotals | null;
+  onOpenEvent: (id: string) => void;
+}) {
+  if (!event) {
+    return (
+      <Card title="From one event to dollars">
+        <p className="mt-2 text-sm text-muted-foreground">No eligible sample event in this month.</p>
+      </Card>
+    );
+  }
+
+  const hostName = facilitatorName(bundle, event.hostId);
+  const inPool = statement.events.some((row) => row.eventId === event.eventId);
+  const maxPoints = EVENT_POINTS_RULES.maxPerMemberPerEvent;
+  const memberRows = event.memberScores
+    .filter((score) => score.memberId !== event.hostId)
+    .sort((a, b) => b.totalPoints - a.totalPoints || a.memberId.localeCompare(b.memberId));
+  const averagePoints = averageMemberPoints(event.memberScores, event.hostId);
+  const outOfTen = scoreOutOfTen(averagePoints, maxPoints);
+  const scorePct = outOfTen * 10;
+  const equalPotCents = inPool
+    ? equalEventPotCents(statement.facilitatorPoolCents, statement.eligibleEventCount)
+    : 0;
+  const hostDollarsCents = inPool ? eventEarningsFromAverageCents(equalPotCents, outOfTen) : 0;
+  const leftoverCents = Math.max(0, equalPotCents - hostDollarsCents);
+  const averageLabel = Number.isInteger(averagePoints) ? String(averagePoints) : averagePoints.toFixed(1);
+  const outOfTenLabel = Number.isInteger(outOfTen) ? String(outOfTen) : outOfTen.toFixed(1);
+
+  return (
+    <Card title="From one event to dollars">
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Easy rule: one member can give up to {maxPoints} points. Average everyone’s score, turn that into a mark out of
+        10, split the month’s money box evenly across events, then the host gets that mark’s percent of this event’s
+        pot.
+      </p>
+
+      <ol className="mt-5 space-y-5">
+        <li className="rounded-2xl border border-border bg-background p-4">
+          <p className="text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">1. Created</p>
+          <p className="mt-2 font-medium">
+            {hostName} created <span className="font-serif text-lg">{event.title}</span>
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">They are the host who can earn dollars from this event.</p>
+          <button
+            type="button"
+            className="mt-3 text-sm text-foreground underline underline-offset-4"
+            onClick={() => onOpenEvent(event.eventId)}
+          >
+            Open this event below
+          </button>
+        </li>
+
+        <li className="rounded-2xl border border-border bg-background p-4">
+          <p className="text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">
+            2. Who scored (max {maxPoints} each)
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            One person can give at most {maxPoints} points (RSVP, attend, complete, rate, review, share). Host actions
+            count as 0.
+          </p>
+          <div className="mt-3">
+            <MemberScoresList scores={memberRows} hostId={event.hostId} compact />
+          </div>
+        </li>
+
+        <li className="rounded-2xl border border-border bg-background p-4">
+          <p className="text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">
+            3. Average → score out of 10
+          </p>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div>
+              <dt className="text-xs text-muted-foreground">Average member points</dt>
+              <dd className="mt-0.5 font-medium tabular-nums">
+                {averageLabel} / {maxPoints}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Score out of 10</dt>
+              <dd className="mt-0.5 font-serif text-2xl tabular-nums">
+                {outOfTenLabel} / 10
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">That means</dt>
+              <dd className="mt-0.5 font-medium tabular-nums">{scorePct.toFixed(0)}%</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Average the members’ points, then scale to 10: ({averageLabel} ÷ {maxPoints}) × 10 = {outOfTenLabel}/10.
+          </p>
+        </li>
+
+        <li className="rounded-2xl border border-border bg-background p-4">
+          <p className="text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">4. Dollars for this event</p>
+          {inPool && statement.eligibleEventCount > 0 ? (
+            <>
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Month money box (25%)</dt>
+                  <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(statement.facilitatorPoolCents)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Eligible events this month</dt>
+                  <dd className="mt-0.5 font-medium tabular-nums">{formatCount(statement.eligibleEventCount)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">This event’s equal pot</dt>
+                  <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(equalPotCents)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Unearned leftover of pot</dt>
+                  <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(leftoverCents)}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">Host gets from this event</dt>
+                  <dd className="mt-0.5 font-serif text-2xl tabular-nums">{formatUsd(hostDollarsCents)}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Split the box evenly first ({formatUsd(statement.facilitatorPoolCents)} ÷{" "}
+                {formatCount(statement.eligibleEventCount)} = {formatUsd(equalPotCents)}). Then pay the score percent:{" "}
+                {formatUsd(equalPotCents)} × {outOfTenLabel}/10 = {formatUsd(hostDollarsCents)} to {hostName}.
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Tiny teaching example: if the box were $100 and there were 2 events, each pot is $50. A 7/10 score pays
+                $35 from that pot.
+              </p>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">
+              This sample event is outside the month pool totals (edge or co-host demo). Pick an event from the month
+              list to see dollar attribution.
+            </p>
+          )}
+        </li>
+      </ol>
+    </Card>
+  );
+}
+
+function MemberScoresList({
+  scores,
+  hostId,
+  compact = false,
+}: {
+  scores: ScoredMemberEvent[];
+  hostId: string;
+  compact?: boolean;
+}) {
+  const rows = scores
+    .slice()
+    .sort((a, b) => b.totalPoints - a.totalPoints || a.memberId.localeCompare(b.memberId));
+
+  if (rows.length === 0) {
+    return <p className="text-sm text-muted-foreground">No member scores on this event.</p>;
+  }
+
+  const visible = compact ? rows.slice(0, 8) : rows;
+  const hidden = compact ? Math.max(0, rows.length - visible.length) : 0;
+
+  return (
+    <ul className={cn("space-y-2", compact ? "max-h-64 overflow-y-auto pr-1" : "")}>
+      {visible.map((score) => {
+        const isHost = score.memberId === hostId;
+        const chips = actionChips(score);
+        return (
+          <li
+            key={score.memberId}
+            className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm"
+          >
+            <div className="min-w-0">
+              <p className="font-medium">
+                {memberDisplayName(score.memberId)}
+                {isHost ? <span className="text-muted-foreground"> · host</span> : null}
+              </p>
+              {chips.length > 0 ? (
+                <p className="mt-1 text-xs text-muted-foreground">{chips.join(" · ")}</p>
+              ) : (
+                <p className="mt-1 text-xs text-muted-foreground">{isHost ? "Own actions score 0" : "No actions"}</p>
+              )}
+            </div>
+            <span className="shrink-0 tabular-nums font-medium">{formatCount(score.totalPoints)} pts</span>
+          </li>
+        );
+      })}
+      {hidden > 0 ? (
+        <li className="text-xs text-muted-foreground">+{hidden} more member{hidden === 1 ? "" : "s"} on this event</li>
+      ) : null}
+    </ul>
+  );
+}
+
+function actionChips(score: ScoredMemberEvent): string[] {
+  const chips: string[] = [];
+  if (score.pointsByAction.rsvp) chips.push(`RSVP ${score.pointsByAction.rsvp}`);
+  if (score.pointsByAction.attend) chips.push(`attend ${score.pointsByAction.attend}`);
+  if (score.pointsByAction.complete) chips.push(`complete ${score.pointsByAction.complete}`);
+  if (score.pointsByAction.rating) chips.push(`rate ${score.pointsByAction.rating}`);
+  if (score.pointsByAction.writtenReview) chips.push(`review ${score.pointsByAction.writtenReview}`);
+  if (score.pointsByAction.share) chips.push(`share ${score.pointsByAction.share}`);
+  return chips;
+}
+
+const MEMBER_DISPLAY_NAMES: Record<string, string> = {
+  "demo-noshow": "No-show",
+  "demo-walkin": "Walk-in",
+  "demo-partial": "Partial session",
+  "demo-1star": "1★ review",
+  "demo-edit": "Edited answer",
+  "demo-share": "Share-only / RSVP",
+  "walkin-claim-1": "Member W.",
+  "partial-claim-2": "Member P.",
+  "reject-claim-3": "Member R.",
+};
+
+function memberDisplayName(memberId: string): string {
+  if (MEMBER_DISPLAY_NAMES[memberId]) return MEMBER_DISPLAY_NAMES[memberId]!;
+  const numbered = memberId.match(/-(\d+)$/);
+  if (numbered) return `Member ${Number(numbered[1]) + 1}`;
+  return memberId;
+}
+
+function resolveWalkthroughEvent(
+  bundle: EventPointsSampleBundle,
+  statement: MonthStatement,
+  selectedEvent: EventPointTotals | null,
+): EventPointTotals | null {
+  if (selectedEvent && statement.events.some((event) => event.eventId === selectedEvent.eventId)) {
+    return selectedEvent;
+  }
+  const featured = statement.events.find((event) => event.eventId === bundle.featuredEventId);
+  if (featured) return featured;
+  return statement.events.find((event) => event.memberScores.length > 0) ?? statement.events[0] ?? null;
+}
+
 function RulesPanel() {
   const rows = pointsActionLabels();
+  const creatorRows = creatorPerformanceLabels();
+  const facilitatorRows = facilitatorActionLabels();
   return (
     <Card title="Point rules">
       <p className="mt-2 text-sm text-muted-foreground">
         Maximum {EVENT_POINTS_RULES.maxPerMemberPerEvent} points per member per event. Host and credited co-host actions
         score zero.
       </p>
-      <ul className="mt-4 space-y-3 text-sm">
+      <h4 className="mt-5 text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">Member actions</h4>
+      <ul className="mt-3 space-y-3 text-sm">
         {rows.map((row) => (
           <li key={row.type} className="flex items-start justify-between gap-3 border-b border-border pb-2 last:border-0">
             <span>{row.label}</span>
@@ -896,9 +1161,38 @@ function RulesPanel() {
           </li>
         ))}
       </ul>
+      <h4 className="mt-5 text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">
+        Event creator performance
+      </h4>
+      <ul className="mt-3 space-y-3 text-sm">
+        {creatorRows.map((row) => (
+          <li key={row.id} className="flex items-start justify-between gap-3 border-b border-border pb-2 last:border-0">
+            <span>
+              {row.label}
+              <span className="mt-0.5 block text-xs text-muted-foreground">{row.when}</span>
+            </span>
+            <span className="shrink-0 tabular-nums text-muted-foreground">{row.points}</span>
+          </li>
+        ))}
+      </ul>
+      <h4 className="mt-5 text-xs font-medium tracking-[0.12em] text-foreground/60 uppercase">
+        Facilitator actions (proposed)
+      </h4>
+      <ul className="mt-3 space-y-3 text-sm">
+        {facilitatorRows.map((row) => (
+          <li key={row.id} className="flex items-start justify-between gap-3 border-b border-border pb-2 last:border-0">
+            <span>
+              {row.label}
+              <span className="mt-0.5 block text-xs text-muted-foreground">{row.when}</span>
+            </span>
+            <span className="shrink-0 tabular-nums text-muted-foreground">{row.points}</span>
+          </li>
+        ))}
+      </ul>
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         Rating awards stars − 1. A written comment needs a star rating and always earns the review point. Review window
-        prototype: {EVENT_POINTS_RULES.reviewWindowDaysAfterMonthEnd} days after the event month ends.
+        prototype: {EVENT_POINTS_RULES.reviewWindowDaysAfterMonthEnd} days after the event month ends. Create event / POD
+        points are shown for the guide only — not in payout math yet.
       </p>
     </Card>
   );
