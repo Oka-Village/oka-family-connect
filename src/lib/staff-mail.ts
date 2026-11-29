@@ -28,7 +28,7 @@ export function staffTestScheduleKey(at = new Date()) {
 }
 
 export function substituteStaffMailBody(body: string, firstName: string) {
-  return body.replaceAll("{{firstName}}", firstName);
+  return body.replaceAll("{{firstName}}", () => firstName);
 }
 
 /** Split staff-written body into notice paragraphs; blank lines become paragraph breaks. */
@@ -39,7 +39,7 @@ export function buildStaffNotice(input: { subject: string; body: string; firstNa
     .map((block) => block.trim())
     .filter(Boolean);
   return {
-    subject: input.subject.trim(),
+    subject: substituteStaffMailBody(input.subject, input.firstName).trim(),
     paragraphs: paragraphs.length > 0 ? paragraphs : [`Hi ${input.firstName},`],
     links: [],
     kumoji: true,

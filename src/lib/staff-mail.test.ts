@@ -17,6 +17,23 @@ describe("staff mail constants", () => {
 });
 
 describe("staff mail notice", () => {
+  it("personalizes every firstName token in the subject for each recipient", () => {
+    const copy = { subject: "Welcome {{firstName}} ♡ — {{firstName}}", body: "Hi {{firstName}}," };
+    expect(buildStaffNotice({ ...copy, firstName: "md" }).subject).toBe("Welcome md ♡ — md");
+    expect(buildStaffNotice({ ...copy, firstName: "Fabia" }).subject).toBe("Welcome Fabia ♡ — Fabia");
+  });
+
+  it("personalizes test subjects without removing the test prefix", () => {
+    expect(buildStaffNotice({ subject: "[Test] Welcome {{firstName}}", body: "Hi", firstName: "md" }).subject).toBe("[Test] Welcome md");
+  });
+
+  it("uses the name literally rather than interpreting replacement characters", () => {
+    expect(buildStaffNotice({ subject: "Hi {{firstName}}", body: "Hello {{firstName}}", firstName: "$&" })).toMatchObject({
+      subject: "Hi $&",
+      paragraphs: ["Hello $&"],
+    });
+  });
+
   it("substitutes firstName and splits blank-line paragraphs", () => {
     const notice = buildStaffNotice({
       subject: "Good news",
