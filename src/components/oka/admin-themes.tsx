@@ -31,7 +31,7 @@ function LivePreview({ kind, onEdit }: { kind: ThemeKind; onEdit: () => void }) 
         <p className="section-label">Live {kind === "month" ? "this month" : kind === "week" ? "this week" : "today"} · {periodLabel(kind, currentKey(kind))}</p>
         <p className="mt-1 truncate font-serif text-xl text-foreground">{isLoading ? "…" : data?.title ?? "Nothing set yet"}</p>
       </div>
-      <Button type="button" variant="outline" className="shrink-0 rounded-full" onClick={onEdit}>Edit</Button>
+      {data && <Button type="button" variant="outline" className="shrink-0 rounded-full" onClick={onEdit}>Edit</Button>}
     </div>
   );
 }
