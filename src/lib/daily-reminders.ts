@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
 
@@ -25,7 +26,7 @@ export function monthDayKey(d: Date = new Date()) {
 
 export async function fetchTodayReminder(d: Date = new Date()): Promise<DailyReminder | null> {
   const key = monthDayKey(d);
-  const { data, error } = await supabase
+  const { data, error } = await (supabase as unknown as SupabaseClient)
     .from("daily_reminders")
     .select("id, day_number, month_day, month_number, month_title, week_number, week_title, body")
     .eq("month_day", key)

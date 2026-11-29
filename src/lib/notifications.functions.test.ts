@@ -26,7 +26,7 @@ function invoke(fn: unknown, data?: unknown) {
 
 beforeEach(() => {
   mocks.query = {};
-  for (const method of ["from", "select", "eq", "order", "update", "is", "upsert"]) {
+  for (const method of ["from", "select", "eq", "neq", "order", "update", "is", "upsert"]) {
     mocks.query[method] = vi.fn(() => mocks.query);
   }
   mocks.query['then'] = vi.fn((resolve) => resolve({ data: null, error: { code: "42P01", message: "Missing table" } }));
@@ -37,6 +37,7 @@ describe("notification database boundaries", () => {
     expect(await invoke(listNotifications)).toEqual({ notifications: [], available: false });
     expect(mocks.query['from']).toHaveBeenCalledWith("notifications");
     expect(mocks.query['eq']).toHaveBeenCalledWith("user_id", "member-123");
+    expect(mocks.query['neq']).toHaveBeenCalledWith("type", "welcome_email_delivery");
     expect(mocks.query['order']).toHaveBeenCalledWith("created_at", { ascending: false });
   });
   it("returns disabled enabled-by-default preferences when the table is missing", async () => {

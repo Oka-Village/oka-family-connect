@@ -69,7 +69,7 @@ function AdminPage() {
   }
   const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
     { id: "events", label: "Events", icon: CalendarDays },
-    ...(roles.isAdmin ? [{ id: "members" as const, label: "Members", icon: Users }] : []),
+    { id: "members", label: "Members", icon: Users },
     { id: "listings", label: "Houses & skills", icon: Home },
     ...(roles.isAdmin ? [{ id: "affiliates" as const, label: "Affiliates", icon: Gift }] : []),
     ...(roles.isAdmin ? [{ id: "facilitators" as const, label: "Facilitators", icon: Star }] : []),
@@ -102,7 +102,7 @@ function AdminPage() {
           <EventsSection />
         </>
       )}
-      {active === "members" && roles.isAdmin && <MembersSection viewerIsAdmin={roles.isAdmin} />}
+      {active === "members" && <MembersSection viewerIsAdmin={roles.isAdmin} />}
       {active === "listings" && <ListingsSection />}
       {active === "affiliates" && roles.isAdmin && <AffiliatesSection />}
       {active === "facilitators" && roles.isAdmin && <FacilitatorsSection />}
@@ -355,7 +355,7 @@ function EventsSection() {
   );
 }
 
-// ---------------- Members (admin only) ----------------
+// ---------------- Members (staff read; admin mutations) ----------------
 function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
   const qc = useQueryClient();
   const { data: me } = useCurrentUserId();
@@ -377,12 +377,12 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
       toast.success(`Exported ${count} members`);
     } catch (e) { toast.error((e as Error).message); } finally { setExporting(false); }
   };
-  const { data: suspendedIds } = useSuspendedIds();
+  const { data: suspendedIds } = useSuspendedIds(viewerIsAdmin);
   const q = useQuery({
     queryKey: ["admin", "members", term, shown],
     placeholderData: (prev) => prev,
     queryFn: async () => {
-      const BASE = "id,display_name,location,profession,photo_url,trial_started_at,trial_ends_at,complimentary_access";
+      const BASE = "id,display_name,location,profession,photo_url,created_at,trial_started_at,trial_ends_at,complimentary_access";
       const found = await searchAdminMembers({ data: { term: term.trim(), offset: 0, limit: 100 } });
       const all = found.members.slice(0, shown);
       // Fetch in batches of 100 when more are shown.
@@ -393,7 +393,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
       const order = all.map((m) => m.id);
       const emailBy = new Map(all.map((m) => [m.id, m.email]));
       const run = (cols: string) => supabase.from("profiles").select(cols).in("id", order.length ? order : ["00000000-0000-0000-0000-000000000000"]);
-      type Person = { id: string; display_name: string | null; location: string | null; profession: string | null; photo_url: string | null; trial_started_at: string | null; trial_ends_at: string | null; complimentary_access: boolean; approved_at?: string | null };
+      type Person = { id: string; display_name: string | null; location: string | null; profession: string | null; photo_url: string | null; created_at: string; trial_started_at: string | null; trial_ends_at: string | null; complimentary_access: boolean; approved_at?: string | null };
       // approved_at may not exist yet; fall back to today's query if it errors.
       let hasApproval = true;
       let res = await run(`${BASE},approved_at`);
@@ -402,12 +402,12 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
       const fetched = new Map(((res.data ?? []) as unknown as Person[]).map((p) => [p.id, p]));
       const people = order.map((id) => fetched.get(id)).filter((p): p is Person => Boolean(p));
       const ids = (people ?? []).map((p) => p.id);
-      const { data: roles } = ids.length
+      const { data: roles } = viewerIsAdmin && ids.length
         ? await supabase.from("user_roles").select("user_id,role").in("user_id", ids)
         : { data: [] as { user_id: string; role: string }[] };
       const byUser = new Map<string, Set<string>>();
       for (const r of roles ?? []) byUser.set(r.user_id, (byUser.get(r.user_id) ?? new Set()).add(r.role));
-      const { data: affs } = ids.length
+      const { data: affs } = viewerIsAdmin && ids.length
         ? await supabase.from("affiliates").select("user_id,status").in("user_id", ids)
         : { data: [] as { user_id: string; status: string }[] };
       const affBy = new Map((affs ?? []).map((a) => [a.user_id, a.status]));
@@ -469,6 +469,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
         </div>
         <Button variant="outline" className="rounded-full" disabled={exporting} onClick={exportCsv}><Download className="size-4 text-primary" strokeWidth={1.5} /> {exporting ? "Exporting…" : "Export members (.csv)"}</Button>
       </div>
+      {!viewerIsAdmin && <p className="mt-3 text-sm text-muted-foreground">Read-only member support access. Account and role changes remain admin-only.</p>}
       <ul className="mt-6 grid gap-3">
         {q.data && <p className="text-sm text-muted-foreground">Showing {q.data.members.length} of {q.data.total} members</p>}
         {q.data?.members.length === 0 && <p className="text-muted-foreground">No members match that name or email.</p>}
@@ -488,46 +489,49 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
                 <p className="font-serif text-xl text-foreground">{p.display_name || "Unnamed member"}{self && <span className="ml-2 text-sm text-muted-foreground">(you)</span>}</p>
                 {p.email && <p className="text-sm text-muted-foreground">{p.email}</p>}
                 <p className="text-sm text-muted-foreground">{[p.profession, p.location].filter(Boolean).join(" · ") || "—"}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Joined {new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(p.created_at))}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {p.pendingApproval && <span className="rounded-full bg-golden-tint px-3 py-0.5 text-xs text-golden-ink">Pending approval</span>}
-                  {isAdmin && <span className="rounded-full bg-primary/15 px-3 py-0.5 text-xs text-primary">Admin</span>}
-                  {isMod && <span className="rounded-full bg-secondary px-3 py-0.5 text-xs text-secondary-foreground">Moderator</span>}
+                  {viewerIsAdmin && isAdmin && <span className="rounded-full bg-primary/15 px-3 py-0.5 text-xs text-primary">Admin</span>}
+                  {viewerIsAdmin && isMod && <span className="rounded-full bg-secondary px-3 py-0.5 text-xs text-secondary-foreground">Moderator</span>}
                   {paid && <span className="rounded-full bg-sage-light px-3 py-0.5 text-xs text-foreground">Paid</span>}
                   {p.complimentary_access && <span className="rounded-full bg-sage-light px-3 py-0.5 text-xs text-foreground">Complimentary access</span>}
                   {trial === "active" && <span className="rounded-full bg-accent px-3 py-0.5 text-xs text-foreground">{trialPaused ? "Trial paused until Dec 1" : trialEnd ? `Trial until ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(trialEnd)}` : "Trial active"}</span>}
                   {trial === "expired" && <span className="rounded-full bg-accent/40 px-3 py-0.5 text-xs text-muted-foreground">Trial ended</span>}
                   {p.affiliate === "active" && <span className="rounded-full bg-sage-light px-3 py-0.5 text-xs text-foreground">Affiliate</span>}
                   {suspendedIds?.has(p.id) && <span className="rounded-full bg-destructive/15 px-3 py-0.5 text-xs text-destructive">Suspended</span>}
-                  {!isAdmin && !isMod && <span className="rounded-full bg-accent px-3 py-0.5 text-xs text-muted-foreground">Member</span>}
+                  {viewerIsAdmin && !isAdmin && !isMod && <span className="rounded-full bg-accent px-3 py-0.5 text-xs text-muted-foreground">Member</span>}
                 </div>
               </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {p.pendingApproval && viewerIsAdmin && (
-                  <Button size="sm" className="rounded-full" disabled={approve.isPending} onClick={() => approve.mutate(p.id)}>Approve</Button>
-                )}
-                <Button size="sm" variant={isMod ? "outline" : "default"} className="rounded-full" disabled={toggle.isPending}
-                  onClick={() => toggle.mutate({ userId: p.id, role: "moderator", grant: !isMod })}>
-                  {isMod ? "Demote to member" : "Make moderator"}
-                </Button>
-                <Button size="sm" variant="outline" className="rounded-full" disabled={toggle.isPending || (self && isAdmin)}
-                  title={self && isAdmin ? "You can't remove your own admin role" : undefined}
-                  onClick={() => confirm(isAdmin ? "Revoke admin?" : "Grant full admin access?") && toggle.mutate({ userId: p.id, role: "admin", grant: !isAdmin })}>
-                  {isAdmin ? "Revoke admin" : "Grant admin"}
-                </Button>
-                <Button size="sm" variant="outline" className="rounded-full" disabled={affiliate.isPending}
-                  onClick={() => affiliate.mutate({ userId: p.id, name: p.display_name, status: p.affiliate })}>
-                  {p.affiliate === "active" ? "Pause affiliate" : p.affiliate ? "Resume affiliate" : "Make affiliate"}
-                </Button>
-                <Button size="sm" variant="outline" className="rounded-full" onClick={() => setAccessing(p.id)}>Trial & access</Button>
-                <Button size="sm" variant="outline" className="rounded-full" onClick={() => setAdjusting(adjusting === p.id ? null : p.id)}>Adjust credits</Button>
-                <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEditing(editing === p.id ? null : p.id)}>Edit profile</Button>
-                {!self && <AdminSuspendMember userId={p.id} suspended={Boolean(suspendedIds?.has(p.id))} />}
-                {!self && <AdminDeleteMember userId={p.id} name={p.display_name} />}
-              </div>
-              {adjusting === p.id && <AdjustCredits userId={p.id} onDone={() => setAdjusting(null)} />}
-              {editing === p.id && <AdminEditProfile userId={p.id} onDone={() => setEditing(null)} />}
-              {accessing === p.id && <AdminTrialDialog userId={p.id} name={p.display_name} trialStartedAt={p.trial_started_at} trialEndsAt={p.trial_ends_at} complimentaryAccess={p.complimentary_access} open onOpenChange={(open) => { if (!open) setAccessing(null); }} />}
+              {viewerIsAdmin && <>
+                <div className="flex flex-wrap gap-2">
+                  {p.pendingApproval && (
+                    <Button size="sm" className="rounded-full" disabled={approve.isPending} onClick={() => approve.mutate(p.id)}>Approve</Button>
+                  )}
+                  <Button size="sm" variant={isMod ? "outline" : "default"} className="rounded-full" disabled={toggle.isPending}
+                    onClick={() => toggle.mutate({ userId: p.id, role: "moderator", grant: !isMod })}>
+                    {isMod ? "Demote to member" : "Make moderator"}
+                  </Button>
+                  <Button size="sm" variant="outline" className="rounded-full" disabled={toggle.isPending || (self && isAdmin)}
+                    title={self && isAdmin ? "You can't remove your own admin role" : undefined}
+                    onClick={() => confirm(isAdmin ? "Revoke admin?" : "Grant full admin access?") && toggle.mutate({ userId: p.id, role: "admin", grant: !isAdmin })}>
+                    {isAdmin ? "Revoke admin" : "Grant admin"}
+                  </Button>
+                  <Button size="sm" variant="outline" className="rounded-full" disabled={affiliate.isPending}
+                    onClick={() => affiliate.mutate({ userId: p.id, name: p.display_name, status: p.affiliate })}>
+                    {p.affiliate === "active" ? "Pause affiliate" : p.affiliate ? "Resume affiliate" : "Make affiliate"}
+                  </Button>
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setAccessing(p.id)}>Trial & access</Button>
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setAdjusting(adjusting === p.id ? null : p.id)}>Adjust credits</Button>
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEditing(editing === p.id ? null : p.id)}>Edit profile</Button>
+                  {!self && <AdminSuspendMember userId={p.id} suspended={Boolean(suspendedIds?.has(p.id))} />}
+                  {!self && <AdminDeleteMember userId={p.id} name={p.display_name} />}
+                </div>
+                {adjusting === p.id && <AdjustCredits userId={p.id} onDone={() => setAdjusting(null)} />}
+                {editing === p.id && <AdminEditProfile userId={p.id} onDone={() => setEditing(null)} />}
+                {accessing === p.id && <AdminTrialDialog userId={p.id} name={p.display_name} trialStartedAt={p.trial_started_at} trialEndsAt={p.trial_ends_at} complimentaryAccess={p.complimentary_access} open onOpenChange={(open) => { if (!open) setAccessing(null); }} />}
+              </>}
             </Card>
           );
         })}
@@ -539,7 +543,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
           </Button>
         </div>
       )}
-      <BlockedEmails />
+      {viewerIsAdmin && <BlockedEmails />}
     </section>
   );
 }

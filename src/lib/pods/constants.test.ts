@@ -6,6 +6,8 @@ import {
   POD_ENCOUNTER_COUNT,
   POD_MEMBER_SEATS,
   POD_PAY_COPY,
+  POD_REGISTRATION_CONTACT_EMAIL,
+  POD_REGISTRATION_SOON_MESSAGE,
 } from "@/lib/pods/constants";
 import { PODS_UI_ENABLED } from "@/lib/pods/flags";
 import { MOCK_PODS } from "@/lib/pods/mock-data";
@@ -26,6 +28,11 @@ describe("pods constants", () => {
     expect(POD_PAY_COPY).not.toMatch(/\$\d/);
   });
 
+  it("sends pod questions to Liran while registration is closed", () => {
+    expect(POD_REGISTRATION_CONTACT_EMAIL).toBe("liran@okavillage.com");
+    expect(POD_REGISTRATION_SOON_MESSAGE).toContain(POD_REGISTRATION_CONTACT_EMAIL);
+  });
+
   it("ships three mock pods with three encounters each", () => {
     expect(MOCK_PODS).toHaveLength(3);
     for (const pod of MOCK_PODS) {
@@ -36,8 +43,8 @@ describe("pods constants", () => {
 });
 
 describe("pods flags", () => {
-  it("enables UI in DEV or when VITE_PODS_UI is true", () => {
-    const expected = import.meta.env.DEV || import.meta.env["VITE_PODS_UI"] === "true";
+  it("enables UI unless VITE_PODS_UI is false", () => {
+    const expected = import.meta.env["VITE_PODS_UI"] !== "false";
     expect(PODS_UI_ENABLED).toBe(expected);
   });
 
