@@ -1000,7 +1000,7 @@ export type Database = {
           channel: string
           created_at: string
           error: string | null
-          event_id: string
+          event_id: string | null
           id: string
           payload: Json | null
           recipient_address: string | null
@@ -1019,7 +1019,7 @@ export type Database = {
           channel: string
           created_at?: string
           error?: string | null
-          event_id: string
+          event_id?: string | null
           id?: string
           payload?: Json | null
           recipient_address?: string | null
@@ -1038,7 +1038,7 @@ export type Database = {
           channel?: string
           created_at?: string
           error?: string | null
-          event_id?: string
+          event_id?: string | null
           id?: string
           payload?: Json | null
           recipient_address?: string | null
