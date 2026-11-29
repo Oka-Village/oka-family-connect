@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 
-export type ThemeKind = "month" | "week";
+export type ThemeKind = "month" | "week" | "day";
 export type ThemeRow = { id: string; kind: ThemeKind; period_key: string; title: string; body: string | null; image_path: string | null; imageUrl: string | null };
 
 export const THEME_BUCKET = "theme-images";
@@ -22,12 +22,31 @@ export function weekKey(d = new Date()) {
   return `${t.getUTCFullYear()}-${pad(week)}`;
 }
 
-export const currentKey = (kind: ThemeKind) => (kind === "month" ? monthKey() : weekKey());
+/** Calendar day key, e.g. 2026-11-29. */
+export function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function currentKey(kind: ThemeKind) {
+  if (kind === "month") return monthKey();
+  if (kind === "week") return weekKey();
+  return dayKey();
+}
 
 export function periodLabel(kind: ThemeKind, key: string) {
+  if (kind === "day") {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y!, m! - 1, d!).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  }
   const [y, n] = key.split("-").map(Number);
   if (kind === "month") return new Date(y!, n! - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   return `Week ${n}, ${y}`;
+}
+
+export function isValidThemeKey(kind: ThemeKind, key: string) {
+  if (kind === "month") return /^\d{4}-(0[1-9]|1[0-2])$/.test(key);
+  if (kind === "week") return /^\d{4}-(0[1-9]|[1-4]\d|5[0-3])$/.test(key);
+  return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(key);
 }
 
 export async function fetchTheme(kind: ThemeKind, key: string): Promise<ThemeRow | null> {
