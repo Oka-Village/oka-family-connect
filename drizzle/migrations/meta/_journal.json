@@ -257,8 +257,6 @@
     {
       "idx": 36,
       "version": "7",
-      "when": 1795600000000,
-      "tag": "0036_daily_reminders",
       "when": 1795497977770,
       "tag": "0036_profiles_timezone",
       "breakpoints": true
@@ -273,17 +271,36 @@
     {
       "idx": 38,
       "version": "7",
-      "when": 1795672008918,
-      "tag": "0038_affiliate_stats_count_founding",
       "when": 1795600000038,
       "tag": "0038_pods",
       "breakpoints": true
     },
     {
-      "idx": 37,
+      "idx": 39,
       "version": "7",
-      "when": 1795601000000,
-      "tag": "0037_themes_day_kind",
+      "when": 1795685835811,
+      "tag": "0039_pods_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795937826625,
+      "tag": "0040_daily_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795941116055,
+      "tag": "0041_themes_day_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795944772351,
+      "tag": "0042_daily_reminders_signed_in_read",
       "breakpoints": true
     }
   ]

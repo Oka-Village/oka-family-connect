@@ -37,18 +37,29 @@ export function senderAddress() {
   return process.env["RESEND_FROM_EMAIL"] ?? null;
 }
 
-export async function sendResendEmail(input: { to: string; notice: EventNotice; attachment?: MailAttachment | null | undefined; idempotencyKey?: string }) {
+export async function sendResendMessage(input: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  from?: string;
+  replyTo?: string;
+  attachment?: MailAttachment | null | undefined;
+  idempotencyKey?: string;
+}) {
   const apiKey = process.env["RESEND_API_KEY"];
-  const from = process.env["RESEND_FROM_EMAIL"];
+  const configuredFrom = process.env["RESEND_FROM_EMAIL"];
+  const from = input.from ?? configuredFrom;
   if (!apiKey || !from) return { ok: false as const, reason: "not_configured" as const };
   try {
     const resend = new Resend(apiKey);
     const message = {
       from,
       to: input.to,
-      subject: input.notice.subject,
-      text: noticeText(input.notice),
-      html: renderNoticeHtml(input.notice),
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
+      ...(input.replyTo ? { replyTo: input.replyTo } : {}),
     };
     const result = await resend.emails.send(input.attachment ? {
       ...message,
@@ -63,4 +74,15 @@ export async function sendResendEmail(input: { to: string; notice: EventNotice; 
   } catch (error) {
     return { ok: false as const, reason: "failed" as const, error: error instanceof Error ? error.message : "Email failed" };
   }
+}
+
+export async function sendResendEmail(input: { to: string; notice: EventNotice; attachment?: MailAttachment | null | undefined; idempotencyKey?: string }) {
+  return sendResendMessage({
+    to: input.to,
+    subject: input.notice.subject,
+    text: noticeText(input.notice),
+    html: renderNoticeHtml(input.notice),
+    attachment: input.attachment,
+    ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+  });
 }

@@ -1676,10 +1676,6 @@ export type Database = {
         Returns: Json
       }
       ensure_event_host_invite: { Args: { _event_id: string }; Returns: string }
-      hold_pod_enrollment: {
-        Args: { _commitments: Json; _pod_id: string }
-        Returns: Json
-      }
       generate_invite_code: { Args: never; Returns: string }
       has_event_rsvp: {
         Args: { _event_id: string; _going_only: boolean }
@@ -1688,6 +1684,10 @@ export type Database = {
       has_member_payment_access: { Args: never; Returns: boolean }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       has_trial_access: { Args: { _user_id: string }; Returns: boolean }
+      hold_pod_enrollment: {
+        Args: { _commitments: Json; _pod_id: string }
+        Returns: Json
+      }
       house_booked_ranges: {
         Args: { _house_id: string }
         Returns: {

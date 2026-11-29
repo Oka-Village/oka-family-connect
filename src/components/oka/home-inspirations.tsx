@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTodayReminder } from "@/lib/daily-reminders";
 import { FULL_ACCESS_OPENS_AT } from "@/lib/member-access";
 import { currentKey, periodLabel, useTheme } from "@/lib/themes";
 
@@ -39,8 +40,11 @@ function MonthlyThemeBanner() {
 }
 
 function DailyReminderCard() {
-  const { data, isLoading, isError } = useTheme("day");
-  const text = data?.body?.trim() || data?.title?.trim() || null;
+  const custom = useTheme("day");
+  const plan = useTodayReminder();
+  const isLoading = custom.isLoading || (!custom.data && plan.isLoading);
+  const isError = custom.isError && plan.isError;
+  const text = custom.data?.body?.trim() || custom.data?.title?.trim() || plan.data?.body?.trim() || null;
   return (
     <article className="surface-card flex h-full flex-col p-6 md:p-8">
       <p className="section-label">Daily Reminder</p>
@@ -61,7 +65,15 @@ function DailyReminderCard() {
 }
 
 function WeeklyThemeCard() {
-  const { data, isLoading, isError } = useTheme("week");
+  const custom = useTheme("week");
+  const plan = useTodayReminder();
+  const isLoading = custom.isLoading || (!custom.data && plan.isLoading);
+  const isError = custom.isError && plan.isError;
+  const data = custom.data
+    ? { title: custom.data.title, body: custom.data.body }
+    : plan.data
+      ? { title: plan.data.week_title, body: null as string | null }
+      : null;
   return (
     <article className="surface-card flex h-full flex-col p-6 md:p-8">
       <p className="section-label">Weekly Theme</p>
