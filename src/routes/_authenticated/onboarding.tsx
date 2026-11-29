@@ -315,7 +315,7 @@ function Onboarding() {
                 <Input value={draft.profession} onChange={(e) => setDraft((d) => ({ ...d, profession: e.target.value }))} placeholder="Gardener, midwife, builder, teacher…" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
               </label>
               <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                Contact (optional)
+                Contact
                 <Input value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} placeholder="Phone number or email" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
               </label>
               <div className="mt-auto flex flex-col gap-4 md:mt-0">
