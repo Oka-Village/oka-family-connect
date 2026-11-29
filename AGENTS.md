@@ -43,3 +43,5 @@
 - Open Accounting renders saved figures first and reconciles in the background; My Earnings and Admin Affiliates reconcile Stripe → payments through reconcile.functions.ts (auth, 5-minute throttle in stripe_reconciliation_runs) before reading totals; matching rules live in browser-safe reconcile.ts with tests, and unmatched payments are never assigned by guess. The Stripe webhook saves processing fees in payments.metadata and marks refunded payments at event time.
 - Payment, signup and referral alerts live in src/server/community-alerts.server.ts; each send is best-effort, and payment alerts claim payments.metadata.alerts_sent_at so the webhook and checkout-return verifier never both send.
 - Scheduled RSVP reminders use a managed authenticated TanStack public route, bounded request.waitUntil work and existing delivery identities; unsent reminders remain eligible on later runs and provider idempotency prevents duplicate retries.
+
+- Theme forms are keyed by kind/period to isolate edits across date selections.

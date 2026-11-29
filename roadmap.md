@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Restore the screenshot-style inline Month/Week/Day theme editor with period lookup, image upload and save/update, keeping live cards and existing authorization. Three related date tests and build pass; isolated signed-in desktop/mobile rendering and future-period loading verified. Real Admin save was not exercised because the requester session redirects to Events without staff access; no permissions changed.
+
+- [x] Apply existing daily-theme SQL as 0041, verify live day/date constraints, and resolve merged theme-editor conflicts while preserving image resizing; three reminder tests passed. Historical 0038 Pods skip left untouched.
+
 - [x] Apply the existing daily reminders SQL byte-for-byte as 0040_daily_reminders; verified 365 unique days, today's saved reminder, three date tests, signed-in Home reminder/weekly theme with no page errors, and build OK. Historical migration mismatches were not repaired; the tool reports older 0038_pods skipped, while the later Pods migration remains untouched.
 
 - [x] Activate approved automatic welcome emails by default and remove the Admin Members test card; 13 focused tests passed including default sending and deduplication, build OK, and Fabia's signed-in Members page has no test card or page errors. No new real signup/inbox delivery exercised; live activation requires publishing.
