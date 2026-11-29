@@ -35,19 +35,20 @@ function LivePreview({ kind, onEdit }: { kind: ThemeKind; onEdit: () => void }) 
   );
 }
 
-function ThemeForm({ kind, period, snapshot, onSavingChange }: {
+function ThemeForm({ kind, period, snapshot, prefill, onSavingChange }: {
   kind: ThemeKind;
+  prefill: boolean;
   period: string;
   snapshot: ThemeRow | null;
   onSavingChange: (saving: boolean) => void;
 }) {
   const qc = useQueryClient();
-  const [title, setTitle] = useState(snapshot?.title ?? "");
-  const [body, setBody] = useState(snapshot?.body ?? "");
+  const [title, setTitle] = useState(prefill ? snapshot?.title ?? "" : "");
+  const [body, setBody] = useState(prefill ? snapshot?.body ?? "" : "");
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(Boolean(snapshot));
+  const [saved, setSaved] = useState(prefill && Boolean(snapshot));
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -85,7 +86,7 @@ function ThemeForm({ kind, period, snapshot, onSavingChange }: {
     }
   }
 
-  const preview = filePreview ?? snapshot?.imageUrl;
+  const preview = filePreview ?? (prefill ? snapshot?.imageUrl : null);
   return (
     <form className="flex flex-col gap-5" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <fieldset disabled={saving} className="flex min-w-0 flex-col gap-5">
@@ -105,6 +106,7 @@ export function ThemesSection() {
   const [kind, setKind] = useState<ThemeKind>("month");
   const [period, setPeriod] = useState(currentKey("month"));
   const [saving, setSaving] = useState(false);
+  const [prefill, setPrefill] = useState(false);
   const editor = useRef<HTMLDivElement>(null);
   const valid = isValidThemeKey(kind, period);
   const existing = useTheme(kind, period);
@@ -113,12 +115,13 @@ export function ThemesSection() {
     if (saving) return;
     setKind(next);
     setPeriod(currentKey(next));
+    setPrefill(false);
   }
 
   return (
     <section className="mt-10 flex flex-col gap-8">
       <div className="grid gap-4 md:grid-cols-3">
-        {KINDS.map((item) => <LivePreview key={item} kind={item} onEdit={() => { selectKind(item); editor.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} />)}
+        {KINDS.map((item) => <LivePreview key={item} kind={item} onEdit={() => { selectKind(item); setPrefill(true); editor.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} />)}
       </div>
       <div ref={editor} className="surface-card flex min-w-0 flex-col gap-5 p-6">
         <div className="flex flex-wrap items-end gap-3">
@@ -127,10 +130,10 @@ export function ThemesSection() {
               {KINDS.map((item) => <TabsTrigger key={item} disabled={saving} value={item} className="rounded-full border border-border px-4 py-2 font-normal data-[state=active]:border-transparent data-[state=active]:bg-secondary data-[state=active]:text-secondary-foreground data-[state=active]:shadow-none">{KIND_LABEL[item]}</TabsTrigger>)}
             </TabsList>
           </Tabs>
-          <label className="flex flex-col gap-1 text-sm text-muted-foreground">{keyFieldLabel(kind)}<Input value={period} disabled={saving} onChange={(event) => setPeriod(event.target.value.trim())} className="w-40 rounded-full" aria-invalid={!valid} /></label>
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">{keyFieldLabel(kind)}<Input value={period} disabled={saving} onChange={(event) => { setPeriod(event.target.value.trim()); setPrefill(false); }} className="w-40 rounded-full" aria-invalid={!valid} /></label>
           {valid && <span className="pb-2 text-sm text-muted-foreground">{periodLabel(kind, period)}</span>}
         </div>
-        {!valid ? <p role="alert" className="text-sm text-destructive">Enter a valid period.</p> : existing.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading…</p> : existing.isError ? <div className="flex items-center gap-3"><p role="alert" className="text-sm text-destructive">Couldn't load this theme.</p><Button variant="outline" onClick={() => void existing.refetch()}>Retry</Button></div> : <ThemeForm key={`${kind}/${period}`} kind={kind} period={period} snapshot={existing.data ?? null} onSavingChange={setSaving} />}
+        {!valid ? <p role="alert" className="text-sm text-destructive">Enter a valid period.</p> : existing.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading…</p> : existing.isError ? <div className="flex items-center gap-3"><p role="alert" className="text-sm text-destructive">Couldn't load this theme.</p><Button variant="outline" onClick={() => void existing.refetch()}>Retry</Button></div> : <ThemeForm key={`${kind}/${period}/${prefill ? "edit" : "new"}`} prefill={prefill} kind={kind} period={period} snapshot={existing.data ?? null} onSavingChange={setSaving} />}
       </div>
     </section>
   );
