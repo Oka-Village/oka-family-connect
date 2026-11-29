@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { dailyQuote } from "@/lib/home-content";
+import { useTodayReminder } from "@/lib/daily-reminders";
 import { FULL_ACCESS_OPENS_AT } from "@/lib/member-access";
 import { currentKey, periodLabel, useTheme } from "@/lib/themes";
 
@@ -39,32 +39,41 @@ function MonthlyThemeBanner() {
   );
 }
 
-function QuoteOfDay() {
-  const { quote, author } = dailyQuote();
+function DailyReminderCard() {
+  const { data, isLoading, isError } = useTodayReminder();
   return (
     <article className="surface-card flex h-full flex-col p-6 md:p-8">
-      <p className="section-label">Quote of the Day</p>
-      <p className="mt-5 flex-1 font-serif text-[22px] italic leading-[1.35] text-foreground md:text-[26px]">“{quote}”</p>
-      <p className="mt-5 text-sm text-muted-foreground">— {author}</p>
+      <p className="section-label">Daily Reminder</p>
+      {isLoading ? (
+        <div className="mt-5 flex flex-col gap-3">
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-2/3" />
+        </div>
+      ) : data ? (
+        <p className="mt-5 flex-1 font-serif text-[22px] italic leading-[1.35] text-foreground md:text-[26px]">“{data.body}”</p>
+      ) : (
+        <p className="mt-4 font-serif text-xl italic text-muted-foreground">
+          {isError ? "The reminder couldn't load just now." : "No reminder for today yet. Something gentle is on its way."}
+        </p>
+      )}
     </article>
   );
 }
 
 function WeeklyThemeCard() {
-  const { data, isLoading, isError } = useTheme("week");
+  const { data, isLoading, isError } = useTodayReminder();
   return (
     <article className="surface-card flex h-full flex-col p-6 md:p-8">
       <p className="section-label">Weekly Theme</p>
       {isLoading ? (
         <div className="mt-5 flex flex-col gap-3">
           <Skeleton className="h-8 w-2/3" />
-          <Skeleton className="h-4 w-full max-w-[560px]" />
+          <Skeleton className="h-4 w-full max-w-140" />
         </div>
       ) : data ? (
         <>
-          <p className="mt-2 text-sm text-muted-foreground">{periodLabel("week", currentKey("week"))}</p>
-          <h3 className="mt-3 font-serif text-[28px] leading-tight text-foreground md:text-[32px]">{data.title}</h3>
-          {data.body ? <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-[15px]">{data.body}</p> : null}
+          <h3 className="mt-5 font-serif text-[28px] leading-tight text-foreground md:text-[32px]">{data.week_title}</h3>
+          {data.month_title ? <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-[15px]">{data.month_title}</p> : null}
         </>
       ) : (
         <p className="mt-4 font-serif text-xl italic text-muted-foreground">
@@ -75,13 +84,13 @@ function WeeklyThemeCard() {
   );
 }
 
-/** Monthly banner, then Quote of the Day beside Weekly Theme. */
+/** Monthly banner from themes; Daily Reminder and Weekly Theme from today's plan row. */
 export function HomeInspirations() {
   return (
     <section aria-label="Today's inspirations" className="flex flex-col gap-8 md:gap-10">
       <MonthlyThemeBanner />
       <div className="grid gap-4 md:grid-cols-2">
-        <QuoteOfDay />
+        <DailyReminderCard />
         <WeeklyThemeCard />
       </div>
     </section>

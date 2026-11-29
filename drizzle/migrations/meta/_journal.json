@@ -257,6 +257,8 @@
     {
       "idx": 36,
       "version": "7",
+      "when": 1795600000000,
+      "tag": "0036_daily_reminders",
       "when": 1795497977770,
       "tag": "0036_profiles_timezone",
       "breakpoints": true

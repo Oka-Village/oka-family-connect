@@ -19,6 +19,14 @@ export const EVENT_POINTS_RULES = {
   poolPercent: 25,
   poolDenominator: 100,
   reviewWindowDaysAfterMonthEnd: 7,
+  /** Proposed facilitator action points — not yet applied to statement math (TBD). */
+  createEvent: 2,
+  createPod: 2,
+  /** Proposed creator performance bonuses by verified participant count. */
+  creatorBonusAt10: 2,
+  creatorBonusParticipants10: 10,
+  creatorBonusAt100: 4,
+  creatorBonusParticipants100: 100,
   adopted: false,
 } as const;
 
@@ -146,6 +154,76 @@ export function facilitatorPoolCents(eligibleRevenueCents: number, rules = EVENT
     throw new Error("Eligible revenue must be a non-negative whole number of cents.");
   }
   return Math.floor((eligibleRevenueCents * rules.poolPercent) / rules.poolDenominator);
+}
+
+/**
+ * Dollars attributable to one event from the month pool, by that event's points.
+ * Floor only — leftover cents stay in the month allocator, not this display helper.
+ */
+export function eventPoolShareCents(poolCents: number, eventPoints: number, totalEventPoints: number): number {
+  if (!Number.isInteger(poolCents) || poolCents < 0) {
+    throw new Error("Pool must be a non-negative whole number of cents.");
+  }
+  if (!Number.isInteger(eventPoints) || eventPoints < 0) {
+    throw new Error("Event points must be a non-negative integer.");
+  }
+  if (!Number.isInteger(totalEventPoints) || totalEventPoints < 0) {
+    throw new Error("Total event points must be a non-negative integer.");
+  }
+  if (poolCents === 0 || eventPoints === 0 || totalEventPoints === 0) return 0;
+  return Math.floor((poolCents * eventPoints) / totalEventPoints);
+}
+
+/** Mean of non-host member totals on one event. Host rows are ignored. */
+export function averageMemberPoints(
+  scores: ReadonlyArray<Pick<ScoredMemberEvent, "memberId" | "totalPoints">>,
+  hostId: string,
+): number {
+  const members = scores.filter((row) => row.memberId !== hostId);
+  if (members.length === 0) return 0;
+  const sum = members.reduce((total, row) => total + row.totalPoints, 0);
+  return sum / members.length;
+}
+
+/**
+ * Scale average points (0–maxPerMember) onto a 0–10 score.
+ * Example: average 10.5 with max 15 → 7.
+ */
+export function scoreOutOfTen(
+  averagePoints: number,
+  maxPerMember: number = EVENT_POINTS_RULES.maxPerMemberPerEvent,
+): number {
+  if (maxPerMember <= 0) return 0;
+  if (averagePoints <= 0) return 0;
+  const capped = Math.min(averagePoints, maxPerMember);
+  return (capped / maxPerMember) * 10;
+}
+
+/** Month pool split evenly across eligible events (floor cents per event). */
+export function equalEventPotCents(poolCents: number, eligibleEventCount: number): number {
+  if (!Number.isInteger(poolCents) || poolCents < 0) {
+    throw new Error("Pool must be a non-negative whole number of cents.");
+  }
+  if (!Number.isInteger(eligibleEventCount) || eligibleEventCount < 0) {
+    throw new Error("Eligible event count must be a non-negative integer.");
+  }
+  if (poolCents === 0 || eligibleEventCount === 0) return 0;
+  return Math.floor(poolCents / eligibleEventCount);
+}
+
+/**
+ * Host dollars for one event: equal pot × (score out of 10 / 10).
+ * Floor to whole cents.
+ */
+export function eventEarningsFromAverageCents(equalPotCents: number, scoreOutOf10: number): number {
+  if (!Number.isInteger(equalPotCents) || equalPotCents < 0) {
+    throw new Error("Equal pot must be a non-negative whole number of cents.");
+  }
+  if (!Number.isFinite(scoreOutOf10) || scoreOutOf10 < 0) {
+    throw new Error("Score out of 10 must be a non-negative number.");
+  }
+  const capped = Math.min(scoreOutOf10, 10);
+  return Math.floor((equalPotCents * capped) / 10);
 }
 
 /**
@@ -477,6 +555,42 @@ export function pointsActionLabels(): { type: EventPointsActionType; label: stri
     { type: "rating", label: "Rates the event", points: `0–${5 - EVENT_POINTS_RULES.ratingOffset}` },
     { type: "written_review", label: "Writes a review", points: String(EVENT_POINTS_RULES.writtenReview) },
     { type: "share", label: "Shares the event", points: String(EVENT_POINTS_RULES.share) },
+  ];
+}
+
+/** Proposed event-creator performance bonuses (display / guide only until adopted). */
+export function creatorPerformanceLabels(): { id: string; label: string; points: string; when: string }[] {
+  return [
+    {
+      id: "participants-10",
+      label: `Event got ${EVENT_POINTS_RULES.creatorBonusParticipants10}+ participants`,
+      points: String(EVENT_POINTS_RULES.creatorBonusAt10),
+      when: "Verified participant count reaches the threshold",
+    },
+    {
+      id: "participants-100",
+      label: `Event got ${EVENT_POINTS_RULES.creatorBonusParticipants100}+ participants`,
+      points: String(EVENT_POINTS_RULES.creatorBonusAt100),
+      when: "Verified participant count reaches the threshold",
+    },
+  ];
+}
+
+/** Proposed facilitator action points (display / guide only — TBD in payout math). */
+export function facilitatorActionLabels(): { id: string; label: string; points: string; when: string }[] {
+  return [
+    {
+      id: "create-event",
+      label: "Create an event",
+      points: String(EVENT_POINTS_RULES.createEvent),
+      when: "TBD",
+    },
+    {
+      id: "create-pod",
+      label: "Create a POD",
+      points: String(EVENT_POINTS_RULES.createPod),
+      when: "TBD",
+    },
   ];
 }
 

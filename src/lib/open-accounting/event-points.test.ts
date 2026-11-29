@@ -5,9 +5,17 @@ import {
   allocateFacilitatorPool,
   buildMonthStatement,
   collapseMemberSignals,
+  creatorPerformanceLabels,
   creditEventToFacilitators,
   EVENT_POINTS_RULES,
+  averageMemberPoints,
+  equalEventPotCents,
+  eventEarningsFromAverageCents,
+  eventPoolShareCents,
+  facilitatorActionLabels,
   facilitatorPoolCents,
+  scoreOutOfTen,
+  pointsActionLabels,
   scoreMemberEvent,
   scoreReviewResponse,
   summarizeEventPoints,
@@ -150,6 +158,53 @@ describe("facilitatorPoolCents", () => {
   it("takes 25% floored in cents", () => {
     expect(facilitatorPoolCents(1_000_000)).toBe(250_000);
     expect(facilitatorPoolCents(101)).toBe(25);
+  });
+});
+
+describe("eventPoolShareCents", () => {
+  it("attributes pool dollars to one event by its points share", () => {
+    expect(eventPoolShareCents(250_000, 180, 1_200)).toBe(37_500);
+    expect(eventPoolShareCents(10_000, 80, 100)).toBe(8_000);
+  });
+
+  it("returns zero when pool or points are empty", () => {
+    expect(eventPoolShareCents(250_000, 0, 1_200)).toBe(0);
+    expect(eventPoolShareCents(250_000, 180, 0)).toBe(0);
+    expect(eventPoolShareCents(0, 180, 1_200)).toBe(0);
+  });
+});
+
+describe("average score equal-pot earnings", () => {
+  it("averages non-host member points", () => {
+    expect(
+      averageMemberPoints(
+        [
+          { memberId: "host", totalPoints: 0 },
+          { memberId: "m1", totalPoints: 15 },
+          { memberId: "m2", totalPoints: 6 },
+        ],
+        "host",
+      ),
+    ).toBe(10.5);
+  });
+
+  it("scales average points onto /10", () => {
+    expect(scoreOutOfTen(10.5, 15)).toBe(7);
+    expect(scoreOutOfTen(15, 15)).toBe(10);
+    expect(scoreOutOfTen(0, 15)).toBe(0);
+  });
+
+  it("splits the month pool evenly across events", () => {
+    expect(equalEventPotCents(10_000, 2)).toBe(5_000);
+    expect(equalEventPotCents(10_000, 3)).toBe(3_333);
+    expect(equalEventPotCents(10_000, 0)).toBe(0);
+  });
+
+  it("pays pot times score percent", () => {
+    // 100 tk pot, 7/10 → 70 tk
+    expect(eventEarningsFromAverageCents(10_000, 7)).toBe(7_000);
+    // 50 tk pot (2 events), 7/10 → 35 tk
+    expect(eventEarningsFromAverageCents(5_000, 7)).toBe(3_500);
   });
 });
 
@@ -357,5 +412,28 @@ describe("buildMonthStatement", () => {
     expect(statement.totalEventPoints).toBe(0);
     expect(statement.allocations).toEqual([]);
     expect(statement.undistributedCents).toBe(250_000);
+  });
+});
+
+describe("proposed facilitator / creator point labels", () => {
+  it("lists member action points", () => {
+    const rows = pointsActionLabels();
+    expect(rows.map((row) => row.type)).toEqual(["rsvp", "attend", "complete", "rating", "written_review", "share"]);
+    expect(rows.find((row) => row.type === "rsvp")?.points).toBe("1");
+  });
+
+  it("lists creator performance bonuses", () => {
+    const rows = creatorPerformanceLabels();
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ id: "participants-10", points: "2" });
+    expect(rows[1]).toMatchObject({ id: "participants-100", points: "4" });
+  });
+
+  it("lists proposed facilitator actions as TBD", () => {
+    const rows = facilitatorActionLabels();
+    expect(rows).toEqual([
+      { id: "create-event", label: "Create an event", points: "2", when: "TBD" },
+      { id: "create-pod", label: "Create a POD", points: "2", when: "TBD" },
+    ]);
   });
 });
