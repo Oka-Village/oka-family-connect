@@ -5,7 +5,7 @@ import { FavoriteButton } from "@/components/oka/favorite-button";
 import { MemberAvatar } from "@/components/oka/profile-sections";
 import { SKILL_FORMAT_LABELS, formatDuration, type SkillRow } from "@/lib/skills";
 
-export function SkillCard({ skill }: { skill: SkillRow & { photo?: string | null; hostPhoto?: string | null } }) {
+export function SkillCard({ skill, moreCount = 0 }: { skill: SkillRow & { photo?: string | null; hostPhoto?: string | null }; moreCount?: number }) {
   const FormatIcon = skill.format === "virtual" ? Video : MapPin;
   return (
     <div className="relative h-full">
@@ -38,7 +38,8 @@ export function SkillCard({ skill }: { skill: SkillRow & { photo?: string | null
         )}
         <div className="mt-auto flex items-center gap-2 pt-5">
           <MemberAvatar src={skill.hostPhoto} name={skill.owner?.display_name} className="size-7" />
-          <span className="text-sm text-foreground">{skill.owner?.display_name ?? "Oka member"}</span>
+          <span className="min-w-0 truncate text-sm text-foreground">{skill.owner?.display_name ?? "Oka member"}</span>
+          {moreCount > 0 && <span className="ml-auto shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground">+{moreCount} more {moreCount === 1 ? "offering" : "offerings"}</span>}
         </div>
       </div>
     </Link>
