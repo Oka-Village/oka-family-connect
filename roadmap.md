@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Move Tasneem and Sakina's December 1 evening meditation RSVPs to the main occurrence only, correct the evening series time notes, and unpublish the duplicate without deleting history. Saved main count reconciled to nine going (91 available); both RSVP destinations verified. Public calendar shows one main link and no duplicate, and detail displays 6:10 PM IST. No other dates auto-RSVP'd, emails sent, or app publishing required.
+
 - [x] Fix facilitator photos on Pod cards and details with caller-authorized signing and a shared initials fallback; 25 focused tests passed, real signed-in photos loaded on all three cards at desktop/mobile and on details, failed-image initials verified, no page errors and build OK. No access-policy changes or publishing.
 
 - [x] Personalize staff campaign subjects as well as bodies, explain the firstName token, and provide a complete scrollable member picker with name/email search; eight focused tests passed, build OK, and Fabia's signed-in 226-member list, search, selection/removal and scrolling verified at 320/390/671/1280px with no page errors. No emails sent or publishing.
