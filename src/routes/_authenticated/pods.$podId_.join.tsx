@@ -5,7 +5,7 @@ import { PodsJoinPage } from "@/components/oka/pods/pods-join-page";
 import { podsUiDisabledRedirect } from "@/lib/pods/access";
 import { getPod } from "@/lib/pods/pods.functions";
 
-export const Route = createFileRoute("/_authenticated/pods/$podId/join")({
+export const Route = createFileRoute("/_authenticated/pods/$podId_/join")({
   beforeLoad: ({ params }) => {
     const to = podsUiDisabledRedirect();
     if (to) throw redirect({ to });

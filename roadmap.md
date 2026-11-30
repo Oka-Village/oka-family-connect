@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Open Pod registration and payment by default (VITE_POD_REGISTRATION=closed stops new sign-ups) and fix the join route so /pods/$podId/join renders the join page instead of the Pod detail page; 38 Pods tests pass including a route-nesting guard, and Fabia's signed-in walk from the list through commitments to the Stripe step shows "Pay with Stripe" with no page errors. No real Stripe checkout was started and no seat was held.
+
 - [x] Add host/admin Pod editing for details and three existing encounters using an atomic caller-scoped RPC; 43 focused tests and build pass. Fabia's signed-in edit, changed-name save and fresh reload verified, original name restored, and 390/718/1280px forms checked without overflow. Host/other-member access covered by tests and database authorization, not separate-account browser sessions. No publishing or member notifications.
 
 - [x] Move Tasneem and Sakina's December 1 evening meditation RSVPs to the main occurrence only, correct the evening series time notes, and unpublish the duplicate without deleting history. Saved main count reconciled to nine going (91 available); both RSVP destinations verified. Public calendar shows one main link and no duplicate, and detail displays 6:10 PM IST. No other dates auto-RSVP'd, emails sent, or app publishing required.

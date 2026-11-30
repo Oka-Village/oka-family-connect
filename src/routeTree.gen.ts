@@ -56,8 +56,8 @@ import { Route as OgEventSlugRouteImport } from './routes/og/event/$slug'
 import { Route as AuthenticatedEventsEditEventIdRouteImport } from './routes/_authenticated/events.edit.$eventId'
 import { Route as AuthenticatedHomeReflectionPastRouteImport } from './routes/_authenticated/home.reflection_.past'
 import { Route as AuthenticatedHousesEditHouseIdRouteImport } from './routes/_authenticated/houses.edit.$houseId'
-import { Route as AuthenticatedPodsPodIdJoinRouteImport } from './routes/_authenticated/pods.$podId.join'
 import { Route as AuthenticatedPodsPodIdEditRouteImport } from './routes/_authenticated/pods.$podId_.edit'
+import { Route as AuthenticatedPodsPodIdJoinRouteImport } from './routes/_authenticated/pods.$podId_.join'
 import { Route as AuthenticatedSkillsEditSkillIdRouteImport } from './routes/_authenticated/skills.edit.$skillId'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron/reminders'
 
@@ -304,16 +304,16 @@ const AuthenticatedHousesEditHouseIdRoute =
     path: '/houses/edit/$houseId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedPodsPodIdJoinRoute =
-  AuthenticatedPodsPodIdJoinRouteImport.update({
-    id: '/join',
-    path: '/join',
-    getParentRoute: () => AuthenticatedPodsPodIdRoute,
-  } as any)
 const AuthenticatedPodsPodIdEditRoute =
   AuthenticatedPodsPodIdEditRouteImport.update({
     id: '/pods/$podId_/edit',
     path: '/pods/$podId/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPodsPodIdJoinRoute =
+  AuthenticatedPodsPodIdJoinRouteImport.update({
+    id: '/pods/$podId_/join',
+    path: '/pods/$podId/join',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSkillsEditSkillIdRoute =
@@ -365,7 +365,7 @@ export interface FileRoutesByFullPath {
   '/home/reflection': typeof AuthenticatedHomeReflectionRoute
   '/houses/new': typeof AuthenticatedHousesNewRoute
   '/members/$memberId': typeof AuthenticatedMembersMemberIdRoute
-  '/pods/$podId': typeof AuthenticatedPodsPodIdRouteWithChildren
+  '/pods/$podId': typeof AuthenticatedPodsPodIdRoute
   '/pods/new': typeof AuthenticatedPodsNewRoute
   '/skills/new': typeof AuthenticatedSkillsNewRoute
   '/events/day/$date': typeof EventsDayDateRoute
@@ -375,8 +375,8 @@ export interface FileRoutesByFullPath {
   '/events/edit/$eventId': typeof AuthenticatedEventsEditEventIdRoute
   '/home/reflection/past': typeof AuthenticatedHomeReflectionPastRoute
   '/houses/edit/$houseId': typeof AuthenticatedHousesEditHouseIdRoute
-  '/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/pods/$podId/edit': typeof AuthenticatedPodsPodIdEditRoute
+  '/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
@@ -417,7 +417,7 @@ export interface FileRoutesByTo {
   '/home/reflection': typeof AuthenticatedHomeReflectionRoute
   '/houses/new': typeof AuthenticatedHousesNewRoute
   '/members/$memberId': typeof AuthenticatedMembersMemberIdRoute
-  '/pods/$podId': typeof AuthenticatedPodsPodIdRouteWithChildren
+  '/pods/$podId': typeof AuthenticatedPodsPodIdRoute
   '/pods/new': typeof AuthenticatedPodsNewRoute
   '/skills/new': typeof AuthenticatedSkillsNewRoute
   '/events/day/$date': typeof EventsDayDateRoute
@@ -427,8 +427,8 @@ export interface FileRoutesByTo {
   '/events/edit/$eventId': typeof AuthenticatedEventsEditEventIdRoute
   '/home/reflection/past': typeof AuthenticatedHomeReflectionPastRoute
   '/houses/edit/$houseId': typeof AuthenticatedHousesEditHouseIdRoute
-  '/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/pods/$podId/edit': typeof AuthenticatedPodsPodIdEditRoute
+  '/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
@@ -471,7 +471,7 @@ export interface FileRoutesById {
   '/_authenticated/home/reflection': typeof AuthenticatedHomeReflectionRoute
   '/_authenticated/houses/new': typeof AuthenticatedHousesNewRoute
   '/_authenticated/members/$memberId': typeof AuthenticatedMembersMemberIdRoute
-  '/_authenticated/pods/$podId': typeof AuthenticatedPodsPodIdRouteWithChildren
+  '/_authenticated/pods/$podId': typeof AuthenticatedPodsPodIdRoute
   '/_authenticated/pods/new': typeof AuthenticatedPodsNewRoute
   '/_authenticated/skills/new': typeof AuthenticatedSkillsNewRoute
   '/events/day/$date': typeof EventsDayDateRoute
@@ -481,8 +481,8 @@ export interface FileRoutesById {
   '/_authenticated/events/edit/$eventId': typeof AuthenticatedEventsEditEventIdRoute
   '/_authenticated/home/reflection_/past': typeof AuthenticatedHomeReflectionPastRoute
   '/_authenticated/houses/edit/$houseId': typeof AuthenticatedHousesEditHouseIdRoute
-  '/_authenticated/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/_authenticated/pods/$podId_/edit': typeof AuthenticatedPodsPodIdEditRoute
+  '/_authenticated/pods/$podId_/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/_authenticated/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
@@ -535,8 +535,8 @@ export interface FileRouteTypes {
     | '/events/edit/$eventId'
     | '/home/reflection/past'
     | '/houses/edit/$houseId'
-    | '/pods/$podId/join'
     | '/pods/$podId/edit'
+    | '/pods/$podId/join'
     | '/skills/edit/$skillId'
     | '/api/public/cron/reminders'
   fileRoutesByTo: FileRoutesByTo
@@ -587,8 +587,8 @@ export interface FileRouteTypes {
     | '/events/edit/$eventId'
     | '/home/reflection/past'
     | '/houses/edit/$houseId'
-    | '/pods/$podId/join'
     | '/pods/$podId/edit'
+    | '/pods/$podId/join'
     | '/skills/edit/$skillId'
     | '/api/public/cron/reminders'
   id:
@@ -640,8 +640,8 @@ export interface FileRouteTypes {
     | '/_authenticated/events/edit/$eventId'
     | '/_authenticated/home/reflection_/past'
     | '/_authenticated/houses/edit/$houseId'
-    | '/_authenticated/pods/$podId/join'
     | '/_authenticated/pods/$podId_/edit'
+    | '/_authenticated/pods/$podId_/join'
     | '/_authenticated/skills/edit/$skillId'
     | '/api/public/cron/reminders'
   fileRoutesById: FileRoutesById
@@ -1002,18 +1002,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHousesEditHouseIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/pods/$podId/join': {
-      id: '/_authenticated/pods/$podId/join'
-      path: '/join'
-      fullPath: '/pods/$podId/join'
-      preLoaderRoute: typeof AuthenticatedPodsPodIdJoinRouteImport
-      parentRoute: typeof AuthenticatedPodsPodIdRoute
-    }
     '/_authenticated/pods/$podId_/edit': {
       id: '/_authenticated/pods/$podId_/edit'
       path: '/pods/$podId/edit'
       fullPath: '/pods/$podId/edit'
       preLoaderRoute: typeof AuthenticatedPodsPodIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pods/$podId_/join': {
+      id: '/_authenticated/pods/$podId_/join'
+      path: '/pods/$podId/join'
+      fullPath: '/pods/$podId/join'
+      preLoaderRoute: typeof AuthenticatedPodsPodIdJoinRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/skills/edit/$skillId': {
@@ -1032,20 +1032,6 @@ declare module '@tanstack/react-router' {
     }
   }
 }
-
-interface AuthenticatedPodsPodIdRouteChildren {
-  AuthenticatedPodsPodIdJoinRoute: typeof AuthenticatedPodsPodIdJoinRoute
-}
-
-const AuthenticatedPodsPodIdRouteChildren: AuthenticatedPodsPodIdRouteChildren =
-  {
-    AuthenticatedPodsPodIdJoinRoute: AuthenticatedPodsPodIdJoinRoute,
-  }
-
-const AuthenticatedPodsPodIdRouteWithChildren =
-  AuthenticatedPodsPodIdRoute._addFileChildren(
-    AuthenticatedPodsPodIdRouteChildren,
-  )
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
@@ -1066,7 +1052,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHomeReflectionRoute: typeof AuthenticatedHomeReflectionRoute
   AuthenticatedHousesNewRoute: typeof AuthenticatedHousesNewRoute
   AuthenticatedMembersMemberIdRoute: typeof AuthenticatedMembersMemberIdRoute
-  AuthenticatedPodsPodIdRoute: typeof AuthenticatedPodsPodIdRouteWithChildren
+  AuthenticatedPodsPodIdRoute: typeof AuthenticatedPodsPodIdRoute
   AuthenticatedPodsNewRoute: typeof AuthenticatedPodsNewRoute
   AuthenticatedSkillsNewRoute: typeof AuthenticatedSkillsNewRoute
   AuthenticatedHomeIndexRoute: typeof AuthenticatedHomeIndexRoute
@@ -1075,6 +1061,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHomeReflectionPastRoute: typeof AuthenticatedHomeReflectionPastRoute
   AuthenticatedHousesEditHouseIdRoute: typeof AuthenticatedHousesEditHouseIdRoute
   AuthenticatedPodsPodIdEditRoute: typeof AuthenticatedPodsPodIdEditRoute
+  AuthenticatedPodsPodIdJoinRoute: typeof AuthenticatedPodsPodIdJoinRoute
   AuthenticatedSkillsEditSkillIdRoute: typeof AuthenticatedSkillsEditSkillIdRoute
 }
 
@@ -1097,7 +1084,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHomeReflectionRoute: AuthenticatedHomeReflectionRoute,
   AuthenticatedHousesNewRoute: AuthenticatedHousesNewRoute,
   AuthenticatedMembersMemberIdRoute: AuthenticatedMembersMemberIdRoute,
-  AuthenticatedPodsPodIdRoute: AuthenticatedPodsPodIdRouteWithChildren,
+  AuthenticatedPodsPodIdRoute: AuthenticatedPodsPodIdRoute,
   AuthenticatedPodsNewRoute: AuthenticatedPodsNewRoute,
   AuthenticatedSkillsNewRoute: AuthenticatedSkillsNewRoute,
   AuthenticatedHomeIndexRoute: AuthenticatedHomeIndexRoute,
@@ -1106,6 +1093,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHomeReflectionPastRoute: AuthenticatedHomeReflectionPastRoute,
   AuthenticatedHousesEditHouseIdRoute: AuthenticatedHousesEditHouseIdRoute,
   AuthenticatedPodsPodIdEditRoute: AuthenticatedPodsPodIdEditRoute,
+  AuthenticatedPodsPodIdJoinRoute: AuthenticatedPodsPodIdJoinRoute,
   AuthenticatedSkillsEditSkillIdRoute: AuthenticatedSkillsEditSkillIdRoute,
 }
 
