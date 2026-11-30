@@ -240,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-4">
-          <InviteFriendCta />
+          {profile?.profile_completed !== true && <InviteFriendCta />}
           <CreditPill />
           <NotificationsBell userId={profile?.id} />
           <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(ACCOUNT_MENU_START)} onSignOut={handleSignOut} />
@@ -250,7 +250,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className={cn("flex items-center justify-between border-b border-border px-6 py-4 lg:hidden", pathname === "/home" && "hidden")}>
         <Link to="/home" aria-label="Oka home"><Wordmark className="text-2xl" /></Link>
         <div className="flex items-center gap-2">
-          <InviteFriendCta className="px-3 text-sm" />
+          {profile?.profile_completed !== true && <InviteFriendCta className="px-3 text-sm" />}
           <NotificationsBell userId={profile?.id} />
           <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(ACCOUNT_MENU_START)} onSignOut={handleSignOut} />
         </div>
