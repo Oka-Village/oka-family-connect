@@ -4,6 +4,7 @@ import { BookOpen, Receipt, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
+import { AppLoading } from "@/components/oka/app-loading";
 import { AppShell } from "@/components/oka/app-shell";
 import { OpenAccountingBooks } from "@/components/oka/open-accounting-books";
 import { OpenAccountingEventPoints } from "@/components/oka/open-accounting-event-points";
@@ -59,13 +60,7 @@ function OpenAccountingRoute() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (signedIn === null) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-background" role="status">
-        <p className="font-serif text-2xl text-muted-foreground">A moment, please…</p>
-      </main>
-    );
-  }
+  if (signedIn === null) return <AppLoading />;
 
   if (!signedIn) return <OpenAccountingTeaser />;
 

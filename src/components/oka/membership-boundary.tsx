@@ -6,6 +6,7 @@ import { useRoles } from "@/hooks/use-is-admin";
 import { useMembership } from "@/hooks/use-membership";
 import { hasPaidMembership, isPaymentExempt, isPublicEntryRoute, paymentRedirect, trialState } from "@/lib/membership";
 import { saveInviteCode, useClaimInvite } from "@/lib/affiliates";
+import { AppLoading } from "@/components/oka/app-loading";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { brokeredPreviewStorage } from "@/integrations/supabase/previewAuthStorage";
@@ -88,6 +89,6 @@ export function MembershipBoundary({ children }: { children: ReactNode }) {
   // Only safe published event data can render before membership resolution.
   if (publicEvent) return <>{children}</>;
   if (failed) return <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-6"><p role="alert" className="text-muted-foreground">We couldn’t check your membership. Please try again.</p><Button onClick={() => { void session.refetch(); void profile.refetch(); void roles.refetch(); void membership.refetch(); }}>Try again</Button><Button variant="ghost" onClick={signOut}>Sign out</Button></main>;
-  if (loading || destination) return <main className="flex min-h-screen items-center justify-center bg-background" role="status"><p className="font-serif text-2xl text-muted-foreground">A moment, please…</p></main>;
+  if (loading || destination) return <AppLoading />;
   return <>{children}</>;
 }

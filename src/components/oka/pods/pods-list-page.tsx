@@ -12,7 +12,7 @@ import { canCreatePods } from "@/lib/pods/access";
 import { POD_MEMBER_SEATS } from "@/lib/pods/constants";
 import { listPublishedPods } from "@/lib/pods/pods.functions";
 import { podIllustrationSrc } from "@/lib/pods/mock-data";
-import fourWindows from "@/assets/pod-b-four-windows.svg.asset.json";
+import fourWindowsUrl from "@/assets/pod-four-windows-warm.svg";
 import { showPodsToast } from "@/lib/pods/toast";
 
 const FACTS: { icon: typeof CalendarDays; title: string; body: ReactNode }[] = [
@@ -81,16 +81,13 @@ export function PodsListPage() {
           </div>
           <figure className="relative h-[372px] overflow-hidden rounded-[var(--pods-radius-lg)] max-[720px]:order-1 max-[720px]:h-[200px]">
             <img
-              src={fourWindows.url}
+              src={fourWindowsUrl}
               alt="Four members, each at their own home window, joined in one circle around a candle"
               className="size-full object-cover"
             />
             <span className="absolute left-4 top-4">
               <KaomojiPill id="with-you" className="bg-[color:var(--pods-surface-card)] text-[color:var(--pods-ink)]" />
             </span>
-            <figcaption className="absolute bottom-3 right-3 rounded-[var(--pods-radius-pill)] bg-[color:var(--pods-surface-earth)] px-2.5 py-1 text-xs leading-4 text-[color:var(--pods-ink-on-dark)]">
-              Illustrative image
-            </figcaption>
           </figure>
         </div>
       </section>
