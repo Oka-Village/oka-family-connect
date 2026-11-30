@@ -93,8 +93,8 @@ export function InviteFriendCta({ className, compactOnLaptop = false }: { classN
           (´◡`)っ✿
         </span>
         <span className="sm:hidden">Invite</span>
-        <span className={cn("hidden sm:inline", compactOnLaptop && "sm:hidden 2xl:inline")}>Invite a friend</span>
-        {compactOnLaptop && <span className="hidden sm:inline 2xl:hidden">Invite</span>}
+        <span className={cn("hidden sm:inline", compactOnLaptop && "sm:hidden min-[1800px]:inline")}>Invite a friend</span>
+        {compactOnLaptop && <span className="hidden sm:inline min-[1800px]:hidden">Invite</span>}
       </Button>
       <InviteFriendDialog open={open} onOpenChange={setOpen} event={routeEvent} />
     </>
