@@ -18,7 +18,7 @@ export const Route = createFileRoute("/invite/$code")({
       { title: "You're invited to Oka — a global chosen family" },
       { name: "description", content: "A friend invited you to Oka: stay in each other's homes and share skills, with credits instead of money." },
       { property: "og:title", content: "You're invited to Oka" },
-      { property: "og:description", content: "A friend invited you to join a global chosen family — home stays and skill sharing, no money involved." },
+      { property: "og:description", content: "A friend invited you to join a global chosen family." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

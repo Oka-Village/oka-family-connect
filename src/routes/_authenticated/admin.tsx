@@ -220,9 +220,17 @@ function EventsSection() {
     queryFn: () => countStaffMail({ data: { mode: mailMode, memberIds: mailMode === "selected" ? selectedIds : undefined } }),
   });
   const pickResults = useQuery({
-    queryKey: ["admin", "staff-mail-pick", pickSearch],
-    enabled: mailMode === "selected" && pickSearch.trim().length > 0,
-    queryFn: () => searchAdminMembers({ data: { term: pickSearch.trim(), offset: 0, limit: 20 } }),
+    queryKey: ["admin", "staff-mail-pick"],
+    enabled: mailMode === "selected",
+    queryFn: async () => {
+      const first = await searchAdminMembers({ data: { term: "", offset: 0, limit: 100 } });
+      const rows = [...first.members];
+      for (let offset = 100; offset < first.total; offset += 100) {
+        const page = await searchAdminMembers({ data: { term: "", offset, limit: 100 } });
+        rows.push(...page.members);
+      }
+      return rows;
+    },
   });
   const act = useMutation({
     mutationFn: async ({ ids, status }: { ids: string[]; status: "published" | "unpublished" | "rejected" | "cancelled" }) => {
@@ -264,6 +272,11 @@ function EventsSection() {
   const audienceCount = staffAudience.data?.recipients ?? 0;
   const canSend = Boolean(mailSubject.trim() && mailBody.trim() && audienceCount > 0 && (mailMode === "all" || selectedIds.length > 0));
   const fromLabel = (staffAudience.data?.from ?? STAFF_MAIL_FROM).replace(/^.*<|>$/g, "");
+  const pickTerm = pickSearch.trim().toLowerCase();
+  const memberNames = new Map((members.data ?? []).map((p) => [p.id, p.display_name]));
+  const matchingMembers = (pickResults.data ?? []).filter((m) =>
+    !pickTerm || (memberNames.get(m.id) ?? "").toLowerCase().includes(pickTerm) || (m.email ?? "").toLowerCase().includes(pickTerm),
+  );
   function update(item: GroupedEvent<EventRow>, status: "published" | "unpublished" | "rejected" | "cancelled") {
     const action = status === "published" ? "Publish" : status === "unpublished" ? "Unpublish" : status === "rejected" ? "Reject" : "Cancel";
     const extra = status === "unpublished" ? " Approval and RSVPs stay saved; the host can edit and publish again." : "";
@@ -286,7 +299,6 @@ function EventsSection() {
         <h3 className="mt-3 font-serif text-2xl text-foreground">Write and send email to members</h3>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Compose any message — welcome, launch news, or a reminder. Sends from {fromLabel}; replies go to both Liran and Cynara.
-          Use {"{{firstName}}"} in the body for personalization.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button type="button" variant={mailMode === "all" ? "default" : "outline"} className="rounded-full" onClick={() => setMailMode("all")}>
@@ -318,53 +330,59 @@ function EventsSection() {
         <div className="mt-5 grid gap-3">
           <div>
             <label className="mb-2 block text-sm text-muted-foreground" htmlFor="staff-mail-subject">Subject</label>
-            <Input id="staff-mail-subject" value={mailSubject} onChange={(e) => setMailSubject(e.target.value)} placeholder="Subject line" className="rounded-full" />
+            <Input id="staff-mail-subject" aria-describedby="staff-mail-personalization" value={mailSubject} onChange={(e) => setMailSubject(e.target.value)} placeholder="Subject line" className="rounded-full" />
           </div>
           <div>
             <label className="mb-2 block text-sm text-muted-foreground" htmlFor="staff-mail-body">Body</label>
             <Textarea
               id="staff-mail-body"
+              aria-describedby="staff-mail-personalization"
               value={mailBody}
               onChange={(e) => setMailBody(e.target.value)}
               placeholder={"Hi {{firstName}},\n\nYour message here…"}
               className="min-h-40 rounded-2xl"
             />
           </div>
+          <p id="staff-mail-personalization" className="text-sm leading-relaxed text-muted-foreground">
+            Write {"{{firstName}}"} in the subject or body. When you send, it is automatically replaced with each member’s first name. For example, {"Hi {{firstName}}"} becomes “Hi Fabia”.
+          </p>
         </div>
         {mailMode === "selected" ? (
           <div className="mt-5 space-y-3">
             <label className="block text-sm text-muted-foreground" htmlFor="staff-mail-pick">Find members</label>
-            <Input id="staff-mail-pick" value={pickSearch} onChange={(e) => setPickSearch(e.target.value)} placeholder="Search by name or email" className="rounded-full" />
+            <Input id="staff-mail-pick" aria-controls="staff-mail-members" value={pickSearch} onChange={(e) => setPickSearch(e.target.value)} placeholder="Search by name or email" className="rounded-full" />
             {selectedIds.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {selectedIds.map((id) => {
                   const name = members.data?.find((p) => p.id === id)?.display_name || id.slice(0, 8);
                   return (
-                    <button key={id} type="button" className="rounded-full border border-border bg-cream-deep px-3 py-1 text-sm text-foreground" onClick={() => toggleSelected(id)}>
+                    <Button key={id} type="button" variant="outline" size="sm" aria-label={`Remove ${name}`} className="h-auto max-w-full whitespace-normal break-words rounded-full bg-cream-deep px-3 py-1 text-sm" onClick={() => toggleSelected(id)}>
                       {name} ×
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
             ) : null}
-            {pickSearch.trim() ? (
-              <ul className="max-h-48 overflow-auto rounded-xl border border-border divide-y divide-border">
-                {(pickResults.data?.members ?? []).map((m) => {
-                  const name = members.data?.find((p) => p.id === m.id)?.display_name || m.email || m.id.slice(0, 8);
+              <ul id="staff-mail-members" aria-label="Campaign members" aria-busy={pickResults.isPending || members.isPending} className="h-48 overflow-y-auto rounded-xl border border-border divide-y divide-border">
+                {matchingMembers.map((m) => {
+                  const name = memberNames.get(m.id) || m.email || "Unnamed member";
                   const on = selectedIds.includes(m.id);
                   return (
                     <li key={m.id}>
-                      <button type="button" className={cn("flex w-full items-center justify-between px-3 py-2 text-left text-sm", on && "bg-cream-deep")} onClick={() => toggleSelected(m.id)}>
-                        <span>{name}</span>
-                        <span className="text-muted-foreground">{on ? "Selected" : "Add"}</span>
-                      </button>
+                      <Button type="button" variant="ghost" aria-pressed={on} className={cn("h-auto min-h-12 w-full justify-between gap-3 rounded-none px-3 py-2 text-left text-sm", on && "bg-cream-deep")} onClick={() => toggleSelected(m.id)}>
+                        <span className="min-w-0 flex-1 whitespace-normal break-words">
+                          <span className="block">{name}</span>
+                          {m.email && m.email !== name ? <span className="block text-xs text-muted-foreground">{m.email}</span> : null}
+                        </span>
+                        <span className="shrink-0 text-muted-foreground">{on ? "Selected" : "Add"}</span>
+                      </Button>
                     </li>
                   );
                 })}
-                {pickResults.isPending ? <li className="px-3 py-2 text-sm text-muted-foreground">Searching…</li> : null}
-                {!pickResults.isPending && (pickResults.data?.members.length ?? 0) === 0 ? <li className="px-3 py-2 text-sm text-muted-foreground">No matches</li> : null}
+                {pickResults.isPending || members.isPending ? <li className="px-3 py-2 text-sm text-muted-foreground">Loading members…</li> : null}
+                {pickResults.isError || members.isError ? <li className="px-3 py-2 text-sm text-destructive">Couldn’t load members. <Button variant="link" onClick={() => { void pickResults.refetch(); void members.refetch(); }}>Try again</Button></li> : null}
+                {pickResults.isSuccess && members.isSuccess && matchingMembers.length === 0 ? <li className="px-3 py-2 text-sm text-muted-foreground">{pickTerm ? "No matches" : "No members found"}</li> : null}
               </ul>
-            ) : null}
           </div>
         ) : null}
         <div className="mt-5 flex flex-wrap gap-2">
