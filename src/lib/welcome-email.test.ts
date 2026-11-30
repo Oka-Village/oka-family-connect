@@ -4,7 +4,7 @@ import {
   WELCOME_EMAIL_FROM,
   WELCOME_EMAIL_REPLY_TO,
   WELCOME_EVENTS_URL,
-  WELCOME_PODS_URL,
+  WELCOME_GUY_EMAIL,
   WELCOME_WEBINAR_URL,
   buildWelcomeEmail,
   welcomeEmailAutomationEnabled,
@@ -22,17 +22,30 @@ describe("welcome email", () => {
     expect(message.html).toContain("Hi Liran,");
   });
 
-  it("uses Liran's verified-domain sender and separate reply-to address", () => {
+  it("uses Liran's verified-domain sender and Guy's reply-to address", () => {
     expect(WELCOME_EMAIL_FROM).toBe("Liran | One World Family <liran@oneworldfamily.app>");
-    expect(WELCOME_EMAIL_REPLY_TO).toBe("liran@okavillage.com");
+    expect(WELCOME_EMAIL_REPLY_TO).toBe("guy@okavillage.com");
+    expect(WELCOME_GUY_EMAIL).toBe("guy@okavillage.com");
   });
 
-  it("keeps the webinar, events and Pods links clickable in HTML and present in plain text", () => {
+  it("keeps the webinar and events links clickable in HTML and present in plain text", () => {
     const message = buildWelcomeEmail("Fabia");
-    for (const url of [WELCOME_WEBINAR_URL, WELCOME_EVENTS_URL, WELCOME_PODS_URL]) {
+    for (const url of [WELCOME_WEBINAR_URL, WELCOME_EVENTS_URL]) {
       expect(message.html).toContain(`href="${url}"`);
       expect(message.text).toContain(url);
     }
+    expect(message.text).not.toContain("/pods");
+    expect(message.html).not.toContain("/pods");
+  });
+
+  it("uses Liran's shorter welcome copy with Guy's one-on-one contact", () => {
+    const message = buildWelcomeEmail("Fabia");
+    expect(message.text).toContain("I'm Liran, co-founder of Oka, One World Family.");
+    expect(message.text).toContain("Just write to guy@okavillage.com.");
+    expect(message.text).toContain("With appreciation,");
+    expect(message.html).toContain("I'm Liran, co-founder of Oka, One World Family.");
+    expect(message.html).toContain("guy@okavillage.com");
+    expect(message.html).toContain("With appreciation,");
   });
 
   it("escapes a supplied name without changing the email template", () => {
