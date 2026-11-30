@@ -3,10 +3,11 @@ import { Plus } from "lucide-react";
 import { POD_MEMBER_SEATS } from "@/lib/pods/constants";
 import { podAvatarSrc } from "@/lib/pods/mock-data";
 import { cn } from "@/lib/utils";
+import { PodAvatar } from "@/components/oka/pods/pod-avatar";
 
 type Props = {
   facilitatorName: string;
-  facilitatorAvatar: string;
+  facilitatorAvatar: string | null;
   /** Avatar keys for seated members */
   members: string[];
   /** Highlight this member as “me” */
@@ -25,7 +26,7 @@ export function SeatCircle({ facilitatorName, facilitatorAvatar, members, me, cl
         <circle cx="66" cy="66" r="66" />
       </svg>
       <div className="pods-seat pods-seat-s0 pods-seat-lead">
-        <img src={podAvatarSrc(facilitatorAvatar)} alt="" />
+        <PodAvatar source={facilitatorAvatar} name={facilitatorName} />
       </div>
       {Array.from({ length: POD_MEMBER_SEATS }, (_, i) => {
         const key = members[i];

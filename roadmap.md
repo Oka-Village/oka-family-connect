@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Fix facilitator photos on Pod cards and details with caller-authorized signing and a shared initials fallback; 25 focused tests passed, real signed-in photos loaded on all three cards at desktop/mobile and on details, failed-image initials verified, no page errors and build OK. No access-policy changes or publishing.
+
 - [x] Personalize staff campaign subjects as well as bodies, explain the firstName token, and provide a complete scrollable member picker with name/email search; eight focused tests passed, build OK, and Fabia's signed-in 226-member list, search, selection/removal and scrolling verified at 320/390/671/1280px with no page errors. No emails sent or publishing.
 
 - [x] Restore Quote of the Day alongside Weekly Theme and put Daily Reminder below; retain existing custom-theme and yearly-plan sources. Four quote tests passed, build OK, and requesting-user Home verified at desktop/572px with loaded cards and no page errors; no publishing.

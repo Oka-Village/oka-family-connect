@@ -6,7 +6,8 @@ import { PODS_REGISTRATION_OPEN } from "@/lib/pods/flags";
 import { SeatCircle } from "@/components/oka/pods/seat-circle";
 import { EncounterTrio } from "@/components/oka/pods/encounter-trio";
 import { POD_ENCOUNTER_COUNT, POD_MEMBER_SEATS } from "@/lib/pods/constants";
-import { podAvatarSrc, podImageSrc } from "@/lib/pods/mock-data";
+import { podImageSrc } from "@/lib/pods/mock-data";
+import { PodAvatar } from "@/components/oka/pods/pod-avatar";
 import type { PodListItem } from "@/lib/pods/types";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +23,6 @@ export function PodCard({ pod, featured = false, onWaitlist, className }: Props)
   const memberSlots = Array.from({ length: Math.min(pod.paid_count, POD_MEMBER_SEATS) }, (_, i) => `seat-${i}`);
   const photo = pod.photo_url || "forest-creek";
   const photoSrc = photo.startsWith("http") || photo.startsWith("/") ? photo : podImageSrc(photo);
-  const hostAvatar = pod.host_avatar?.startsWith("http") || pod.host_avatar?.startsWith("/")
-    ? pod.host_avatar
-    : podAvatarSrc(pod.host_avatar || "ana");
 
   return (
     <article className={cn("pods-card", className)}>
@@ -39,7 +37,7 @@ export function PodCard({ pod, featured = false, onWaitlist, className }: Props)
             </p>
             <h3>{pod.title}</h3>
             <p className="pods-by">
-              <img src={hostAvatar} alt="" />
+              <PodAvatar source={pod.host_avatar} name={pod.host_name ?? "Facilitator"} />
               Facilitated by {pod.host_name ?? "Facilitator"}
             </p>
             <p className="pods-meta">
@@ -49,7 +47,7 @@ export function PodCard({ pod, featured = false, onWaitlist, className }: Props)
           </div>
           <SeatCircle
             facilitatorName={pod.host_name ?? "Facilitator"}
-            facilitatorAvatar={pod.host_avatar?.includes("/") ? "ana" : pod.host_avatar || "ana"}
+            facilitatorAvatar={pod.host_avatar}
             members={memberSlots.map(() => "amara")}
           />
         </div>

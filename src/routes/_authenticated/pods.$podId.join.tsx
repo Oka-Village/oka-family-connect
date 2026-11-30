@@ -14,6 +14,10 @@ export const Route = createFileRoute("/_authenticated/pods/$podId/join")({
   head: () => ({
     meta: [
       { title: "Join a pod — Oka" },
+      { property: "og:title", content: "Join a pod — Oka" },
+      { property: "og:description", content: "Confirm your commitments and take your seat in an Oka pod." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content: "Confirm your commitments and take your seat in an Oka pod.",
