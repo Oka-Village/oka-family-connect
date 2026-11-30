@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarDays, Bookmark, Coins, Gift, Heart, Home, LogOut, Menu, ShieldCheck, Sparkles, User, Users } from "lucide-react";
 
+import { AppLoading } from "@/components/oka/app-loading";
 import { Wordmark } from "@/components/oka/wordmark";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/oka/profile-sections";
@@ -205,7 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Do not mount the child Outlet (or its data queries) until membership is resolved.
   if (access.isLoading) {
-    return <div className="flex min-h-screen items-center justify-center bg-background" role="status"><p className="font-serif text-2xl text-muted-foreground">A moment, please…</p></div>;
+    return <AppLoading />;
   }
   if (access.isError) {
     return <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-6"><p className="text-muted-foreground" role="alert">We couldn’t check your access. Please try again.</p><Button className="rounded-full" onClick={access.retry}>Try again</Button><Button variant="ghost" onClick={handleSignOut}>Sign out</Button></div>;
