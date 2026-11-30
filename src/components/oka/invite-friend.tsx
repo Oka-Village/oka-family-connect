@@ -84,7 +84,8 @@ export function InviteFriendCta({ className, compactOnLaptop = false }: { classN
       <Button
         type="button"
         className={cn(
-          "h-9 shrink-0 whitespace-nowrap rounded-full bg-sage-deep px-3 text-cream hover:bg-sage-dark sm:px-4",
+          "h-9 shrink-0 whitespace-nowrap rounded-full bg-sage-deep px-3 text-xs text-cream hover:bg-sage-dark sm:px-4",
+          compactOnLaptop && "gap-1.5 px-3 text-xs sm:px-3",
           className,
         )}
         onClick={() => setOpen(true)}
@@ -92,9 +93,7 @@ export function InviteFriendCta({ className, compactOnLaptop = false }: { classN
         <span className="font-kaomoji" aria-hidden>
           (´◡`)っ✿
         </span>
-        <span className="sm:hidden">Invite</span>
-        <span className={cn("hidden sm:inline", compactOnLaptop && "sm:hidden min-[1800px]:inline")}>Invite a friend</span>
-        {compactOnLaptop && <span className="hidden sm:inline min-[1800px]:hidden">Invite</span>}
+        <span>Invite a friend</span>
       </Button>
       <InviteFriendDialog open={open} onOpenChange={setOpen} event={routeEvent} />
     </>
