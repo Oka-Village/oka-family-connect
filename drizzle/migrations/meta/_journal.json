@@ -316,6 +316,13 @@
       "when": 1795953382649,
       "tag": "0044_staff_campaign_nullable_event",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796021056587,
+      "tag": "0045_apply_facilitator_approved_status",
+      "breakpoints": true
     }
   ]
 }
