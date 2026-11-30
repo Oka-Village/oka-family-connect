@@ -1820,6 +1820,17 @@ export type Database = {
         Args: { _action: string; _booking_id: string }
         Returns: string
       }
+      update_pod_details: {
+        Args: {
+          _description: string
+          _encounters: Json
+          _meet_url: string
+          _pod_id: string
+          _timezone: string
+          _title: string
+        }
+        Returns: string
+      }
       update_skill_session: {
         Args: { _action: string; _request_id: string }
         Returns: string

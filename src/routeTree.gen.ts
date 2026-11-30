@@ -57,6 +57,7 @@ import { Route as AuthenticatedEventsEditEventIdRouteImport } from './routes/_au
 import { Route as AuthenticatedHomeReflectionPastRouteImport } from './routes/_authenticated/home.reflection_.past'
 import { Route as AuthenticatedHousesEditHouseIdRouteImport } from './routes/_authenticated/houses.edit.$houseId'
 import { Route as AuthenticatedPodsPodIdJoinRouteImport } from './routes/_authenticated/pods.$podId.join'
+import { Route as AuthenticatedPodsPodIdEditRouteImport } from './routes/_authenticated/pods.$podId_.edit'
 import { Route as AuthenticatedSkillsEditSkillIdRouteImport } from './routes/_authenticated/skills.edit.$skillId'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron/reminders'
 
@@ -309,6 +310,12 @@ const AuthenticatedPodsPodIdJoinRoute =
     path: '/join',
     getParentRoute: () => AuthenticatedPodsPodIdRoute,
   } as any)
+const AuthenticatedPodsPodIdEditRoute =
+  AuthenticatedPodsPodIdEditRouteImport.update({
+    id: '/pods/$podId_/edit',
+    path: '/pods/$podId/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSkillsEditSkillIdRoute =
   AuthenticatedSkillsEditSkillIdRouteImport.update({
     id: '/skills/edit/$skillId',
@@ -369,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/home/reflection/past': typeof AuthenticatedHomeReflectionPastRoute
   '/houses/edit/$houseId': typeof AuthenticatedHousesEditHouseIdRoute
   '/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
+  '/pods/$podId/edit': typeof AuthenticatedPodsPodIdEditRoute
   '/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
@@ -420,6 +428,7 @@ export interface FileRoutesByTo {
   '/home/reflection/past': typeof AuthenticatedHomeReflectionPastRoute
   '/houses/edit/$houseId': typeof AuthenticatedHousesEditHouseIdRoute
   '/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
+  '/pods/$podId/edit': typeof AuthenticatedPodsPodIdEditRoute
   '/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
@@ -473,6 +482,7 @@ export interface FileRoutesById {
   '/_authenticated/home/reflection_/past': typeof AuthenticatedHomeReflectionPastRoute
   '/_authenticated/houses/edit/$houseId': typeof AuthenticatedHousesEditHouseIdRoute
   '/_authenticated/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
+  '/_authenticated/pods/$podId_/edit': typeof AuthenticatedPodsPodIdEditRoute
   '/_authenticated/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
@@ -526,6 +536,7 @@ export interface FileRouteTypes {
     | '/home/reflection/past'
     | '/houses/edit/$houseId'
     | '/pods/$podId/join'
+    | '/pods/$podId/edit'
     | '/skills/edit/$skillId'
     | '/api/public/cron/reminders'
   fileRoutesByTo: FileRoutesByTo
@@ -577,6 +588,7 @@ export interface FileRouteTypes {
     | '/home/reflection/past'
     | '/houses/edit/$houseId'
     | '/pods/$podId/join'
+    | '/pods/$podId/edit'
     | '/skills/edit/$skillId'
     | '/api/public/cron/reminders'
   id:
@@ -629,6 +641,7 @@ export interface FileRouteTypes {
     | '/_authenticated/home/reflection_/past'
     | '/_authenticated/houses/edit/$houseId'
     | '/_authenticated/pods/$podId/join'
+    | '/_authenticated/pods/$podId_/edit'
     | '/_authenticated/skills/edit/$skillId'
     | '/api/public/cron/reminders'
   fileRoutesById: FileRoutesById
@@ -996,6 +1009,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPodsPodIdJoinRouteImport
       parentRoute: typeof AuthenticatedPodsPodIdRoute
     }
+    '/_authenticated/pods/$podId_/edit': {
+      id: '/_authenticated/pods/$podId_/edit'
+      path: '/pods/$podId/edit'
+      fullPath: '/pods/$podId/edit'
+      preLoaderRoute: typeof AuthenticatedPodsPodIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/skills/edit/$skillId': {
       id: '/_authenticated/skills/edit/$skillId'
       path: '/skills/edit/$skillId'
@@ -1054,6 +1074,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEventsEditEventIdRoute: typeof AuthenticatedEventsEditEventIdRoute
   AuthenticatedHomeReflectionPastRoute: typeof AuthenticatedHomeReflectionPastRoute
   AuthenticatedHousesEditHouseIdRoute: typeof AuthenticatedHousesEditHouseIdRoute
+  AuthenticatedPodsPodIdEditRoute: typeof AuthenticatedPodsPodIdEditRoute
   AuthenticatedSkillsEditSkillIdRoute: typeof AuthenticatedSkillsEditSkillIdRoute
 }
 
@@ -1084,6 +1105,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEventsEditEventIdRoute: AuthenticatedEventsEditEventIdRoute,
   AuthenticatedHomeReflectionPastRoute: AuthenticatedHomeReflectionPastRoute,
   AuthenticatedHousesEditHouseIdRoute: AuthenticatedHousesEditHouseIdRoute,
+  AuthenticatedPodsPodIdEditRoute: AuthenticatedPodsPodIdEditRoute,
   AuthenticatedSkillsEditSkillIdRoute: AuthenticatedSkillsEditSkillIdRoute,
 }
 
