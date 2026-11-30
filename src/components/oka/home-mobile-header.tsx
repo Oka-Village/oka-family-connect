@@ -7,7 +7,8 @@ import { MemberAvatar } from "@/components/oka/profile-sections";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resolvePhotoUrl, useProfile } from "@/hooks/use-profile";
 import { FULL_ACCESS_OPENS_AT } from "@/lib/member-access";
-import { currentKey, periodLabel, useTheme } from "@/lib/themes";
+import { getMonthlyTheme } from "@/lib/monthly-theme-catalog";
+import { useTheme } from "@/lib/themes";
 
 /** Mobile-only home chrome matching the onboarding handoff header card. */
 export function HomeMobileHeader() {
@@ -20,11 +21,11 @@ export function HomeMobileHeader() {
     enabled: Boolean(profile?.photo_url),
     staleTime: 60_000,
   });
-  const { data: theme, isLoading: themeLoading } = useTheme("month");
+  const { data: theme } = useTheme("month");
+  const month = getMonthlyTheme();
   const daysUntilOpen = Math.max(0, Math.ceil((Date.parse(FULL_ACCESS_OPENS_AT) - Date.now()) / 86_400_000));
-  const themeLabel = theme?.title
-    ? `This month · ${theme.title}`
-    : `This month · ${periodLabel("month", currentKey("month"))}`;
+  const themeLabel = `This month · ${theme?.title?.trim() || month.title}`;
+  const themeBody = theme?.body?.trim() || month.body;
 
   const headerRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
@@ -100,19 +101,8 @@ export function HomeMobileHeader() {
           </g>
         </svg>
         <div className="flex min-w-0 flex-col gap-0.5">
-          {themeLoading ? (
-            <>
-              <Skeleton className="h-3 w-32" />
-              <Skeleton className="h-3 w-44" />
-            </>
-          ) : (
-            <>
-              <span className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{themeLabel}</span>
-              <span className="truncate text-[13px] text-foreground">
-                {theme?.body ?? "Giving presence to your neighbours"}
-              </span>
-            </>
-          )}
+          <span className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{themeLabel}</span>
+          <span className="truncate text-[13px] text-foreground">{themeBody}</span>
         </div>
       </div>
 
