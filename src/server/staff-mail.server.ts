@@ -71,7 +71,7 @@ async function readAllProfiles() {
   }
 }
 
-export async function loadStaffMailRecipients(input: { mode: StaffMailMode; memberIds?: string[] }): Promise<StaffRecipient[]> {
+export async function loadStaffMailRecipients(input: { mode: StaffMailMode; memberIds?: string[] | undefined }): Promise<StaffRecipient[]> {
   const emails = await readAuthEmails();
   if (input.mode === "selected") {
     const ids = [...new Set(input.memberIds ?? [])].slice(0, STAFF_MAIL_SELECTED_CAP);
@@ -96,7 +96,7 @@ export async function loadStaffMailRecipients(input: { mode: StaffMailMode; memb
   return recipients;
 }
 
-export async function countStaffMailAudience(input: { mode: StaffMailMode; memberIds?: string[] }) {
+export async function countStaffMailAudience(input: { mode: StaffMailMode; memberIds?: string[] | undefined }) {
   const recipients = await loadStaffMailRecipients(input);
   return {
     recipients: recipients.length,
@@ -105,7 +105,7 @@ export async function countStaffMailAudience(input: { mode: StaffMailMode; membe
   };
 }
 
-async function claimAndFinish(row: DeliveryRow, send: () => Promise<{ ok: boolean; reason?: "not_configured" | "failed"; error?: string }>) {
+async function claimAndFinish(row: DeliveryRow, send: () => Promise<{ ok: boolean; reason?: "not_configured" | "failed"; error?: string | undefined }>) {
   if (row.status === "sent" || row.status === "cancelled") return { ok: true as const, skipped: true as const };
   if (row.status === "failed" && row.attempt_count >= 3) return { ok: true as const, skipped: true as const };
   if (!row.recipient_address) {
@@ -222,7 +222,7 @@ export async function dispatchStaffMail(input: {
   mode: StaffMailMode;
   subject: string;
   body: string;
-  memberIds?: string[];
+  memberIds?: string[] | undefined;
 }) {
   const recipients = await loadStaffMailRecipients(input);
   const scheduleKey = input.mode === "selected"

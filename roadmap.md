@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Personalize staff campaign subjects as well as bodies, explain the firstName token, and provide a complete scrollable member picker with name/email search; eight focused tests passed, build OK, and Fabia's signed-in 226-member list, search, selection/removal and scrolling verified at 320/390/671/1280px with no page errors. No emails sent or publishing.
+
 - [x] Restore Quote of the Day alongside Weekly Theme and put Daily Reminder below; retain existing custom-theme and yearly-plan sources. Four quote tests passed, build OK, and requesting-user Home verified at desktop/572px with loaded cards and no page errors; no publishing.
 
 - [x] Enable empty-title clearing of existing themes with verified scoped deletion, retain blank-new validation, and reload saved content on every Edit click; three focused tests and build pass. Authenticated Admin flow is blocked because the requesting account redirects to Events without staff access; no permissions changed.
