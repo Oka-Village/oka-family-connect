@@ -169,6 +169,15 @@ export const listPublishedPods = createServerFn({ method: "GET" })
       context.supabase.from("pod_enrollments").select("pod_id").in("pod_id", ids).eq("status", "paid"),
     ]);
 
+    const photoPaths = [...new Set((hosts ?? []).map((h) => h.photo_url).filter((p): p is string => !!p && !/^https?:\/\//i.test(p)))];
+    const signedPhotos = new Map<string, string>();
+    if (photoPaths.length) {
+      const { data: signed } = await context.supabase.storage.from("avatars").createSignedUrls(photoPaths, 60 * 60);
+      for (const photo of signed ?? []) {
+        if (photo.path && photo.signedUrl) signedPhotos.set(photo.path, photo.signedUrl);
+      }
+    }
+
     const hostMap = new Map((hosts ?? []).map((h) => [h.id, h]));
     const paidByPod = new Map<string, number>();
     for (const e of enrollments ?? []) {
@@ -195,7 +204,9 @@ export const listPublishedPods = createServerFn({ method: "GET" })
       return {
         ...p,
         host_name: host?.display_name ?? null,
-        host_avatar: host?.photo_url ?? null,
+        host_avatar: host?.photo_url
+          ? (/^https?:\/\//i.test(host.photo_url) ? host.photo_url : signedPhotos.get(host.photo_url) ?? null)
+          : null,
         paid_count: paidByPod.get(p.id) ?? 0,
         encounters: encountersByPod.get(p.id) ?? [],
       };
@@ -228,11 +239,17 @@ export const getPod = createServerFn({ method: "GET" })
       context.supabase.from("profiles").select("id, display_name, photo_url").eq("id", pod.host_id).maybeSingle(),
     ]);
 
+    let hostPhoto = host?.photo_url ?? null;
+    if (hostPhoto && !/^https?:\/\//i.test(hostPhoto)) {
+      const { data: signed } = await context.supabase.storage.from("avatars").createSignedUrl(hostPhoto, 60 * 60);
+      hostPhoto = signed?.signedUrl ?? null;
+    }
+
     return {
       pod: pod as PodRow,
       encounters: events ?? [],
       paidCount: paidRows?.length ?? 0,
       enrollment: enrollment ?? null,
-      host: host ?? null,
+      host: host ? { ...host, photo_url: hostPhoto } : null,
     };
   });

@@ -118,7 +118,7 @@ export function PodsDetailPage({ podId }: Props) {
           <div className="flex justify-center">
             <SeatCircle
               facilitatorName={host?.display_name ?? "Facilitator"}
-              facilitatorAvatar="ana"
+              facilitatorAvatar={host?.photo_url ?? null}
               members={Array.from({ length: Math.min(paidCount, POD_MEMBER_SEATS) }, () => "amara")}
             />
           </div>
