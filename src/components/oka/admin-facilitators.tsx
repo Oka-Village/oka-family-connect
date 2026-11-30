@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { approveFacilitatorApplication } from "@/lib/facilitator-applications.functions";
 
 type Application = {
   id: string; legal_name: string; public_name: string | null; email: string;
@@ -18,6 +19,11 @@ const LABELS: Record<string, string> = {
   minimumParticipants: "Minimum participants", themes: "Theme", invoicingName: "Invoicing name",
   paymentMethod: "Payment method", why: "Why One World Family",
 };
+
+function statusLabel(status: string) {
+  if (status === "approved") return "Approved";
+  return status;
+}
 
 /** Admin-only list of facilitator applications (non-binding drafts). */
 export function FacilitatorsSection() {
@@ -39,6 +45,15 @@ export function FacilitatorsSection() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "facilitator-applications"] }),
     onError: () => toast.error("Couldn’t update that application."),
   });
+  const approve = useMutation({
+    mutationFn: async (applicationId: string) => approveFacilitatorApplication({ data: { applicationId } }),
+    onSuccess: () => {
+      toast.success("Facilitator role granted");
+      qc.invalidateQueries({ queryKey: ["admin", "facilitator-applications"] });
+      qc.invalidateQueries({ queryKey: ["admin", "members"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   return (
     <section className="mt-10">
@@ -53,15 +68,36 @@ export function FacilitatorsSection() {
                 <p className="font-medium text-foreground">{a.public_name || a.legal_name}</p>
                 <p className="text-sm text-muted-foreground">
                   <a href={`mailto:${a.email}`} className="text-primary underline-offset-4 hover:underline">{a.email}</a>
-                  {" · "}{new Date(a.created_at).toLocaleDateString()}{" · "}<span className="capitalize">{a.status}</span>
+                  {" · "}{new Date(a.created_at).toLocaleDateString()}{" · "}
+                  <span className={a.status === "approved" ? "font-medium text-foreground" : "capitalize"}>
+                    {statusLabel(a.status)}
+                  </span>
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" className="rounded-full" onClick={() => setOpen(open === a.id ? null : a.id)}>
                   {open === a.id ? "Hide" : "View"}
                 </Button>
-                {a.status !== "reviewed" && <Button size="sm" variant="outline" className="rounded-full" onClick={() => setStatus.mutate({ id: a.id, status: "reviewed" })}>Mark reviewed</Button>}
-                {a.status !== "archived" && <Button size="sm" variant="outline" className="rounded-full" onClick={() => setStatus.mutate({ id: a.id, status: "archived" })}>Archive</Button>}
+                {a.status !== "approved" && (
+                  <Button
+                    size="sm"
+                    className="rounded-full bg-sage text-cream hover:bg-sage/90"
+                    disabled={approve.isPending}
+                    onClick={() => approve.mutate(a.id)}
+                  >
+                    Approve & Grant
+                  </Button>
+                )}
+                {a.status !== "reviewed" && a.status !== "approved" && (
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setStatus.mutate({ id: a.id, status: "reviewed" })}>
+                    Mark reviewed
+                  </Button>
+                )}
+                {a.status !== "archived" && (
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setStatus.mutate({ id: a.id, status: "archived" })}>
+                    Archive
+                  </Button>
+                )}
               </div>
             </div>
             {open === a.id && (
