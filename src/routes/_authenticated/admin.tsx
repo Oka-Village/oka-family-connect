@@ -16,7 +16,7 @@ import { exportAdminMembersCsv, getAdminMemberStatuses, searchAdminMembers } fro
 import { deleteEvent } from "@/lib/event-admin";
 import { notifyEventStatus } from "@/lib/event-notifications.functions";
 import { countStaffMailAudienceFn, sendStaffMailFn, testSendStaffMailFn } from "@/lib/staff-mail.functions";
-import { STAFF_MAIL_FROM, STAFF_MAIL_REPLY_TO, type StaffMailMode } from "@/lib/staff-mail";
+import { STAFF_MAIL_FROM, STAFF_MAIL_REPLY_TO, parseReplyToEmails, type StaffMailMode } from "@/lib/staff-mail";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerFn } from "@tanstack/react-start";
 import { groupEventSeries, type GroupedEvent } from "@/lib/event-series";
@@ -202,6 +202,9 @@ function EventsSection() {
   const countStaffMail = useServerFn(countStaffMailAudienceFn);
   const sendStaffMail = useServerFn(sendStaffMailFn);
   const testStaffMail = useServerFn(testSendStaffMailFn);
+  const [mailReplyTo, setMailReplyTo] = useState(STAFF_MAIL_REPLY_TO.join(", "));
+  const replyToParsed = parseReplyToEmails(mailReplyTo);
+  const replyToList = replyToParsed.ok ? replyToParsed.emails : [];
   const events = useQuery({ queryKey: ["admin", "all-events"], queryFn: loadAllAdminEvents });
   const members = useQuery({
     queryKey: ["admin", "event-members"],
@@ -252,6 +255,7 @@ function EventsSection() {
         subject: mailSubject,
         body: mailBody,
         memberIds: mailMode === "selected" ? selectedIds : undefined,
+        replyTo: replyToList,
       },
     }),
     onSuccess: (result) => {
@@ -261,7 +265,7 @@ function EventsSection() {
     onError: (e: Error) => { toast.error(e.message); },
   });
   const testBlast = useMutation({
-    mutationFn: () => testStaffMail({ data: { subject: mailSubject, body: mailBody } }),
+    mutationFn: () => testStaffMail({ data: { subject: mailSubject, body: mailBody, replyTo: replyToList } }),
     onSuccess: (result) => {
       toast.success(result.skipped ? "Test email was already recorded — check your inbox for an earlier copy." : "Test email sent to your own inbox.");
     },
@@ -270,7 +274,7 @@ function EventsSection() {
   const busy = act.isPending || del.isPending;
   const filtered = (events.data ?? []).filter((e) => eventBelongsToMember(e, member === "all" ? "" : member) && (state === "all" || e.status === state));
   const audienceCount = staffAudience.data?.recipients ?? 0;
-  const canSend = Boolean(mailSubject.trim() && mailBody.trim() && audienceCount > 0 && (mailMode === "all" || selectedIds.length > 0));
+  const canSend = Boolean(replyToParsed.ok && mailSubject.trim() && mailBody.trim() && audienceCount > 0 && (mailMode === "all" || selectedIds.length > 0));
   const fromLabel = (staffAudience.data?.from ?? STAFF_MAIL_FROM).replace(/^.*<|>$/g, "");
   const pickTerm = pickSearch.trim().toLowerCase();
   const memberNames = new Map((members.data ?? []).map((p) => [p.id, p.display_name]));
@@ -298,7 +302,7 @@ function EventsSection() {
         <p className="section-label flex items-center gap-2"><Mail className="size-4 text-primary" strokeWidth={1.5} /> Email campaign · Staff composer</p>
         <h3 className="mt-3 font-serif text-2xl text-foreground">Write and send email to members</h3>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Compose any message — welcome, launch news, or a reminder. Sends from {fromLabel}; replies go to both Liran and Cynara.
+          Compose any message — welcome, launch news, or a reminder. Sends from {fromLabel}; replies go to the Reply-To addresses below.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button type="button" variant={mailMode === "all" ? "default" : "outline"} className="rounded-full" onClick={() => setMailMode("all")}>
@@ -322,12 +326,28 @@ function EventsSection() {
           <ReminderStat label="From" value={fromLabel} hint="sender address on every email" small />
           <ReminderStat
             label="Reply-To"
-            value={STAFF_MAIL_REPLY_TO.join(", ")}
-            hint="both addresses on every email"
+            value={replyToList.length ? replyToList.join(", ") : "Fix addresses below"}
+            hint={`${replyToList.length} address${replyToList.length === 1 ? "" : "es"} on every email`}
             small
           />
         </div>
         <div className="mt-5 grid gap-3">
+          <div>
+            <label className="mb-2 block text-sm text-muted-foreground" htmlFor="staff-mail-reply-to">Reply-To (comma separated)</label>
+            <Input
+              id="staff-mail-reply-to"
+              value={mailReplyTo}
+              onChange={(e) => setMailReplyTo(e.target.value)}
+              placeholder={STAFF_MAIL_REPLY_TO.join(", ")}
+              aria-invalid={!replyToParsed.ok}
+              className="rounded-full"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              {replyToParsed.ok
+                ? "Leave empty to use the default addresses."
+                : `Not a valid email: ${replyToParsed.invalid.join(", ")}`}
+            </p>
+          </div>
           <div>
             <label className="mb-2 block text-sm text-muted-foreground" htmlFor="staff-mail-subject">Subject</label>
             <Input id="staff-mail-subject" aria-describedby="staff-mail-personalization" value={mailSubject} onChange={(e) => setMailSubject(e.target.value)} placeholder="Subject line" className="rounded-full" />
@@ -386,7 +406,7 @@ function EventsSection() {
           </div>
         ) : null}
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button variant="outline" className="rounded-full" disabled={testBlast.isPending || !mailSubject.trim() || !mailBody.trim()} onClick={() => testBlast.mutate()}>
+          <Button variant="outline" className="rounded-full" disabled={testBlast.isPending || !replyToParsed.ok || !mailSubject.trim() || !mailBody.trim()} onClick={() => testBlast.mutate()}>
             {testBlast.isPending ? "Sending test…" : "Send test email to me"}
           </Button>
           <Button className="rounded-full" disabled={massBlast.isPending || !canSend} onClick={confirmMassSend}>
