@@ -45,3 +45,5 @@
 - Scheduled RSVP reminders use a managed authenticated TanStack public route, bounded request.waitUntil work and existing delivery identities; unsent reminders remain eligible on later runs and provider idempotency prevents duplicate retries.
 
 - Theme forms are keyed by kind/period to isolate edits across date selections.
+
+- Skills main feed shows one skill per member (onePerOwner in src/lib/skills-feed.ts); search/filters show all matches. Why: avoid the same face repeating.
