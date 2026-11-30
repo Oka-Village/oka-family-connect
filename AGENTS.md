@@ -46,4 +46,3 @@
 
 - Theme forms are keyed by kind/period to isolate edits across date selections.
 
-- Pods share previews come from __root head() (matched /_authenticated/pods routes) because _authenticated is ssr:false and child head() never reaches crawlers.
