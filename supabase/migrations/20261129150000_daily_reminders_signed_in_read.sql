@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Members read daily reminders" ON public.daily_reminders;
+CREATE POLICY "Members read daily reminders" ON public.daily_reminders FOR SELECT TO authenticated USING ((select auth.uid()) IS NOT NULL);
