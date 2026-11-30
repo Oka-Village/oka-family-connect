@@ -25,10 +25,13 @@ export function CreditPill() {
   return (
     <Link
       to="/profile"
+      aria-label={PROFILE_COMPLETION_PROMPT}
       className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-secondary px-4 py-2 text-sm text-secondary-foreground hover:opacity-90"
     >
       <Coins className="size-4 text-primary" strokeWidth={1.5} />
-      {PROFILE_COMPLETION_PROMPT}
+      <span className="xl:hidden">Earn 3 credits</span>
+      <span className="hidden xl:inline 2xl:hidden">Complete profile · 3 credits</span>
+      <span className="hidden 2xl:inline">{PROFILE_COMPLETION_PROMPT}</span>
     </Link>
   );
 }
