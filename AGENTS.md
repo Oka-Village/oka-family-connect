@@ -46,3 +46,4 @@
 
 - Theme forms are keyed by kind/period to isolate edits across date selections.
 
+- Staff email Reply-To is editable per send but validated server-side via parseReplyToEmails; empty falls back to STAFF_MAIL_REPLY_TO so replies never go nowhere.

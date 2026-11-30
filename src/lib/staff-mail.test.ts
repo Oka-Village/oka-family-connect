@@ -4,6 +4,7 @@ import {
   STAFF_MAIL_FROM,
   STAFF_MAIL_REPLY_TO,
   buildStaffNotice,
+  parseReplyToEmails,
   staffCampaignScheduleKey,
   staffForceScheduleKey,
   substituteStaffMailBody,
@@ -60,5 +61,14 @@ describe("staff mail schedule keys", () => {
 
   it("uses a force prefix for Selected Members re-sends", () => {
     expect(staffForceScheduleKey("run-1")).toBe("staff:force:run-1");
+  });
+
+  it("uses custom Reply-To addresses, falling back to defaults when empty", () => {
+    expect(parseReplyToEmails("a@x.com, B@y.org")).toEqual({ ok: true, emails: ["a@x.com", "b@y.org"] });
+    expect(parseReplyToEmails("  ")).toEqual({ ok: true, emails: [...STAFF_MAIL_REPLY_TO] });
+  });
+
+  it("rejects invalid Reply-To addresses", () => {
+    expect(parseReplyToEmails("a@x.com, nope")).toEqual({ ok: false, invalid: ["nope"] });
   });
 });
