@@ -1,1 +1,2 @@
 - Skills main feed: one skill per member (src/lib/skills-feed.ts); filters show all. Why: avoid repeated faces.
+- Staff email Reply-To is editable per send, validated server-side by parseReplyToEmails; empty falls back to defaults.
