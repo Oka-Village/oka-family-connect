@@ -53,44 +53,46 @@ export function PodsListPage() {
 
   return (
     <div className="pods-ui pb-16">
-      <section className="pods-band-forest">
-        <div className="pods-wrap grid items-center gap-12 py-12 max-[720px]:gap-6 max-[720px]:py-6 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="max-[720px]:order-2">
-            <p className="pods-eyebrow text-[color:var(--pods-on-element-forest)]">Pods</p>
-            <h1 className="mt-3 mb-4 font-serif text-[56px] font-medium leading-[58px] text-balance text-[color:var(--pods-on-element-forest)] max-[720px]:text-[40px] max-[720px]:leading-[44px]">
-              Three encounters, one <i className="text-[color:var(--pods-element-forest-accent)]">small circle</i>
-            </h1>
-            <p className="max-w-[46ch] text-[17px] leading-[27px] text-[color:var(--pods-on-element-forest)]">
-              You, two other members and a facilitator. The same people, all three times, with room to listen and be
-              heard.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <PodsButton
-                variant="sun"
-                onClick={() => document.getElementById("open")?.scrollIntoView({ behavior: "smooth" })}
-              >
-                See open pods
-              </PodsButton>
-              {showCreate ? (
-                <PodsButton variant="outline" href="/pods/new" className="!text-[color:var(--pods-on-element-forest)] !shadow-[inset_0_0_0_1.5px_currentColor]">
-                  <Plus size={18} strokeWidth={1.8} aria-hidden />
-                  Create a pod
+      <div className="pods-wrap pt-8">
+        <section className="pods-band-forest overflow-hidden rounded-[var(--pods-radius-lg)]">
+          <div className="grid items-center gap-12 px-8 py-12 max-[720px]:gap-6 max-[720px]:px-5 max-[720px]:py-6 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="max-[720px]:order-2">
+              <p className="pods-eyebrow !text-[color:var(--pods-on-element-forest)]">Pods</p>
+              <h1 className="mt-3 mb-4 font-serif text-[56px] font-medium leading-[58px] text-balance text-[color:var(--pods-on-element-forest)] max-[720px]:text-[40px] max-[720px]:leading-[44px]">
+                Three encounters, one <i className="text-[color:var(--pods-element-forest-accent)]">small circle</i>
+              </h1>
+              <p className="max-w-[46ch] text-[17px] leading-[27px] text-[color:var(--pods-on-element-forest)]">
+                You, two other members and a facilitator. The same people, all three times, with room to listen and be
+                heard.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <PodsButton
+                  variant="sun"
+                  onClick={() => document.getElementById("open")?.scrollIntoView({ behavior: "smooth" })}
+                >
+                  See open pods
                 </PodsButton>
-              ) : null}
+                {showCreate ? (
+                  <PodsButton variant="outline" href="/pods/new" className="!text-[color:var(--pods-on-element-forest)] !shadow-[inset_0_0_0_1.5px_currentColor]">
+                    <Plus size={18} strokeWidth={1.8} aria-hidden />
+                    Create a pod
+                  </PodsButton>
+                ) : null}
+              </div>
             </div>
+            <figure className="relative h-[372px] overflow-hidden rounded-[var(--pods-radius-lg)] max-[720px]:order-1 max-[720px]:h-auto max-[720px]:aspect-[640/440]">
+              <img
+                src={fourWindowsUrl}
+                alt="Four members, each at their own home window, joined in one circle around a candle"
+                className="size-full object-cover"
+              />
+              <span className="absolute left-4 top-4">
+                <KaomojiPill id="with-you" className="bg-[color:var(--pods-surface-card)] text-[color:var(--pods-ink)]" />
+              </span>
+            </figure>
           </div>
-          <figure className="relative h-[372px] overflow-hidden rounded-[var(--pods-radius-lg)] max-[720px]:order-1 max-[720px]:h-[200px]">
-            <img
-              src={fourWindowsUrl}
-              alt="Four members, each at their own home window, joined in one circle around a candle"
-              className="size-full object-cover"
-            />
-            <span className="absolute left-4 top-4">
-              <KaomojiPill id="with-you" className="bg-[color:var(--pods-surface-card)] text-[color:var(--pods-ink)]" />
-            </span>
-          </figure>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <div className="pods-wrap flex flex-col gap-12 py-12 max-[720px]:gap-8 max-[720px]:py-6">
         <EventsPodsSeg current="pods" />
