@@ -548,7 +548,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
   });
 
   const toggle = useMutation({
-    mutationFn: async ({ userId, role, grant }: { userId: string; role: "admin" | "moderator"; grant: boolean }) => {
+    mutationFn: async ({ userId, role, grant }: { userId: string; role: "admin" | "moderator" | "facilitator"; grant: boolean }) => {
       const res = grant
         ? await supabase.from("user_roles").upsert({ user_id: userId, role }, { onConflict: "user_id,role", ignoreDuplicates: true })
         : await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role);
@@ -598,6 +598,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
         {q.data?.members.map((p) => {
           const isAdmin = p.roles.has("admin");
           const isMod = p.roles.has("moderator");
+          const isFacilitator = p.roles.has("facilitator");
           const now = new Date();
           const { paid, trial } = memberStatusIndicators(p.membership, p.trial_started_at, now, p.trial_ends_at);
           const trialEnd = trialEndDate(p.trial_started_at, p.trial_ends_at);
@@ -616,6 +617,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
                   {p.pendingApproval && <span className="rounded-full bg-golden-tint px-3 py-0.5 text-xs text-golden-ink">Pending approval</span>}
                   {viewerIsAdmin && isAdmin && <span className="rounded-full bg-primary/15 px-3 py-0.5 text-xs text-primary">Admin</span>}
                   {viewerIsAdmin && isMod && <span className="rounded-full bg-secondary px-3 py-0.5 text-xs text-secondary-foreground">Moderator</span>}
+                  {viewerIsAdmin && isFacilitator && <span className="rounded-full bg-sage-light px-3 py-0.5 text-xs text-foreground">Facilitator</span>}
                   {paid && <span className="rounded-full bg-sage-light px-3 py-0.5 text-xs text-foreground">Paid</span>}
                   {p.complimentary_access && <span className="rounded-full bg-sage-light px-3 py-0.5 text-xs text-foreground">Complimentary access</span>}
                   {trial === "active" && <span className="rounded-full bg-accent px-3 py-0.5 text-xs text-foreground">{trialPaused ? "Trial paused until Dec 1" : trialEnd ? `Trial until ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(trialEnd)}` : "Trial active"}</span>}
@@ -639,6 +641,10 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
                     title={self && isAdmin ? "You can't remove your own admin role" : undefined}
                     onClick={() => confirm(isAdmin ? "Revoke admin?" : "Grant full admin access?") && toggle.mutate({ userId: p.id, role: "admin", grant: !isAdmin })}>
                     {isAdmin ? "Revoke admin" : "Grant admin"}
+                  </Button>
+                  <Button size="sm" variant={isFacilitator ? "outline" : "default"} className="rounded-full" disabled={toggle.isPending}
+                    onClick={() => toggle.mutate({ userId: p.id, role: "facilitator", grant: !isFacilitator })}>
+                    {isFacilitator ? "Revoke facilitator" : "Make facilitator"}
                   </Button>
                   <Button size="sm" variant="outline" className="rounded-full" disabled={affiliate.isPending}
                     onClick={() => affiliate.mutate({ userId: p.id, name: p.display_name, status: p.affiliate })}>
