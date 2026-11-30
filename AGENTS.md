@@ -46,4 +46,3 @@
 
 - Theme forms are keyed by kind/period to isolate edits across date selections.
 
-- Skills main feed shows one skill per member (onePerOwner in src/lib/skills-feed.ts); search/filters show all matches. Why: avoid the same face repeating.

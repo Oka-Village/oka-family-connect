@@ -1,0 +1,1 @@
+- Skills main feed: one skill per member (src/lib/skills-feed.ts); filters show all. Why: avoid repeated faces.
