@@ -800,6 +800,38 @@ export type Database = {
           },
         ]
       }
+      member_contact_settings: {
+        Row: {
+          contact_opt_in: boolean
+          created_at: string
+          phone_digits: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          contact_opt_in?: boolean
+          created_at?: string
+          phone_digits?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          contact_opt_in?: boolean
+          created_at?: string
+          phone_digits?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_contact_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_earnings_ledger: {
         Row: {
           amount_cents: number
@@ -1690,6 +1722,13 @@ export type Database = {
       hold_pod_enrollment: {
         Args: { _commitments: Json; _pod_id: string }
         Returns: Json
+      }
+      host_contact_info: {
+        Args: { _host_id: string }
+        Returns: {
+          first_name: string
+          phone_digits: string
+        }[]
       }
       house_booked_ranges: {
         Args: { _house_id: string }

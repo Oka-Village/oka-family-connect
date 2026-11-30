@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUserId, useRoles } from "@/hooks/use-is-admin";
 import { EventPageShell } from "@/components/oka/event-page-shell";
 import { EventSignIn } from "@/components/oka/event-sign-in";
+import { ContactHost } from "@/components/oka/contact-host";
 import { getPublicHouses } from "@/lib/public-listings.functions";
 import { canEditListing } from "@/lib/direct-edit";
 import { supabase } from "@/integrations/supabase/client";
@@ -115,6 +116,7 @@ function HouseDetail() {
           {!mine && canEditListing(uid, h.owner_id, roles.data?.isAdmin) && (
             <Button asChild variant="outline" className="mb-5 w-full rounded-full"><Link to="/houses/edit/$houseId" params={{ houseId: h.id }}><Pencil className="size-4 text-primary" strokeWidth={1.5} />Edit home</Link></Button>
           )}
+          {!guest && !mine && <ContactHost hostId={h.owner_id} viewerId={uid} title={h.title} kind="home" />}
           {guest ? <div className="rounded-2xl border border-border bg-card p-6 shadow-soft"><p className="section-label">Request a stay</p><p className="mt-3 text-sm text-muted-foreground">Join the family to send a request.</p><div className="mt-5"><EventSignIn className="w-full rounded-full" description="Sign in or create an account to request a stay." /></div></div> : mine ? (
             <div className="surface-card grid gap-3 p-6">
               <p className="section-label">Your home</p>
