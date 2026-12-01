@@ -72,7 +72,6 @@ export async function refreshAccountingSources(): Promise<StripeCheck> {
     const monthId = accountingMonthId(new Date().toISOString());
     await supabase.rpc("upsert_provisional_event_points_statement", {
       _period_month: monthId,
-      _eligible_revenue_cents: null,
     });
   } catch {
     // Tables/RPCs may not be applied yet on older environments.

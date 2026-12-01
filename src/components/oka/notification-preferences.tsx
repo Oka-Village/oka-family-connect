@@ -15,7 +15,7 @@ import {
 const LABELS = {
   event_reminder: "Event reminders", event_changed: "Event changes",
   event_cancelled: "Event cancellations", profile_approved: "Profile approval",
-  referral_credit: "Referral credit",
+  referral_credit: "Referral credit", event_review_request: "Event review requests",
 };
 
 function preferenceHint(type: NotificationPreference["type"]) {

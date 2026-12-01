@@ -78,7 +78,7 @@ async function memberEmail(userId: string) {
 
 async function claimAndFinish(
   row: DeliveryRow,
-  send: () => Promise<{ ok: boolean; reason?: "not_configured" | "failed"; error?: string }>,
+  send: () => Promise<{ ok: boolean; reason?: "not_configured" | "failed"; error?: string | undefined }>,
 ) {
   if (row.status === "sent" || row.status === "cancelled") return { ok: true as const, skipped: true as const };
   if (row.status === "failed" && row.attempt_count >= 3) return { ok: true as const, skipped: true as const };
