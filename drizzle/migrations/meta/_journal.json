@@ -357,6 +357,29 @@
       "version": "7",
       "when": 1796100000000,
       "tag": "0050_event_points_v1",
+      "when": 1796111329993,
+      "tag": "0050_protect_affiliate_rates_and_manual_self_earnings",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796111592419,
+      "tag": "0051_participant_confirmed_attendance_earnings",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796112385091,
+      "tag": "0052_selected_image_suspension_trial_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796112444368,
+      "tag": "0053_photo_guard_null_safe_authorization",
       "breakpoints": true
     }
   ]

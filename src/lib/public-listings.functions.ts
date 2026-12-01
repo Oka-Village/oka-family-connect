@@ -46,7 +46,9 @@ export const getPublicHouses = createServerFn({ method: "GET" }).handler(async (
   const { data, error } = await publicClient().rpc("public_houses_catalog");
   if (error) throw error;
   const rows = (data ?? []) as unknown as HouseRow[];
-  const sign = await signer(rows.flatMap((h) => [...h.photos, h.owner?.photo_url]));
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { publicImageSigner } = await import("@/server/public-images.server");
+  const sign = await publicImageSigner(supabaseAdmin, rows.flatMap((h) => [...h.photos, h.owner?.photo_url]));
   return rows.map((h) => ({
     ...h,
     photoUrls: h.photos.map((p) => sign(p)).filter((u): u is string => !!u),

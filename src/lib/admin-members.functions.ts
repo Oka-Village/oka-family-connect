@@ -5,6 +5,7 @@ import { toCsv } from "@/lib/csv";
 import { hasPaidMembership } from "@/lib/membership";
 import { trialEndDate } from "@/lib/trial-access";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertActiveCaller } from "@/lib/active-caller";
 
 type StaffReader = {
   rpc: (name: "is_staff", args: { _user_id: string }) => PromiseLike<{ data: boolean | null; error: { message: string } | null }>;
@@ -22,6 +23,7 @@ export const adminDeleteMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) => z.object({ userId: z.string().uuid() }).parse(value))
   .handler(async ({ data, context }) => {
+    await assertActiveCaller(context.supabase);
     if (data.userId === context.userId) throw new Error("You can't delete your own account here.");
     const { data: isAdmin, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (error || !isAdmin) throw new Error("Only admins can delete members.");
