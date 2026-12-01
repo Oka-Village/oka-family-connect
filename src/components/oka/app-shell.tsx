@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarDays, Bookmark, Coins, Gift, Heart, Home, LogOut, Menu, ShieldCheck, Sparkles, User, Users } from "lucide-react";
 
+import { AppLoading } from "@/components/oka/app-loading";
 import { Wordmark } from "@/components/oka/wordmark";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/oka/profile-sections";
@@ -205,7 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Do not mount the child Outlet (or its data queries) until membership is resolved.
   if (access.isLoading) {
-    return <div className="flex min-h-screen items-center justify-center bg-background" role="status"><p className="font-serif text-2xl text-muted-foreground">A moment, please…</p></div>;
+    return <AppLoading />;
   }
   if (access.isError) {
     return <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-6"><p className="text-muted-foreground" role="alert">We couldn’t check your access. Please try again.</p><Button className="rounded-full" onClick={access.retry}>Try again</Button><Button variant="ghost" onClick={handleSignOut}>Sign out</Button></div>;
@@ -215,9 +216,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-canvas p-0 lg:p-3">
       <div className="min-h-screen bg-background lg:min-h-[calc(100vh-1.5rem)] lg:rounded-2xl lg:border lg:border-border">
-      <header className="sticky top-0 z-30 hidden items-center gap-8 border-b border-border bg-background/95 px-8 py-5 backdrop-blur lg:flex xl:px-14">
-        <Link to="/home" aria-label="Oka home"><Wordmark /></Link>
-        <nav className="flex items-center gap-7 xl:gap-8">
+      <header className="sticky top-0 z-30 hidden flex-wrap items-center gap-x-4 gap-y-3 border-b border-border bg-background/95 px-6 py-5 backdrop-blur lg:flex xl:gap-x-5 xl:px-8 2xl:gap-x-8">
+        <Link to="/home" aria-label="Oka home" className="shrink-0"><Wordmark /></Link>
+        <nav className="flex shrink-0 items-center gap-3 xl:gap-5 2xl:gap-8">
           {PRIMARY_ITEMS.filter((item) => isAdmin || item.to !== "/directory").map((item) => {
             const active = pathname.startsWith(item.to);
             return (
@@ -238,8 +239,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-4">
-          {profile?.profile_completed !== true && <InviteFriendCta />}
+        <div className="ml-auto flex shrink-0 items-center gap-2 xl:gap-3">
+          {profile?.profile_completed !== true && <InviteFriendCta compactOnLaptop />}
           <CreditPill />
           <NotificationsBell userId={profile?.id} />
           <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(ACCOUNT_MENU_START)} onSignOut={handleSignOut} />

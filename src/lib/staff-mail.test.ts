@@ -4,6 +4,7 @@ import {
   STAFF_MAIL_FROM,
   STAFF_MAIL_REPLY_TO,
   buildStaffNotice,
+  parseReplyToEmails,
   staffCampaignScheduleKey,
   staffForceScheduleKey,
   substituteStaffMailBody,
@@ -17,6 +18,23 @@ describe("staff mail constants", () => {
 });
 
 describe("staff mail notice", () => {
+  it("personalizes every firstName token in the subject for each recipient", () => {
+    const copy = { subject: "Welcome {{firstName}} ♡ — {{firstName}}", body: "Hi {{firstName}}," };
+    expect(buildStaffNotice({ ...copy, firstName: "md" }).subject).toBe("Welcome md ♡ — md");
+    expect(buildStaffNotice({ ...copy, firstName: "Fabia" }).subject).toBe("Welcome Fabia ♡ — Fabia");
+  });
+
+  it("personalizes test subjects without removing the test prefix", () => {
+    expect(buildStaffNotice({ subject: "[Test] Welcome {{firstName}}", body: "Hi", firstName: "md" }).subject).toBe("[Test] Welcome md");
+  });
+
+  it("uses the name literally rather than interpreting replacement characters", () => {
+    expect(buildStaffNotice({ subject: "Hi {{firstName}}", body: "Hello {{firstName}}", firstName: "$&" })).toMatchObject({
+      subject: "Hi $&",
+      paragraphs: ["Hello $&"],
+    });
+  });
+
   it("substitutes firstName and splits blank-line paragraphs", () => {
     const notice = buildStaffNotice({
       subject: "Good news",
@@ -43,5 +61,14 @@ describe("staff mail schedule keys", () => {
 
   it("uses a force prefix for Selected Members re-sends", () => {
     expect(staffForceScheduleKey("run-1")).toBe("staff:force:run-1");
+  });
+
+  it("uses custom Reply-To addresses, falling back to defaults when empty", () => {
+    expect(parseReplyToEmails("a@x.com, B@y.org")).toEqual({ ok: true, emails: ["a@x.com", "b@y.org"] });
+    expect(parseReplyToEmails("  ")).toEqual({ ok: true, emails: [...STAFF_MAIL_REPLY_TO] });
+  });
+
+  it("rejects invalid Reply-To addresses", () => {
+    expect(parseReplyToEmails("a@x.com, nope")).toEqual({ ok: false, invalid: ["nope"] });
   });
 });

@@ -2,6 +2,23 @@ import { firstNameFromDisplayName, type EventNotice } from "@/lib/event-notifica
 
 export const STAFF_MAIL_FROM = "One World Family <hello@oneworldfamily.app>";
 export const STAFF_MAIL_REPLY_TO = ["liran@okavillage.com", "cynara@okavillage.com"] as const;
+export const STAFF_MAIL_REPLY_TO_MAX = 10;
+const EMAIL_RE = /^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/;
+
+/** Parse a comma/space separated Reply-To list. Empty input falls back to the defaults. */
+export function parseReplyToEmails(raw: string | readonly string[] | null | undefined):
+  { ok: true; emails: string[] } | { ok: false; invalid: string[] } {
+  const parts = (typeof raw === "string" ? raw.split(/[\s,;]+/) : [...(raw ?? [])])
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean);
+  if (parts.length === 0) return { ok: true, emails: [...STAFF_MAIL_REPLY_TO] };
+  const invalid = parts.filter((p) => !EMAIL_RE.test(p));
+  if (invalid.length > 0) return { ok: false, invalid };
+  const emails = [...new Set(parts)];
+  if (emails.length > STAFF_MAIL_REPLY_TO_MAX) return { ok: false, invalid: emails.slice(STAFF_MAIL_REPLY_TO_MAX) };
+  return { ok: true, emails };
+}
+
 export const STAFF_MAIL_TEMPLATE = "staff_campaign";
 export const STAFF_MAIL_SELECTED_CAP = 500;
 
@@ -28,7 +45,7 @@ export function staffTestScheduleKey(at = new Date()) {
 }
 
 export function substituteStaffMailBody(body: string, firstName: string) {
-  return body.replaceAll("{{firstName}}", firstName);
+  return body.replaceAll("{{firstName}}", () => firstName);
 }
 
 /** Split staff-written body into notice paragraphs; blank lines become paragraph breaks. */
@@ -39,7 +56,7 @@ export function buildStaffNotice(input: { subject: string; body: string; firstNa
     .map((block) => block.trim())
     .filter(Boolean);
   return {
-    subject: input.subject.trim(),
+    subject: substituteStaffMailBody(input.subject, input.firstName).trim(),
     paragraphs: paragraphs.length > 0 ? paragraphs : [`Hi ${input.firstName},`],
     links: [],
     kumoji: true,

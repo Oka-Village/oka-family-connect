@@ -4,6 +4,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { POD_MEMBER_SEATS, POD_ENCOUNTER_COUNT } from "@/lib/pods/constants";
 import type { PodListItem, PodRow } from "@/lib/pods/types";
+import { canEditPod, podEditSchema } from "@/lib/pods/edit";
+import type { Database } from "@/integrations/supabase/types";
 
 async function assertCanCreate(
   supabase: { from: (t: string) => any },
@@ -169,6 +171,15 @@ export const listPublishedPods = createServerFn({ method: "GET" })
       context.supabase.from("pod_enrollments").select("pod_id").in("pod_id", ids).eq("status", "paid"),
     ]);
 
+    const photoPaths = [...new Set((hosts ?? []).map((h) => h.photo_url).filter((p): p is string => !!p && !/^https?:\/\//i.test(p)))];
+    const signedPhotos = new Map<string, string>();
+    if (photoPaths.length) {
+      const { data: signed } = await context.supabase.storage.from("avatars").createSignedUrls(photoPaths, 60 * 60);
+      for (const photo of signed ?? []) {
+        if (photo.path && photo.signedUrl) signedPhotos.set(photo.path, photo.signedUrl);
+      }
+    }
+
     const hostMap = new Map((hosts ?? []).map((h) => [h.id, h]));
     const paidByPod = new Map<string, number>();
     for (const e of enrollments ?? []) {
@@ -195,7 +206,9 @@ export const listPublishedPods = createServerFn({ method: "GET" })
       return {
         ...p,
         host_name: host?.display_name ?? null,
-        host_avatar: host?.photo_url ?? null,
+        host_avatar: host?.photo_url
+          ? (/^https?:\/\//i.test(host.photo_url) ? host.photo_url : signedPhotos.get(host.photo_url) ?? null)
+          : null,
         paid_count: paidByPod.get(p.id) ?? 0,
         encounters: encountersByPod.get(p.id) ?? [],
       };
@@ -210,7 +223,10 @@ export const getPod = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: pod, error } = await context.supabase.from("pods").select("*").eq("id", data.podId).maybeSingle();
     if (error) throw new Error(error.message);
-    if (!pod) return { pod: null, encounters: [], paidCount: 0, enrollment: null, host: null };
+    if (!pod) return { pod: null, encounters: [], paidCount: 0, enrollment: null, host: null, canEdit: false };
+
+    const { data: admin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (roleError) throw new Error("Couldn't verify pod editing access.");
 
     const [{ data: events }, { data: paidRows }, { data: enrollment }, { data: host }] = await Promise.all([
       context.supabase
@@ -228,11 +244,38 @@ export const getPod = createServerFn({ method: "GET" })
       context.supabase.from("profiles").select("id, display_name, photo_url").eq("id", pod.host_id).maybeSingle(),
     ]);
 
+    let hostPhoto = host?.photo_url ?? null;
+    if (hostPhoto && !/^https?:\/\//i.test(hostPhoto)) {
+      const { data: signed } = await context.supabase.storage.from("avatars").createSignedUrl(hostPhoto, 60 * 60);
+      hostPhoto = signed?.signedUrl ?? null;
+    }
+
     return {
       pod: pod as PodRow,
       encounters: events ?? [],
       paidCount: paidRows?.length ?? 0,
       enrollment: enrollment ?? null,
-      host: host ?? null,
+      host: host ? { ...host, photo_url: hostPhoto } : null,
+      canEdit: canEditPod(pod.host_id, context.userId, admin === true),
     };
+  });
+
+export const updatePod = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => podEditSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const args = {
+      _pod_id: data.podId,
+      _title: data.title,
+      _description: data.description,
+      _timezone: data.timezone,
+      _meet_url: data.meetUrl,
+      _encounters: data.encounters,
+    };
+    // SQL accepts NULL for description and meeting link; generated RPC Args
+    // do not express PostgreSQL parameter nullability. Keep NULL on the wire.
+    const { data: podId, error } = await context.supabase.rpc("update_pod_details", args as Database["public"]["Functions"]["update_pod_details"]["Args"]);
+    if (error) throw new Error(error.message);
+    if (podId !== data.podId) throw new Error("Couldn't confirm the pod was saved.");
+    return { podId };
   });

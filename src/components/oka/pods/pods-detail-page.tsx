@@ -1,4 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { Pencil } from "lucide-react";
 
 import { EncounterTrio } from "@/components/oka/pods/encounter-trio";
 import { HeaderBand } from "@/components/oka/pods/header-band";
@@ -14,9 +17,10 @@ type Props = { podId: string };
 
 export function PodsDetailPage({ podId }: Props) {
   const uid = useCurrentUserId();
+  const fetchPod = useServerFn(getPod);
   const query = useQuery({
     queryKey: ["pod", podId],
-    queryFn: () => getPod({ data: { podId } }),
+    queryFn: () => fetchPod({ data: { podId } }),
   });
 
   if (query.isLoading) {
@@ -35,7 +39,7 @@ export function PodsDetailPage({ podId }: Props) {
     );
   }
 
-  const { pod, encounters, paidCount, enrollment, host } = query.data;
+  const { pod, encounters, paidCount, enrollment, host, canEdit } = query.data;
   const isHost = uid.data === pod.host_id;
   const isMember = enrollment?.status === "paid";
   const next = encounters[0];
@@ -57,6 +61,8 @@ export function PodsDetailPage({ podId }: Props) {
       />
       <div className="pods-wrap grid items-start gap-8 py-12 max-[1100px]:grid-cols-1 lg:grid-cols-[1fr_340px]">
         <div className="flex flex-col gap-6">
+          {canEdit ? <Link to="/pods/$podId/edit" params={{ podId }} className="pods-btn pods-btn-outline self-start"><Pencil size={18} strokeWidth={1.5} />Edit pod</Link> : null}
+          {pod.description ? <p className="m-0 whitespace-pre-wrap text-sm leading-6 text-[color:var(--pods-ink-secondary)]">{pod.description}</p> : null}
           {next ? (
             <div className="flex flex-wrap items-center justify-between gap-5 rounded-[var(--pods-radius-lg)] border border-[color:var(--pods-line-hairline)] bg-[color:var(--pods-surface-card)] p-6">
               <div>
@@ -118,7 +124,7 @@ export function PodsDetailPage({ podId }: Props) {
           <div className="flex justify-center">
             <SeatCircle
               facilitatorName={host?.display_name ?? "Facilitator"}
-              facilitatorAvatar="ana"
+              facilitatorAvatar={host?.photo_url ?? null}
               members={Array.from({ length: Math.min(paidCount, POD_MEMBER_SEATS) }, () => "amara")}
             />
           </div>

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SKILL_CATEGORIES, SKILL_FORMATS, SKILL_FORMAT_LABELS, fetchSkillsPage, type SkillCursor } from "@/lib/skills";
 import { cn } from "@/lib/utils";
+import { onePerOwner } from "@/lib/skills-feed";
 import { DealtHand } from "@/components/oka/dealt-hand";
 import { formatDuration, type SkillRow } from "@/lib/skills";
 
@@ -62,8 +63,10 @@ function SkillsPage() {
     initialPageParam: null as SkillCursor,
     getNextPageParam: (last) => last.next,
   });
-  const skills = query.data?.pages.flatMap((p) => p.skills) ?? [];
+  const allSkills = query.data?.pages.flatMap((p) => p.skills) ?? [];
   const filtered = Boolean(filters.q || filters.category || filters.format);
+  // Main feed shows one skill per member; searching or filtering shows every match.
+  const skills = filtered ? allSkills.map((s) => ({ ...s, moreCount: 0 })) : onePerOwner(allSkills);
 
   const fanCard = (s: SkillRow & { photo?: string | null; hostPhoto?: string | null }, front: boolean) => <Link to="/skills/$skillId" params={{ skillId: s.id }} className={cn("flex h-full flex-col p-6", s.category === "Wellbeing" || s.category === "Nature" ? "bg-sage-light" : s.category === "Music" || s.category === "Creative" ? "bg-golden-tint" : "bg-terracotta-tint")}><p className="text-[.65rem] uppercase tracking-[.2em] text-brown-label">{s.category ?? "Shared skill"} · {SKILL_FORMAT_LABELS[s.format]}</p><h3 className="mt-6 text-3xl leading-[1.05] text-foreground">{s.title}</h3><p className="mt-4 text-xs text-muted-foreground">{s.owner?.display_name ?? "Oka member"} · {formatDuration(s.duration_minutes)}</p>{front && <><p className="mt-5 line-clamp-2 text-sm leading-relaxed text-brown-muted">{s.description}</p><span className="mt-auto w-fit rounded-full bg-primary px-4 py-2 text-xs text-primary-foreground">Request a session</span></>}</Link>;
 
@@ -102,7 +105,7 @@ function SkillsPage() {
       ) : (
         <>
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {skills.map((s) => <SkillCard key={s.id} skill={s} />)}
+            {skills.map((s) => <SkillCard key={s.id} skill={s} moreCount={s.moreCount} />)}
           </div>
           {query.hasNextPage && (
             <div className="mt-10 flex justify-center">

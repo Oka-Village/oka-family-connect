@@ -10,6 +10,7 @@ import { TagInput } from "@/components/oka/tag-input";
 import { MyOfferings } from "@/components/oka/my-offerings";
 import { MyHouses } from "@/components/oka/my-houses";
 import { NotificationPreferences } from "@/components/oka/notification-preferences";
+import { ContactSettings } from "@/components/oka/contact-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -131,6 +132,7 @@ function ProfilePage() {
             <><ProfileSections profile={profile} /><MyOfferings userId={profile.id} /><MyHouses userId={profile.id} /></>
           )}
         </div>
+        <ContactSettings userId={profile.id} />
         <NotificationPreferences userId={profile.id} />
       </div>
     </div>

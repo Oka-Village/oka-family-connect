@@ -5,6 +5,7 @@ import { SkillCard } from "@/components/oka/skill-card";
 import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { HOUSE_SELECT, withSignedHousePhotos, type HouseRow } from "@/lib/houses";
+import { onePerOwner } from "@/lib/skills-feed";
 import { SKILL_SELECT, signPaths, type SkillRow } from "@/lib/skills";
 
 type OwnerWithProfile = { id: string; display_name: string | null; photo_url: string | null; profile_completed: boolean };
@@ -39,18 +40,20 @@ export function HomeFeatured() {
         .eq("status", "published")
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .limit(6);
+        .limit(12);
 
       const [homes, skills] = await Promise.all([homesRes, skillsRes]);
       if (homes.error) throw homes.error;
       if (skills.error) throw skills.error;
 
       const homeRows = ((homes.data ?? []) as unknown as Array<HouseRow & { owner?: OwnerWithProfile | null }>)
-        .filter((h) => h.owner?.profile_completed).slice(0, 3);
-      const skillRows = ((skills.data ?? []) as SkillRow[]).slice(0, 3);
+        .filter((h) => h.owner?.profile_completed);
+      const seenOwners = new Set<string>();
+      const uniqueHomes = homeRows.filter((h) => (seenOwners.has(h.owner_id) ? false : (seenOwners.add(h.owner_id), true))).slice(0, 3);
+      const skillRows = onePerOwner((skills.data ?? []) as SkillRow[]).slice(0, 3);
 
       const [signedHomes, signedSkills] = await Promise.all([
-        withSignedHousePhotos(homeRows),
+        withSignedHousePhotos(uniqueHomes),
         (async () => {
           const sign = await signPaths(skillRows.flatMap((s) => [s.photo_url, s.owner?.photo_url]));
           return skillRows.map((s) => ({ ...s, photo: sign(s.photo_url), hostPhoto: sign(s.owner?.photo_url) }));

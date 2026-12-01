@@ -57,11 +57,12 @@ export async function inAppOnce(userId: string, type: string, title: string, bod
   return true;
 }
 
-export async function emailStaff(notice: EventNotice) {
+export async function emailStaff(notice: EventNotice, exclude: readonly string[] = []) {
   const ids = await staffIds();
   const addresses = (await Promise.all(ids.map(emailOf))).filter((e): e is string => Boolean(e));
   if (!addresses.length && process.env["ADMIN_NOTIFICATION_EMAIL"]) addresses.push(process.env["ADMIN_NOTIFICATION_EMAIL"]);
-  for (const to of addresses) await sendResendEmail({ to, notice });
+  const excluded = new Set(exclude.map((address) => address.toLowerCase()));
+  for (const to of addresses) if (!excluded.has(to.toLowerCase())) await sendResendEmail({ to, notice });
 }
 
 type PaymentRow = { id: string; user_id: string; amount_cents: number | null; currency: string; purpose: string; status: string; metadata: Record<string, unknown> | null; stripe_checkout_session_id: string | null; stripe_payment_intent_id: string | null };
@@ -123,7 +124,7 @@ export async function announceSignup(userId: string) {
       const fresh = await inAppOnce(id, "new_member", `New member: ${name}`, referrer ? `Invited by ${referrer.name}` : "Direct signup", `/members/${userId}`);
       first = first || fresh;
     }
-    if (first) await safe("signup admin email", () => emailStaff(newMemberAdminNotice({ name, email, joinedAt: createdAt, referrer: referrer?.name ?? null, adminUrl: `${PRODUCTION_ORIGIN}/admin?tab=members` })));
+    if (first) await safe("signup admin email", () => emailStaff(newMemberAdminNotice({ name, email, joinedAt: createdAt, referrer: referrer?.name ?? null, adminUrl: `${PRODUCTION_ORIGIN}/admin?tab=members` }), ["danieleviathan@gmail.com", "daniel@zoe.garden"]));
 
     if (referrer && referrer.userId !== userId) {
       const fresh = await inAppOnce(referrer.userId, "referral_joined", REFERRAL_JOINED_TITLE, REFERRAL_JOINED_BODY, `/earnings#joined-${userId}`);

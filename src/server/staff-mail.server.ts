@@ -71,7 +71,7 @@ async function readAllProfiles() {
   }
 }
 
-export async function loadStaffMailRecipients(input: { mode: StaffMailMode; memberIds?: string[] }): Promise<StaffRecipient[]> {
+export async function loadStaffMailRecipients(input: { mode: StaffMailMode; memberIds?: string[] | undefined }): Promise<StaffRecipient[]> {
   const emails = await readAuthEmails();
   if (input.mode === "selected") {
     const ids = [...new Set(input.memberIds ?? [])].slice(0, STAFF_MAIL_SELECTED_CAP);
@@ -96,7 +96,7 @@ export async function loadStaffMailRecipients(input: { mode: StaffMailMode; memb
   return recipients;
 }
 
-export async function countStaffMailAudience(input: { mode: StaffMailMode; memberIds?: string[] }) {
+export async function countStaffMailAudience(input: { mode: StaffMailMode; memberIds?: string[] | undefined }) {
   const recipients = await loadStaffMailRecipients(input);
   return {
     recipients: recipients.length,
@@ -105,7 +105,7 @@ export async function countStaffMailAudience(input: { mode: StaffMailMode; membe
   };
 }
 
-async function claimAndFinish(row: DeliveryRow, send: () => Promise<{ ok: boolean; reason?: "not_configured" | "failed"; error?: string }>) {
+async function claimAndFinish(row: DeliveryRow, send: () => Promise<{ ok: boolean; reason?: "not_configured" | "failed"; error?: string | undefined }>) {
   if (row.status === "sent" || row.status === "cancelled") return { ok: true as const, skipped: true as const };
   if (row.status === "failed" && row.attempt_count >= 3) return { ok: true as const, skipped: true as const };
   if (!row.recipient_address) {
@@ -145,6 +145,7 @@ async function deliverStaffMail(input: {
   recipientKey: string;
   scheduleKey: string;
   notice: ReturnType<typeof buildStaffNotice>;
+  replyTo?: string[] | undefined;
 }) {
   const payload: StoredMail = {
     subject: input.notice.subject,
@@ -191,7 +192,7 @@ async function deliverStaffMail(input: {
       text: noticeText(input.notice),
       html: renderNoticeHtml(input.notice),
       from: STAFF_MAIL_FROM,
-      replyTo: [...STAFF_MAIL_REPLY_TO],
+      replyTo: input.replyTo?.length ? input.replyTo : [...STAFF_MAIL_REPLY_TO],
     });
     return sent.ok ? { ok: true } : { ok: false, reason: sent.reason, error: sent.reason === "failed" ? sent.error : undefined };
   });
@@ -203,6 +204,7 @@ export async function sendStaffMailTestTo(input: {
   displayName?: string | null;
   subject: string;
   body: string;
+  replyTo?: string[] | undefined;
 }) {
   const notice = buildStaffNotice({
     subject: `[Test] ${input.subject.trim()}`,
@@ -215,6 +217,7 @@ export async function sendStaffMailTestTo(input: {
     recipientKey: input.recipientKey,
     scheduleKey: staffTestScheduleKey(),
     notice,
+    replyTo: input.replyTo,
   });
 }
 
@@ -222,7 +225,8 @@ export async function dispatchStaffMail(input: {
   mode: StaffMailMode;
   subject: string;
   body: string;
-  memberIds?: string[];
+  memberIds?: string[] | undefined;
+  replyTo?: string[] | undefined;
 }) {
   const recipients = await loadStaffMailRecipients(input);
   const scheduleKey = input.mode === "selected"
@@ -244,6 +248,7 @@ export async function dispatchStaffMail(input: {
       recipientKey: recipient.userId,
       scheduleKey,
       notice,
+      replyTo: input.replyTo,
     });
     if (result.ok && !result.skipped) sent += 1;
     else if (result.ok && result.skipped) skipped += 1;

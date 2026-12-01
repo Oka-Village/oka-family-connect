@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { STAFF_MAIL_SELECTED_CAP, type StaffMailMode } from "@/lib/staff-mail";
+import { STAFF_MAIL_SELECTED_CAP, parseReplyToEmails, type StaffMailMode } from "@/lib/staff-mail";
 
 async function callerIsStaff(supabase: SupabaseClient<Database>, userId: string) {
   const [admin, moderator] = await Promise.all([
@@ -17,6 +17,14 @@ async function callerIsStaff(supabase: SupabaseClient<Database>, userId: string)
 const contentSchema = z.object({
   subject: z.string().trim().min(1).max(200),
   body: z.string().trim().min(1).max(20_000),
+  replyTo: z.array(z.string().max(254)).max(20).optional().transform((list, ctx) => {
+    const parsed = parseReplyToEmails(list);
+    if (!parsed.ok) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Invalid Reply-To: ${parsed.invalid.join(", ")}` });
+      return z.NEVER;
+    }
+    return parsed.emails;
+  }),
 });
 
 const audienceSchema = z.object({
@@ -56,6 +64,7 @@ export const testSendStaffMailFn = createServerFn({ method: "POST" })
       displayName: profile?.display_name ?? null,
       subject: data.subject,
       body: data.body,
+      replyTo: data.replyTo,
     });
     if (!result.ok && result.skipped) throw new Error("Couldn't send the test email.");
     if (!result.ok) throw new Error("Couldn't send the test email.");
@@ -80,5 +89,6 @@ export const sendStaffMailFn = createServerFn({ method: "POST" })
       subject: data.subject,
       body: data.body,
       memberIds: data.memberIds,
+      replyTo: data.replyTo,
     });
   });

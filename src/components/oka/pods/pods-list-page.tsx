@@ -12,7 +12,7 @@ import { canCreatePods } from "@/lib/pods/access";
 import { POD_MEMBER_SEATS } from "@/lib/pods/constants";
 import { listPublishedPods } from "@/lib/pods/pods.functions";
 import { podIllustrationSrc } from "@/lib/pods/mock-data";
-import fourWindows from "@/assets/pod-b-four-windows.svg.asset.json";
+import fourWindowsUrl from "@/assets/pod-four-windows-warm.svg";
 import { showPodsToast } from "@/lib/pods/toast";
 
 const FACTS: { icon: typeof CalendarDays; title: string; body: ReactNode }[] = [
@@ -53,10 +53,10 @@ export function PodsListPage() {
 
   return (
     <div className="pods-ui pb-16">
-      <section className="pods-band-forest">
-        <div className="pods-wrap grid items-center gap-12 py-12 max-[720px]:gap-6 max-[720px]:py-6 lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="pods-band-forest py-8 max-[720px]:py-6">
+        <div className="pods-wrap grid items-center gap-12 max-[720px]:gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="max-[720px]:order-2">
-            <p className="pods-eyebrow text-[color:var(--pods-on-element-forest)]">Pods</p>
+            <p className="pods-eyebrow !text-[color:var(--pods-on-element-forest)]">Pods</p>
             <h1 className="mt-3 mb-4 font-serif text-[56px] font-medium leading-[58px] text-balance text-[color:var(--pods-on-element-forest)] max-[720px]:text-[40px] max-[720px]:leading-[44px]">
               Three encounters, one <i className="text-[color:var(--pods-element-forest-accent)]">small circle</i>
             </h1>
@@ -79,18 +79,15 @@ export function PodsListPage() {
               ) : null}
             </div>
           </div>
-          <figure className="relative h-[372px] overflow-hidden rounded-[var(--pods-radius-lg)] max-[720px]:order-1 max-[720px]:h-[200px]">
+          <figure className="relative h-[372px] overflow-hidden rounded-[var(--pods-radius-lg)] max-[720px]:order-1 max-[720px]:h-auto max-[720px]:aspect-[640/440]">
             <img
-              src={fourWindows.url}
+              src={fourWindowsUrl}
               alt="Four members, each at their own home window, joined in one circle around a candle"
               className="size-full object-cover"
             />
             <span className="absolute left-4 top-4">
               <KaomojiPill id="with-you" className="bg-[color:var(--pods-surface-card)] text-[color:var(--pods-ink)]" />
             </span>
-            <figcaption className="absolute bottom-3 right-3 rounded-[var(--pods-radius-pill)] bg-[color:var(--pods-surface-earth)] px-2.5 py-1 text-xs leading-4 text-[color:var(--pods-ink-on-dark)]">
-              Illustrative image
-            </figcaption>
           </figure>
         </div>
       </section>

@@ -75,7 +75,7 @@ function useRouteInviteEvent(): InviteEvent | null {
 }
 
 /** Compact header CTA that opens the invite dialog — sage green, matching the invite modal. */
-export function InviteFriendCta({ className }: { className?: string }) {
+export function InviteFriendCta({ className, compactOnLaptop = false }: { className?: string; compactOnLaptop?: boolean }) {
   const [open, setOpen] = useState(false);
   const routeEvent = useRouteInviteEvent();
 
@@ -84,7 +84,8 @@ export function InviteFriendCta({ className }: { className?: string }) {
       <Button
         type="button"
         className={cn(
-          "h-9 shrink-0 whitespace-nowrap rounded-full bg-sage-deep px-3 text-cream hover:bg-sage-dark sm:px-4",
+          "h-9 shrink-0 whitespace-nowrap rounded-full bg-sage-deep px-3 text-xs text-cream hover:bg-sage-dark sm:px-4",
+          compactOnLaptop && "gap-1.5 px-3 text-xs sm:px-3",
           className,
         )}
         onClick={() => setOpen(true)}
@@ -92,8 +93,7 @@ export function InviteFriendCta({ className }: { className?: string }) {
         <span className="font-kaomoji" aria-hidden>
           (´◡`)っ✿
         </span>
-        <span className="sm:hidden">Invite</span>
-        <span className="hidden sm:inline">Invite a friend</span>
+        <span>Invite a friend</span>
       </Button>
       <InviteFriendDialog open={open} onOpenChange={setOpen} event={routeEvent} />
     </>
