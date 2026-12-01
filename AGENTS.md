@@ -46,4 +46,3 @@
 
 - Theme forms are keyed by kind/period to isolate edits across date selections.
 - Event Points: "attend" needs host check-in plus participant self-confirmation; reviews/shares only via RPCs; host corrections insert pending. Why: participant-confirmed earnings.
-- Unmatched Stripe payments are stored only in the reconciliation summary and shown read-only to admins (Pod tab as "Unmatched"); they never enter payments or revenue totals. Why: never assign by guess.
