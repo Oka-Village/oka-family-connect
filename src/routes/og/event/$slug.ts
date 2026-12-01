@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { externalImageUrl } from "@/lib/public-image-url";
 
 const FALLBACK = "/og/default-gathering.jpg";
 
@@ -18,24 +19,28 @@ export const Route = createFileRoute("/og/event/$slug")({
             .from("events").select("photo_url").eq("join_slug", slug.data).eq("status", "published").maybeSingle();
           const path = ev?.photo_url;
           if (!path) return fallback();
+          // Preserve externally hosted images without making server-side requests to them.
+          const external = externalImageUrl(path);
+          if (external) return Response.redirect(external, 302);
+          const { authorizedPublicImagePaths } = await import("@/server/public-images.server");
+          if (!(await authorizedPublicImagePaths(supabaseAdmin, [path])).includes(path)) return fallback();
           // WhatsApp drops preview images over ~300 KB, so serve a resized rendition.
           const LIMIT = 280 * 1024;
           const load = async (width: number | null) => {
-            let src = path;
-            if (!path.startsWith("http")) {
-              const { data } = await supabaseAdmin.storage.from("avatars").createSignedUrl(
-                path, 300, width ? { transform: { width, resize: "contain", quality: 70 } } : undefined,
-              );
-              if (!data?.signedUrl) return null;
-              src = data.signedUrl;
-            }
-            const res = await fetch(src);
+            const { data } = await supabaseAdmin.storage.from("avatars").createSignedUrl(
+              path, 300, width ? { transform: { width, resize: "contain", quality: 70 } } : undefined,
+            );
+            if (!data?.signedUrl) return null;
+            const src = new URL(data.signedUrl);
+            const storageOrigin = process.env["SUPABASE_URL"];
+            if (!storageOrigin || src.origin !== new URL(storageOrigin).origin) return null;
+            const res = await fetch(src, { redirect: "error", signal: AbortSignal.timeout(10_000) });
             const type = res.headers.get("content-type") ?? "";
             if (!res.ok || !type.startsWith("image/")) return null;
             return { type, buf: await res.arrayBuffer() };
           };
           let img: { type: string; buf: ArrayBuffer } | null = null;
-          for (const w of path.startsWith("http") ? [null] : [360, 300]) {
+          for (const w of [360, 300]) {
             img = await load(w);
             if (!img || img.buf.byteLength <= LIMIT) break;
           }

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Fix only the eight selected security findings: verified event/home upload provenance (including existing admin-uploaded covers), private-original exclusion, public signing authorization, external preview redirects without server fetches, suspended event edits/status/account deletion, and caller-scoped trial lookup. All 69 focused tests plus nine existing financial tests pass; active-admin temporary event save/reload/unpublish/republish, guest share cover and guest event/home photos verified, fixtures removed, build OK and basic scan clear. Other findings and approved financial powers unchanged; no publishing or deep rescan.
+
 - [x] Lock affiliate financial fields to admins and block manual self-earnings; preserve Admin Credit Adjustments and admin commission/pause controls. Live guard/predicate fixture tests and Fabia's real admin rate/pause save, restoration and self-earnings rejection verified; separate ordinary-member session declined.
 - [x] Require participants to confirm their own attendance before it counts toward host earnings; host check-in remains separate. Eight database-function fixture tests and Fabia's real participant click/save/refresh verified with a removed temporary event; direct timestamp forgery rejected. All 17 focused tests pass, build OK; three scoped critical findings resolved, community-credit finding intentionally unchanged. New confirmation UI requires publishing; shared database rules already apply. No historical earnings rewritten.
 

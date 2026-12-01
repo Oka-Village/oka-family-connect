@@ -592,6 +592,7 @@ export type Database = {
           host_id: string | null
           id: string
           join_slug: string
+          photo_owner_id: string | null
           photo_url: string | null
           pod_id: string | null
           session_index: number | null
@@ -617,6 +618,7 @@ export type Database = {
           host_id?: string | null
           id?: string
           join_slug?: string
+          photo_owner_id?: string | null
           photo_url?: string | null
           pod_id?: string | null
           session_index?: number | null
@@ -642,6 +644,7 @@ export type Database = {
           host_id?: string | null
           id?: string
           join_slug?: string
+          photo_owner_id?: string | null
           photo_url?: string | null
           pod_id?: string | null
           session_index?: number | null
@@ -755,6 +758,7 @@ export type Database = {
           lng: number | null
           location_text: string | null
           owner_id: string
+          photo_owners: Json
           photos: string[]
           property_type: string
           status: string
@@ -771,6 +775,7 @@ export type Database = {
           lng?: number | null
           location_text?: string | null
           owner_id: string
+          photo_owners?: Json
           photos?: string[]
           property_type: string
           status?: string
@@ -787,6 +792,7 @@ export type Database = {
           lng?: number | null
           location_text?: string | null
           owner_id?: string
+          photo_owners?: Json
           photos?: string[]
           property_type?: string
           status?: string
@@ -1698,6 +1704,11 @@ export type Database = {
         Args: { p_amount_cents?: number; p_payment_id: string }
         Returns: undefined
       }
+      authorized_public_avatar_paths: {
+        Args: { _paths: string[] }
+        Returns: string[]
+      }
+      caller_is_not_suspended: { Args: never; Returns: boolean }
       can_read_member_image: {
         Args: { _name: string; _owner: string }
         Returns: boolean
