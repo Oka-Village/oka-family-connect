@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarDays, Download, Mail, Palette, Gift, Home, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, Users } from "lucide-react";
+import { Activity, CalendarDays, Download, Mail, Palette, Gift, Home, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, Users, WalletCards } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -27,13 +27,14 @@ import { AffiliatesSection } from "@/components/oka/admin-affiliates";
 import { FacilitatorsSection } from "@/components/oka/admin-facilitators";
 import { ActivitySection } from "@/components/oka/admin-activity";
 import { ThemesSection } from "@/components/oka/admin-themes";
+import { PaidMembersSection } from "@/components/oka/admin-paid-members";
 import { cn } from "@/lib/utils";
 import { AdminDeleteMember, AdminEditProfile, AdminMemberPhoto, AdminSuspendMember, BlockedEmails, useSuspendedIds } from "@/components/oka/admin-member-tools";
 import { AdminTrialDialog } from "@/components/oka/admin-trial-dialog";
 import { TRIAL_ACCESS_LAUNCH_AT, trialEndDate } from "@/lib/trial-access";
 import { listPendingPods, publishPod } from "@/lib/pods/pods.functions";
 
-const TABS = ["events", "members", "listings", "affiliates", "facilitators", "activity", "themes"] as const;
+const TABS = ["events", "members", "paid-members", "listings", "affiliates", "facilitators", "activity", "themes"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -68,6 +69,7 @@ function AdminPage() {
   const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
     { id: "events", label: "Events", icon: CalendarDays },
     { id: "members", label: "Members", icon: Users },
+    { id: "paid-members", label: "Paid members", icon: WalletCards },
     { id: "listings", label: "Houses & skills", icon: Home },
     ...(roles.isAdmin ? [{ id: "affiliates" as const, label: "Affiliates", icon: Gift }] : []),
     ...(roles.isAdmin ? [{ id: "facilitators" as const, label: "Facilitators", icon: Star }] : []),
@@ -101,6 +103,7 @@ function AdminPage() {
         </>
       )}
       {active === "members" && <MembersSection viewerIsAdmin={roles.isAdmin} />}
+      {active === "paid-members" && <PaidMembersSection />}
       {active === "listings" && <ListingsSection />}
       {active === "affiliates" && roles.isAdmin && <AffiliatesSection />}
       {active === "facilitators" && roles.isAdmin && <FacilitatorsSection />}

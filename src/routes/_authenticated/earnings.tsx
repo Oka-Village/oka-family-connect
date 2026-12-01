@@ -121,6 +121,8 @@ function EarningsPage() {
             <p className="mt-4 text-sm text-muted-foreground">Next payout {data.nextPayout.label}</p>
           </article>
 
+          <YourPayments account={data} />
+
           <section className="mt-12">
             <h2 className="font-serif text-3xl text-foreground">Your earnings</h2>
             <p className="mt-2 text-sm text-muted-foreground">Figures for this member account from database payments synced with Stripe</p>
@@ -549,6 +551,83 @@ function EventsList({ events }: { events: EarningsEvent[] }) {
       </div>
     </>
   );
+}
+
+function YourPayments({ account }: { account: MemberEarningsAccount }) {
+  const payments = account.payments;
+  return (
+    <section className="mt-12">
+      <h2 className="font-serif text-3xl text-foreground">Your payments</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Successful payments you made to One World Family. Pending or failed charges are not listed.
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <Metric label="Total paid" value={formatCents(payments.totalCents)} note="All successful payments." />
+        <Metric label="Subscription payments" value={formatCents(payments.subscriptionCents)} note="Membership and founding payments." />
+        <Metric label="Pod payments" value={formatCents(payments.podCents)} note="Pod seat payments only." />
+      </div>
+
+      <ul className="mt-6 flex flex-col gap-3 md:hidden">
+        {payments.rows.length === 0 && (
+          <li className="surface-card p-4 text-sm text-muted-foreground">No successful payments yet.</li>
+        )}
+        {payments.rows.map((row) => (
+          <li key={row.id} className="surface-card p-4 text-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-medium text-foreground">{row.paymentType}</p>
+                <p className="text-xs text-muted-foreground">{formatPaymentDateTime(row.paidAt)} · {row.planLabel}</p>
+              </div>
+              <p className="shrink-0 font-medium tabular-nums text-foreground">{formatCents(row.amountCents)}</p>
+            </div>
+            {row.podName && <p className="mt-2 text-sm text-muted-foreground">Pod: {row.podName}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">Status: {row.status}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div className="surface-card mt-6 hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="text-xs tracking-[0.12em] text-primary uppercase">
+            <tr>
+              {["Date", "Type", "Detail", "Status", "Amount"].map((heading) => (
+                <th key={heading} className="px-4 py-3 font-medium">
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {payments.rows.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-4 text-muted-foreground">
+                  No successful payments yet.
+                </td>
+              </tr>
+            )}
+            {payments.rows.map((row) => (
+              <tr key={row.id} className="border-t border-border">
+                <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{formatPaymentDateTime(row.paidAt)}</td>
+                <td className="px-4 py-3 text-foreground">{row.paymentType}</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {row.planLabel}
+                  {row.podName ? ` · ${row.podName}` : ""}
+                </td>
+                <td className="px-4 py-3 capitalize text-muted-foreground">{row.status}</td>
+                <td className="px-4 py-3 tabular-nums text-foreground">{formatCents(row.amountCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function formatPaymentDateTime(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso || "—";
+  return date.toUTCString();
 }
 
 function YearBars({ data }: { data: { label: string; referral: number; contribution: number }[] }) {

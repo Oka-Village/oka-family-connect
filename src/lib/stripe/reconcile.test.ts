@@ -34,4 +34,19 @@ describe("planReconciliation", () => {
   it("skips failed payments", () => {
     expect(planReconciliation([{ ...base, succeeded: false }], [], resolve)).toEqual([]);
   });
+  it("resolves Pod payments when client_reference_id is an enrollment mapped to a member", () => {
+    const podRow: StripePaymentRow = {
+      ...base,
+      paymentIntentId: "pi_pod",
+      checkoutSessionId: "cs_pod",
+      clientReferenceId: "enrollment-1",
+      amountCents: 17500,
+      description: "Oka Pod (one-time)",
+    };
+    const resolveEnrollment = (row: StripePaymentRow) =>
+      row.clientReferenceId === "enrollment-1" ? "user-pod" : row.clientReferenceId;
+    expect(planReconciliation([podRow], [], resolveEnrollment)).toEqual([
+      { type: "insert", row: podRow, purpose: "pod", userId: "user-pod" },
+    ]);
+  });
 });
