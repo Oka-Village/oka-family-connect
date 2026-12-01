@@ -106,3 +106,8 @@
 
 - [x] Founding member page ($250 lifetime, Stripe)
 - [x] Stop shared event links from auto-opening the video call: members land on the event page and join only by clicking; external meeting links shown first; 21 focused tests passed and real signed-in shared-link click verified (no call opened, Join room button present, explicit click opens the room).
+
+## Event Points automation
+- [x] "Leave a review" button on ended events
+- [x] Review emails only for events ending after 2026-12-01 09:30 UTC
+- [ ] Create daily `event-points` schedule — waits on Publish (live site must have the cutoff first)

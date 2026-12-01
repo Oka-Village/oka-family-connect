@@ -30,6 +30,7 @@ import { canEditEvent } from "@/lib/event-edit";
 import { eventMeetingLink } from "@/lib/event-video";
 import { EventAttendees } from "@/components/oka/event-attendees";
 import { ConfirmEventAttendance } from "@/components/oka/confirm-event-attendance";
+import { EventReviewLink } from "@/components/oka/event-review-link";
 import { EventVideo } from "@/components/oka/event-video";
 import { useEnsureInviteCode } from "@/lib/affiliates";
 import { ensureEventHostInvite } from "@/lib/affiliate-sharing.functions";
@@ -433,6 +434,7 @@ function EventDetail() {
 
           {(isManager || isAdmin) && <EventAttendees eventId={ev.id} title={ev.title} />}
           {past && uid && !isManager && status === "going" && (ev.status === "published" || ev.status === "completed") && <ConfirmEventAttendance eventId={ev.id} userId={uid} />}
+          {past && uid && !isManager && status === "going" && (ev.status === "published" || ev.status === "completed") && <EventReviewLink eventId={ev.id} userId={uid} />}
           {past && (isManager || isAdmin) && <AttendanceCheckIn eventId={ev.id} />}
         </aside>
       </div>
