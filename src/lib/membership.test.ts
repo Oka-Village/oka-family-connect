@@ -105,7 +105,7 @@ describe("membership payment rules", () => {
     expect(paymentRedirect(path, false, false, "active")).toBeNull();
     expect(paymentRedirect(path, false, false, "none")).toBeNull();
   });
-  it.each(["/events/new", "/events/edit/own", "/events/own-gathering"] as const)(
+  it.each(["/events/new", "/events/edit/own", "/events/own-gathering", "/events/own-gathering/review"] as const)(
     "lets every unpaid member propose or open their event at %s",
     (path) => {
       expect(paymentRedirect(path, false, false, "none")).toBeNull();

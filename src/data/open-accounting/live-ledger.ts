@@ -66,6 +66,17 @@ export async function refreshAccountingSources(): Promise<StripeCheck> {
     // Show recorded figures if the Stripe check is unavailable.
   }
   await supabase.rpc("sync_open_accounting");
+  // Shadow / cutover: refresh provisional v1 statements when the RPC exists.
+  try {
+    const { accountingMonthId } = await import("@/lib/open-accounting/event-points");
+    const monthId = accountingMonthId(new Date().toISOString());
+    await supabase.rpc("upsert_provisional_event_points_statement", {
+      _period_month: monthId,
+      _eligible_revenue_cents: null,
+    });
+  } catch {
+    // Tables/RPCs may not be applied yet on older environments.
+  }
   return stripeCheck;
 }
 

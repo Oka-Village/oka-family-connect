@@ -422,7 +422,7 @@ function ContributionPerformance({ view }: { view: AccountingView }) {
           <dd className="font-medium tabular-nums">{formatCount(view.community.eventsCompleted)}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3 text-sm">
-          <dt className="text-muted-foreground">Contribution points</dt>
+          <dt className="text-muted-foreground">Event / contribution points</dt>
           <dd className="font-medium tabular-nums">{formatCount(view.flow.points)}</dd>
         </div>
       </dl>
@@ -431,7 +431,7 @@ function ContributionPerformance({ view }: { view: AccountingView }) {
         name="Points"
         color={chartColors.sage}
         money={false}
-        label="Contribution points by month"
+        label="Event / contribution points by month"
       />
     </Card>
   );

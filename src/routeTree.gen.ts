@@ -51,6 +51,7 @@ import { Route as AuthenticatedPodsIndexRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPodsPodIdRouteImport } from './routes/_authenticated/pods.$podId'
 import { Route as AuthenticatedPodsNewRouteImport } from './routes/_authenticated/pods.new'
 import { Route as AuthenticatedSkillsNewRouteImport } from './routes/_authenticated/skills.new'
+import { Route as EventsEventIdReviewRouteImport } from './routes/events.$eventId_.review'
 import { Route as EventsDayDateRouteImport } from './routes/events.day.$date'
 import { Route as OgEventSlugRouteImport } from './routes/og/event/$slug'
 import { Route as AuthenticatedEventsEditEventIdRouteImport } from './routes/_authenticated/events.edit.$eventId'
@@ -59,6 +60,7 @@ import { Route as AuthenticatedHousesEditHouseIdRouteImport } from './routes/_au
 import { Route as AuthenticatedPodsPodIdEditRouteImport } from './routes/_authenticated/pods.$podId_.edit'
 import { Route as AuthenticatedPodsPodIdJoinRouteImport } from './routes/_authenticated/pods.$podId_.join'
 import { Route as AuthenticatedSkillsEditSkillIdRouteImport } from './routes/_authenticated/skills.edit.$skillId'
+import { Route as ApiPublicCronEventPointsRouteImport } from './routes/api/public/cron/event-points'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron/reminders'
 
 const IndexRoute = IndexRouteImport.update({
@@ -276,6 +278,11 @@ const AuthenticatedSkillsNewRoute = AuthenticatedSkillsNewRouteImport.update({
   path: '/skills/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const EventsEventIdReviewRoute = EventsEventIdReviewRouteImport.update({
+  id: '/events/$eventId_/review',
+  path: '/events/$eventId/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EventsDayDateRoute = EventsDayDateRouteImport.update({
   id: '/events/day/$date',
   path: '/events/day/$date',
@@ -321,6 +328,12 @@ const AuthenticatedSkillsEditSkillIdRoute =
     id: '/skills/edit/$skillId',
     path: '/skills/edit/$skillId',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ApiPublicCronEventPointsRoute =
+  ApiPublicCronEventPointsRouteImport.update({
+    id: '/api/public/cron/event-points',
+    path: '/api/public/cron/event-points',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
   id: '/api/public/cron/reminders',
@@ -368,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/pods/$podId': typeof AuthenticatedPodsPodIdRoute
   '/pods/new': typeof AuthenticatedPodsNewRoute
   '/skills/new': typeof AuthenticatedSkillsNewRoute
+  '/events/$eventId/review': typeof EventsEventIdReviewRoute
   '/events/day/$date': typeof EventsDayDateRoute
   '/og/event/$slug': typeof OgEventSlugRoute
   '/home/': typeof AuthenticatedHomeIndexRoute
@@ -378,6 +392,7 @@ export interface FileRoutesByFullPath {
   '/pods/$podId/edit': typeof AuthenticatedPodsPodIdEditRoute
   '/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
+  '/api/public/cron/event-points': typeof ApiPublicCronEventPointsRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
 export interface FileRoutesByTo {
@@ -420,6 +435,7 @@ export interface FileRoutesByTo {
   '/pods/$podId': typeof AuthenticatedPodsPodIdRoute
   '/pods/new': typeof AuthenticatedPodsNewRoute
   '/skills/new': typeof AuthenticatedSkillsNewRoute
+  '/events/$eventId/review': typeof EventsEventIdReviewRoute
   '/events/day/$date': typeof EventsDayDateRoute
   '/og/event/$slug': typeof OgEventSlugRoute
   '/home': typeof AuthenticatedHomeIndexRoute
@@ -430,6 +446,7 @@ export interface FileRoutesByTo {
   '/pods/$podId/edit': typeof AuthenticatedPodsPodIdEditRoute
   '/pods/$podId/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
+  '/api/public/cron/event-points': typeof ApiPublicCronEventPointsRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
 export interface FileRoutesById {
@@ -474,6 +491,7 @@ export interface FileRoutesById {
   '/_authenticated/pods/$podId': typeof AuthenticatedPodsPodIdRoute
   '/_authenticated/pods/new': typeof AuthenticatedPodsNewRoute
   '/_authenticated/skills/new': typeof AuthenticatedSkillsNewRoute
+  '/events/$eventId_/review': typeof EventsEventIdReviewRoute
   '/events/day/$date': typeof EventsDayDateRoute
   '/og/event/$slug': typeof OgEventSlugRoute
   '/_authenticated/home/': typeof AuthenticatedHomeIndexRoute
@@ -484,6 +502,7 @@ export interface FileRoutesById {
   '/_authenticated/pods/$podId_/edit': typeof AuthenticatedPodsPodIdEditRoute
   '/_authenticated/pods/$podId_/join': typeof AuthenticatedPodsPodIdJoinRoute
   '/_authenticated/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
+  '/api/public/cron/event-points': typeof ApiPublicCronEventPointsRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
 }
 export interface FileRouteTypes {
@@ -528,6 +547,7 @@ export interface FileRouteTypes {
     | '/pods/$podId'
     | '/pods/new'
     | '/skills/new'
+    | '/events/$eventId/review'
     | '/events/day/$date'
     | '/og/event/$slug'
     | '/home/'
@@ -538,6 +558,7 @@ export interface FileRouteTypes {
     | '/pods/$podId/edit'
     | '/pods/$podId/join'
     | '/skills/edit/$skillId'
+    | '/api/public/cron/event-points'
     | '/api/public/cron/reminders'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -580,6 +601,7 @@ export interface FileRouteTypes {
     | '/pods/$podId'
     | '/pods/new'
     | '/skills/new'
+    | '/events/$eventId/review'
     | '/events/day/$date'
     | '/og/event/$slug'
     | '/home'
@@ -590,6 +612,7 @@ export interface FileRouteTypes {
     | '/pods/$podId/edit'
     | '/pods/$podId/join'
     | '/skills/edit/$skillId'
+    | '/api/public/cron/event-points'
     | '/api/public/cron/reminders'
   id:
     | '__root__'
@@ -633,6 +656,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pods/$podId'
     | '/_authenticated/pods/new'
     | '/_authenticated/skills/new'
+    | '/events/$eventId_/review'
     | '/events/day/$date'
     | '/og/event/$slug'
     | '/_authenticated/home/'
@@ -643,6 +667,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pods/$podId_/edit'
     | '/_authenticated/pods/$podId_/join'
     | '/_authenticated/skills/edit/$skillId'
+    | '/api/public/cron/event-points'
     | '/api/public/cron/reminders'
   fileRoutesById: FileRoutesById
 }
@@ -666,8 +691,10 @@ export interface RootRouteChildren {
   EventsIndexRoute: typeof EventsIndexRoute
   HousesIndexRoute: typeof HousesIndexRoute
   SkillsIndexRoute: typeof SkillsIndexRoute
+  EventsEventIdReviewRoute: typeof EventsEventIdReviewRoute
   EventsDayDateRoute: typeof EventsDayDateRoute
   OgEventSlugRoute: typeof OgEventSlugRoute
+  ApiPublicCronEventPointsRoute: typeof ApiPublicCronEventPointsRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
 }
 
@@ -967,6 +994,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSkillsNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/events/$eventId_/review': {
+      id: '/events/$eventId_/review'
+      path: '/events/$eventId/review'
+      fullPath: '/events/$eventId/review'
+      preLoaderRoute: typeof EventsEventIdReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/events/day/$date': {
       id: '/events/day/$date'
       path: '/events/day/$date'
@@ -1022,6 +1056,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/skills/edit/$skillId'
       preLoaderRoute: typeof AuthenticatedSkillsEditSkillIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/cron/event-points': {
+      id: '/api/public/cron/event-points'
+      path: '/api/public/cron/event-points'
+      fullPath: '/api/public/cron/event-points'
+      preLoaderRoute: typeof ApiPublicCronEventPointsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/cron/reminders': {
       id: '/api/public/cron/reminders'
@@ -1120,8 +1161,10 @@ const rootRouteChildren: RootRouteChildren = {
   EventsIndexRoute: EventsIndexRoute,
   HousesIndexRoute: HousesIndexRoute,
   SkillsIndexRoute: SkillsIndexRoute,
+  EventsEventIdReviewRoute: EventsEventIdReviewRoute,
   EventsDayDateRoute: EventsDayDateRoute,
   OgEventSlugRoute: OgEventSlugRoute,
+  ApiPublicCronEventPointsRoute: ApiPublicCronEventPointsRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
 }
 export const routeTree = rootRouteImport

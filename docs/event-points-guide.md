@@ -1,170 +1,173 @@
-# Event Points & Facilitator Earnings — Simple Guide
+# One World Family · Event Points and Facilitator Earnings
 
-For anyone. Same math as the Open Accounting walkthrough: members score (max 15) → average → mark out of 10 → month money box split evenly across events → host gets that percent of this event’s pot.
+Members score each event (max **15**). Each month, facilitators share **25%** of eligible subscription revenue **in proportion to points** their events earned. Homes / Skills credits are outside this system.
 
-Homes / Skills credits are a different system.
+## Key rules at a glance
+
+| Rule | Detail |
+| --- | --- |
+| Cap per member per event | **15** (RSVP + attend + complete + rating + written review + share) |
+| Monthly pool | Eligible subscription revenue x **25%** |
+| How pay is split | `pool x (facilitator points / total monthly facilitator points)` |
+| Equal pot per event? | **No** — quiet/busy months change the points pie, not a fixed pot per event |
+| Size bonuses (+2 at 10+, +4 at 100+) | **Not included** |
+| Create / publish bonuses | **Not included** |
+| Accounting timezone | **Asia/Bangkok** (event counts in the month it **ends**) |
+| Review window | **7 days** after the event month ends |
 
 ---
 
-## In one minute
+## 1. Event point rules
 
-1. Each member can give up to **15** points on the event.
-2. We **average** those member points (host scores 0 and is left out of the average).
-3. We turn the average into a mark like **7 / 10**.
-4. The month **money box** = eligible subscription revenue × **25%**.
-5. That box splits **evenly** across eligible events (2 → half each; 3 → about one third each).
-6. The host gets **that mark’s percent of this event’s pot** (if the pot is 100 and the score is 7/10 → **70**).
+### Points table
 
----
-
-## What one member can give (max 15)
-
-| Action | Points | Meaning |
+| Member action | Points | When to award |
 | --- | --- | --- |
-| RSVP | 1 | Valid RSVP still active when the event starts |
-| Attended | 4 | Attendance verified |
-| Completed the session | 4 | Attended and said they finished |
-| Rated the event | 0–4 | Stars − 1 (5★ → 4; 1★ → 0) |
-| Wrote a review | 1 | Written note **and** a star rating |
-| Shared the event | 1 | One tracked share per signed-in member |
+| RSVPs | 1 | One valid RSVP; still active when the event starts |
+| Attends | 4 | Verified attendance (platform or authorized record) |
+| Completes the session | 4 | Verified attendee answers Yes to completing |
+| Rates the event | 0-4 | 1-5 stars; award **stars - 1** |
+| Writes a review | 1 | Written comment **with** a star rating |
+| Shares the event | 1 | One recorded signed-in share per member per event |
+| **Maximum** | **15** | Sum of eligible actions above |
 
-Maximum is **15** per member per event. The host’s own actions on their event always count as **0**.
-
-### Quick examples
+### Quick scenarios
 
 | Situation | Points |
 | --- | --- |
 | RSVP only, no-show | 1 |
-| Full path + share | **15** |
-| Attend + 1★ written review (no complete) | 5 (+1 if they RSVP’d) |
+| Full path (RSVP + attend + complete + 5-star written review + share) | **15** |
+| RSVP + attend + complete + 5-star written review (no share) | **14** |
+| Walk-in: attend + complete + review (no RSVP) | Allowed (no RSVP point) |
+| Facilitator / co-host on their own event (RSVP, attend, review, share) | **0** |
 
-### Proposed extras (not in dollar math yet)
+Attendance and completion are separate fields. Prefer the event provider's attendance record; if missing, queue the claim for an authorized check (reviewer + reason). Count **unique sharers** via a trackable in-app share (e.g. copy link). Label: **Members who shared** — this does not prove how many people received the link.
 
-| Item | Points | Status |
+---
+
+## 2. Post-event review (bell + email)
+
+After the event ends, send **one** in-app bell and **one** email to each verified attendee and active RSVP holder. Both open the same signed-in form.
+
+### Form fields
+
+| Question | Options | Notes |
 | --- | --- | --- |
-| Event reached 10+ verified participants | 2 | Proposed — not in $ examples |
-| Event reached 100+ verified participants | 4 | Proposed — not in $ examples |
-| Create an event | 2 | TBD — not in $ examples |
-| Create a POD | 2 | TBD — not in $ examples |
+| Did you attend? | Yes / No | If No, end the form. Store separately from official attendance |
+| Did you complete the session? | Yes / No | Yes earns completion points once attendance is verified |
+| How would you rate the event? | 1-5 stars (optional) | Optional so completion can be reported without a review |
+| What would you like the facilitator to know? | Optional text | Written review **requires** a star rating |
+
+Keep **one response per member per event**. Members can edit while the review window is open; recalculate from the latest valid response so edits never double-award. The window stays open through **seven calendar days** after the event month ends.
 
 ---
 
-## Score out of 10
+## 3. Monthly pool and payout
 
-Average the non-host members’ points, then scale to 10:
+### Calculation
 
-**(average ÷ 15) × 10**
+```
+Facilitator pool     = eligible monthly subscription revenue x 25%
+Event points         = sum of eligible member points for the event
+Facilitator points   = sum from their events + co-host share of points
+Facilitator earnings = pool x (facilitator points / total monthly facilitator points)
+```
 
-Worked example:
+Example: $10,000 eligible revenue → pool **$2,500**.
 
-- Member 1 = 15, Member 2 = 6  
-- Average = (15 + 6) ÷ 2 = **10.5**  
-- Score = (10.5 ÷ 15) × 10 = **7 / 10** → **70%**  
-- If everyone hits the max, average = 15 → **10 / 10**
+### Co-host split
 
----
+If co-hosting is supported, require an explicit split totaling **100%** before the event goes live. Example: a 120-point event at 75% / 25% contributes **90** and **30** facilitator points. The month totals the event **once** (120). In the first release, one payable host is credited **100%**.
 
-## Money box and equal split
+### Example month (points-share)
 
-Money box = eligible monthly subscription revenue × **25%** (example: $10,000 → **$2,500**).
-
-| Eligible events that month | Each event’s pot (if box = $100) |
-| --- | --- |
-| 1 | $100 |
-| 2 | $50 + $50 |
-| 3 | about $33.33 each |
-
----
-
-## Host pay for one event
-
-**Host dollars = this event’s pot × (score ÷ 10).**  
-Anything left in the pot when the score is under 10/10 is not paid for this event.
-
-| Pot | Score | Host gets | Leftover of pot |
-| --- | --- | --- | --- |
-| $100 | 7 / 10 | **$70** | $30 |
-| $50 | 7 / 10 | **$35** | $15 |
-| $50 | 10 / 10 | **$50** | $0 |
-| $250 | 7 / 10 | **$175** | $75 |
-| $250 | 10 / 10 | **$250** | $0 |
-
----
-
-## Full story (one event)
-
-Teaching box = **$100**, **2** eligible events → each pot = **$50**.
-
-1. **Created** — Host B creates “Deep Listening Lab.”
-2. **Who scored** — Members give points (each at most 15).
-3. **Average → /10** — Average **10.5** → **7 / 10**.
-4. **Dollars** — $50 × 70% = **$35** to B from this event.
-
-### Bigger sample (same rule)
-
-| Box | Eligible events | Equal pot | Score | Host gets |
+| Facilitator | Events | Points | Share | Earnings ($2,500 pool) |
 | --- | --- | --- | --- | --- |
-| $2,500 | 10 | $250 | 7 / 10 | **$175** |
-| $2,500 | 10 | $250 | 10 / 10 | **$250** |
+| A | 4 | 480 | 40% | $1,000.00 |
+| B | 2 | 360 | 30% | $750.00 |
+| C | 3 | 240 | 20% | $500.00 |
+| D | 1 | 120 | 10% | $250.00 |
+| **Total** | **10** | **1,200** | **100%** | **$2,500.00** |
 
-If someone hosts more than one event, do the same steps per event, then **add** those dollars.
+B earned more than C with fewer events: **points** decide pay, not event count alone.
+
+### Worked example: actions to points to dollars
+
+Pool = **$2,500**. Two facilitators.
+
+#### Sara (2 events) — Event A members
+
+| Member | Actions | Points |
+| --- | --- | --- |
+| Member 1 | RSVP + attend + complete + 5-star + written review + share | 15 |
+| Member 2 | RSVP + attend only | 5 |
+| **Event A total** | | **20** |
+
+#### Sara — Event B
+
+Three members each take the full path (15 points) → Event B total = **45**.
+
+Sara's facilitator points = 20 + 45 = **65**.
+
+#### Nil (3 events)
+
+| Event | What happened | Points |
+| --- | --- | --- |
+| C | Two RSVP no-shows | 2 |
+| D | Walk-in: attend + complete + 3-star (rating = 2) | 10 |
+| E | One RSVP + share only | 2 |
+| **Nil total** | | **14** |
+
+#### Final shares
+
+| Facilitator | Events | Points | Share of 79 | Earnings |
+| --- | --- | --- | --- | --- |
+| Sara | 2 | 65 | 65/79 | about **$2,057** |
+| Nil | 3 | 14 | 14/79 | about **$443** |
+| **Total** | | **79** | 100% | **$2,500** |
+
+**Takeaway:** more events does not automatically mean more pay. Points decide the share.
+
+### Eligibility
+
+- **Events:** Must take place with a payable facilitator (published/completed). Exclude canceled, draft, and test events, and events with no host.
+- **Month:** Asia/Bangkok month in which the event **ends**. Reviews submitted in the window still count toward that month.
+- **Revenue:** Finance supplies one ledger figure for the month. Exact treatment of lifetime memberships, refunds, fees, and tax is confirmed with finance before live payouts.
+- **Zero-point month:** Record the pool as **undistributed** and create no allocations until finance decides carry-forward vs hold.
+
+### Month close timeline
+
+1. While the month is open, show **provisional** points and earnings (and when the estimate was last updated).
+2. Keep the review window open through **7 days** after month end.
+3. After the window, reconcile revenue and attendance, then store a **finalized** statement (retry-safe; no duplicate pay).
+4. Round only at payout: floor shares in the smallest currency unit; assign leftover cents by largest remainder, breaking ties with a stable facilitator ID.
+5. Record later refunds, chargebacks, or points corrections as linked adjustments with a reason; keep the original statement.
+6. If payouts are quarterly, sum finalized months plus adjustments.
+
+**Before live payouts, confirm with finance:** (1) exact revenue base; (2) how to handle an undistributed zero-point pool.
 
 ---
 
-## Co-hosts
+## 4. What people see in the app
 
-If two people share one event, they share that event’s result (for example 75% / 25%). The event still counts as **one** event when the month box is split evenly.
-
----
-
-## Timing and review
-
-- Use **Thailand time**. An event counts in the month it **ends** (ends 30 Nov; review on 3 Dec → still November).
-- After the event, members get a short form: attend? → complete? → stars → optional note (note needs stars).
-- Official attendance must be verified before complete / review points count.
-- Reviews stay open **seven days** after the event month ends.
-
----
-
-## Not this system / screen words
-
-| Item | Status |
+| Screen | Show |
 | --- | --- |
-| Homes / Skills credits | Separate — not the facilitator dollar box |
-| Create event +2 / POD +2 | Proposed / TBD — not in $ examples |
+| My Earnings · Month | Events hosted, credited points, share of all points, estimated/final earnings, adjustments/advances, payout status |
+| My Earnings · Event | Title, date, RSVPs, attendees, completions, ratings, written reviews, sharers, points by action, totals, co-host credit |
+| Open Accounting · Month | Eligible events, total points, leader(s), revenue, 25% pool, allocated, undistributed |
+| Open Accounting · Facilitator | Name, credited points, share, amount (aggregates only) |
 
-| Word | Meaning |
-| --- | --- |
-| Money box / facilitator pool | The 25% set aside that month |
-| Equal pot | Box ÷ number of eligible events |
-| Score / 10 | Average member points scaled from max 15 |
-| Host gets | Equal pot × (score ÷ 10) |
-| Leftover | Part of the pot not paid when score is under 10/10 |
+Advances: show **gross**, **advance applied**, and **remaining payable** as separate lines.
 
 ---
 
-## Prototype note
+## 5. Implementation and launch checks
 
-Open Accounting → Event points is an admin sample. The “From one event to dollars” walkthrough uses this average + equal pot rule. Live Books / My Earnings may still show older tables nearby.
+- Store actions with a unique key for event + member + action type; keep rating and review on one member response.
+- Derive totals from those records so retries, double-clicks, and edits cannot inflate points.
+- Score each recurring occurrence separately.
+- Use the same monthly statement for My Earnings and Open Accounting.
+- Record attendance corrections and point reversals with who changed them and why.
+- Version scoring rules by accounting month so past statements stay reproducible.
 
----
-
-## FAQ
-
-**What is the most one person can give?**  
-15 points on one event.
-
-**How do you get 7/10?**  
-Average everyone’s points, then (average ÷ 15) × 10.
-
-**If the box is 100 and the score is 7/10, do I get 70?**  
-Yes if **this event’s pot** is 100 (only one eligible event that month). If there are **2** events, each pot is 50, so 7/10 pays **35**.
-
-**Why split the box evenly first?**  
-So two or three events don’t each try to take 70% of the same 100 and break the box.
-
-**Are Homes/Skills credits the same?**  
-No. Separate system.
-
-**Is create-event +2 paid today?**  
-No. Proposed / TBD — not in these dollar examples.
+**Pre-launch tests:** no-show; walk-in; partial attendee; all five star ratings; review edit; duplicate share; canceled event; month-end review; co-host split (if supported); zero-point month; and one full sample month from event records through statements to the payout ledger.
