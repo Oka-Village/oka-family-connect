@@ -23,6 +23,7 @@ export type PodPaymentRow = {
   podName: string;
   firstName: string | null;
   fullName?: string | null;
+  unmatched?: boolean;
 };
 
 export type PaidMemberName = { firstName: string };
