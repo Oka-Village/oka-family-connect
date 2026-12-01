@@ -351,6 +351,13 @@
       "when": 1796029328023,
       "tag": "0049_tighten_pod_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796111329993,
+      "tag": "0050_protect_affiliate_rates_and_manual_self_earnings",
+      "breakpoints": true
     }
   ]
 }
