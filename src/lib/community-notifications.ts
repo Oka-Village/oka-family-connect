@@ -3,6 +3,15 @@ import type { EventNotice } from "@/lib/event-notifications";
 /** Browser-safe copy for payment, signup and referral alerts. */
 export type PaymentPurpose = "membership_monthly" | "membership_annual" | "founding_lifetime" | "pod" | string;
 
+export function isPodPayment(purpose: PaymentPurpose) {
+  return purpose === "pod";
+}
+
+/** High-level bucket for Pod vs Subscription surfaces. */
+export function paymentTypeLabel(purpose: PaymentPurpose) {
+  return isPodPayment(purpose) ? "Pod Payment" : "Subscription Payment";
+}
+
 export function planLabel(purpose: PaymentPurpose) {
   if (purpose === "founding_lifetime") return "Founding membership";
   if (purpose === "membership_monthly") return "Monthly membership";
@@ -19,41 +28,85 @@ export type PaymentFacts = {
   memberName: string;
   memberEmail: string | null;
   purpose: PaymentPurpose;
+  paymentType: string;
   amountCents: number;
   currency: string;
   reference: string;
   referrer: string | null;
+  status: string;
+  paidAt: string;
+  podName?: string | null;
 };
 
+function paidAtDisplay(paidAt: string) {
+  const date = new Date(paidAt);
+  return Number.isNaN(date.getTime()) ? paidAt : date.toUTCString();
+}
+
 export function paymentSlackText(p: PaymentFacts) {
-  return [
-    `:moneybag: New ${planLabel(p.purpose)} payment`,
+  const lines = [
+    `:moneybag: New ${p.paymentType}`,
     `Member: ${p.memberName}${p.memberEmail ? ` (${p.memberEmail})` : ""}`,
+    `Type: ${p.paymentType} (${planLabel(p.purpose)})`,
+  ];
+  if (p.podName) lines.push(`Pod: ${p.podName}`);
+  lines.push(
     `Amount: ${formatUsd(p.amountCents, p.currency)}`,
+    `Status: ${p.status}`,
+    `Paid at: ${paidAtDisplay(p.paidAt)}`,
     `Reference: ${p.reference}`,
     `Referred by: ${p.referrer ?? "—"}`,
-  ].join("\n");
+  );
+  return lines.join("\n");
 }
 
 export function paymentAdminNotice(p: PaymentFacts, adminUrl: string): EventNotice {
+  const paragraphs = [
+    `${p.memberName}${p.memberEmail ? ` (${p.memberEmail})` : ""} just completed a verified payment.`,
+    `Payment type: ${p.paymentType}. Plan: ${planLabel(p.purpose)}. Amount: ${formatUsd(p.amountCents, p.currency)}.`,
+    `Status: ${p.status}. Paid at: ${paidAtDisplay(p.paidAt)}.`,
+  ];
+  if (p.podName) paragraphs.push(`Pod: ${p.podName}.`);
+  paragraphs.push(`Reference: ${p.reference}. Referred by: ${p.referrer ?? "no one"}.`);
   return {
-    subject: `New ${planLabel(p.purpose)} payment — ${p.memberName}`,
-    paragraphs: [
-      `${p.memberName}${p.memberEmail ? ` (${p.memberEmail})` : ""} just completed a verified payment.`,
-      `Plan: ${planLabel(p.purpose)}. Amount: ${formatUsd(p.amountCents, p.currency)}.`,
-      `Reference: ${p.reference}. Referred by: ${p.referrer ?? "no one"}.`,
-    ],
-    links: [{ label: "Open admin", href: adminUrl }],
+    subject: `New ${p.paymentType} — ${p.memberName}`,
+    paragraphs,
+    links: [{ label: "Open paid members", href: adminUrl }],
     kumoji: false,
   };
 }
 
-export function paymentMemberNotice(p: { firstName: string; purpose: PaymentPurpose; amountCents: number; currency: string; profileUrl: string }): EventNotice {
+export function paymentMemberNotice(p: {
+  firstName: string;
+  purpose: PaymentPurpose;
+  amountCents: number;
+  currency: string;
+  profileUrl: string;
+  podName?: string | null;
+  podsUrl?: string;
+}): EventNotice {
+  const amount = formatUsd(p.amountCents, p.currency);
+  if (isPodPayment(p.purpose)) {
+    const podLine = p.podName
+      ? `We received your Pod payment of ${amount} for ${p.podName}. Your seat is confirmed.`
+      : `We received your Pod payment of ${amount}. Your seat is confirmed.`;
+    return {
+      subject: "Thank you — your Pod payment is confirmed",
+      paragraphs: [
+        `Dear ${p.firstName},`,
+        podLine,
+        "All three sessions are on your schedule. You'll get reminders before each one.",
+      ],
+      links: [{ label: p.podName ? "Open your Pod" : "Go to Pods", href: p.podsUrl ?? p.profileUrl }],
+      kumoji: true,
+      mood: "joy",
+    };
+  }
   return {
     subject: "Thank you — your payment is confirmed",
     paragraphs: [
       `Dear ${p.firstName},`,
-      `We received your ${planLabel(p.purpose).toLowerCase()} payment of ${formatUsd(p.amountCents, p.currency)}. Thank you for supporting OneWorld Family.`,
+      `We received your ${planLabel(p.purpose).toLowerCase()} payment of ${amount}. Thank you for supporting OneWorld Family.`,
       "Your membership is active and the whole community is open to you.",
     ],
     links: [{ label: "Go to your profile", href: p.profileUrl }],

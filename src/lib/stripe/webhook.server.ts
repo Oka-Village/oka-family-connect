@@ -159,6 +159,25 @@ async function fetchFeeCents(paymentIntent: string | null): Promise<number | nul
   }
 }
 
+async function podPaymentMeta(admin: AdminClient, obj: Record<string, unknown>, purpose: string) {
+  if (purpose !== "pod") return {};
+  const enrollmentId = asString(obj["client_reference_id"]);
+  if (!enrollmentId) return {};
+  const { data: enrollment } = await admin
+    .from("pod_enrollments")
+    .select("pod_id, pods(id, title)")
+    .eq("id", enrollmentId)
+    .maybeSingle();
+  const pod = (enrollment as { pod_id?: string; pods?: { id?: string; title?: string } | null } | null)?.pods
+    ?? null;
+  const podId = pod?.id ?? (enrollment as { pod_id?: string } | null)?.pod_id ?? null;
+  const podTitle = pod?.title?.trim() || null;
+  return {
+    ...(podId ? { pod_id: podId } : {}),
+    ...(podTitle ? { pod_title: podTitle } : {}),
+  };
+}
+
 async function upsertPaidPayment(
   admin: AdminClient,
   userId: string,
@@ -172,11 +191,12 @@ async function upsertPaidPayment(
   const subscriptionId = asString(obj["subscription"]);
   const feeCents = await fetchFeeCents(paymentIntent);
   const feeMeta = feeCents != null ? { processing_fee_cents: feeCents } : {};
+  const podMeta = await podPaymentMeta(admin, obj, purpose);
 
   if (sessionId) {
     const { data: existing } = await admin.from("payments").select("id, metadata").eq("stripe_checkout_session_id", sessionId).maybeSingle();
     if (existing) {
-      const meta = { ...((existing.metadata ?? {}) as Record<string, unknown>), ...feeMeta };
+      const meta = { ...((existing.metadata ?? {}) as Record<string, unknown>), ...feeMeta, ...podMeta };
       await admin.from("payments").update({ status: "paid", amount_cents: amount, stripe_payment_intent_id: paymentIntent, metadata: meta as Json }).eq("id", existing.id);
     } else {
       await admin.from("payments").insert({
@@ -187,13 +207,13 @@ async function upsertPaidPayment(
         currency: "usd",
         purpose,
         status: "paid",
-        metadata: { source: "stripe_webhook", stripe_customer_id: customerId, stripe_subscription_id: subscriptionId, ...feeMeta },
+        metadata: { source: "stripe_webhook", stripe_customer_id: customerId, stripe_subscription_id: subscriptionId, ...feeMeta, ...podMeta },
       });
     }
   } else if (paymentIntent) {
     const { data: existing } = await admin.from("payments").select("id, metadata").eq("stripe_payment_intent_id", paymentIntent).maybeSingle();
     if (existing) {
-      const meta = { ...((existing.metadata ?? {}) as Record<string, unknown>), ...feeMeta };
+      const meta = { ...((existing.metadata ?? {}) as Record<string, unknown>), ...feeMeta, ...podMeta };
       await admin.from("payments").update({ status: "paid", amount_cents: amount, metadata: meta as Json }).eq("id", existing.id);
     } else {
       await admin.from("payments").insert({
@@ -204,7 +224,7 @@ async function upsertPaidPayment(
         currency: "usd",
         purpose,
         status: "paid",
-        metadata: { source: "stripe_webhook", stripe_customer_id: customerId, stripe_subscription_id: subscriptionId, ...feeMeta },
+        metadata: { source: "stripe_webhook", stripe_customer_id: customerId, stripe_subscription_id: subscriptionId, ...feeMeta, ...podMeta },
       });
     }
   }

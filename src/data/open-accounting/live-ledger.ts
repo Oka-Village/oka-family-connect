@@ -14,6 +14,18 @@ import type {
 
 export type { AccountingData };
 
+export type PodPaymentRow = {
+  id: string;
+  paidAt: string;
+  amountCents: number;
+  currency: string;
+  paymentType: string;
+  podName: string;
+  firstName: string | null;
+};
+
+export type PaidMemberName = { firstName: string };
+
 type RawOwnershipRow = { group: string; unitsCount: number; percentage: number; isVerified: boolean };
 
 type RawPayload = {
@@ -27,6 +39,16 @@ type RawPayload = {
   skills?: ParticipationSkill[];
   creditReasons?: CreditReasonRow[];
 };
+
+function relabelLedgerRow(row: LedgerRow): LedgerRow {
+  if (row.type === "Membership receipt" || row.category === "pod" || row.category.startsWith("membership_") || row.category === "founding_lifetime") {
+    return {
+      ...row,
+      type: row.category === "pod" ? "Pod Payment" : "Subscription Payment",
+    };
+  }
+  return row;
+}
 
 function toOwnershipRow(row: RawOwnershipRow): OwnershipRow {
   return {
@@ -103,16 +125,49 @@ export async function fetchAccountingData(): Promise<AccountingData> {
     months[months.length - 1] = { ...months[months.length - 1]!, today: raw.today };
   }
 
+  const paidNames = await fetchPaidMemberNames();
+
   return {
     months,
     earners: raw.earners ?? [],
-    ledger: raw.ledger ?? [],
+    ledger: (raw.ledger ?? []).map(relabelLedgerRow),
     ownership: (raw.ownership ?? []).map(toOwnershipRow),
     openingCashCents: Number(raw.openingCashCents ?? 0),
     homes: raw.homes ?? [],
     skills: raw.skills ?? [],
     creditReasons: raw.creditReasons ?? [],
+    paidMemberNames: paidNames,
   };
+}
+
+async function fetchPaidMemberNames(): Promise<PaidMemberName[]> {
+  try {
+    const { data, error } = await supabase.rpc("open_accounting_paid_member_names");
+    if (error) return [];
+    return ((data ?? []) as PaidMemberName[]).filter((row) => Boolean(row.firstName?.trim()));
+  } catch {
+    return [];
+  }
+}
+
+/** Paid Pod Payment rows for the Open Accounting Pod tab (first names only). */
+export async function fetchPodPaymentRows(): Promise<PodPaymentRow[]> {
+  try {
+    const { data, error } = await supabase.rpc("open_accounting_pod_payments");
+    // Soft-fail when the companion RPC is not applied yet; Pod tab falls back to ledger rows.
+    if (error) return [];
+    return ((data ?? []) as PodPaymentRow[]).map((row) => ({
+      id: String(row.id),
+      paidAt: String(row.paidAt ?? ""),
+      amountCents: Number(row.amountCents ?? 0),
+      currency: String(row.currency || "usd"),
+      paymentType: String(row.paymentType || "Pod Payment"),
+      podName: String(row.podName || "Pod"),
+      firstName: row.firstName?.trim() || null,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export function historyYears(months: MonthInput[]): number[] {

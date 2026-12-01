@@ -2118,6 +2118,8 @@ export type Database = {
         }[]
       }
       my_earnings_raw: { Args: never; Returns: Json }
+      open_accounting_paid_member_names: { Args: never; Returns: Json }
+      open_accounting_pod_payments: { Args: never; Returns: Json }
       open_accounting_raw: { Args: { p_start_month: string }; Returns: Json }
       profile_is_complete: {
         Args: { p: Database["public"]["Tables"]["profiles"]["Row"] }

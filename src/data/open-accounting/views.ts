@@ -296,6 +296,8 @@ export type AccountingView = {
     skills: ParticipationSkill[];
     creditReasons: CreditReasonRow[];
   };
+  /** Currently subscribed paid members — first names only. */
+  paidMemberNames: { firstName: string }[];
 };
 
 /** Real data handed in from src/data/open-accounting/live-ledger.ts. */
@@ -309,6 +311,8 @@ export type AccountingData = {
   homes: ParticipationHome[];
   skills: ParticipationSkill[];
   creditReasons: CreditReasonRow[];
+  /** Currently subscribed members — first names only for public Books. */
+  paidMemberNames?: { firstName: string }[];
   /** Last Stripe reconciliation before this read. */
   stripeCheck?: { checkedAt: string | null; unmatched: number; ok: boolean };
 };
@@ -856,5 +860,8 @@ export function buildAccounting(kind: RangeKind, year: number | undefined, data:
       skills: data.skills,
       creditReasons: data.creditReasons,
     },
+    paidMemberNames: (data.paidMemberNames ?? [])
+      .map((row) => ({ firstName: row.firstName.trim() }))
+      .filter((row) => row.firstName.length > 0),
   };
 }

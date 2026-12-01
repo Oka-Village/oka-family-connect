@@ -1,4 +1,4 @@
-import { inAppOnce, safe, staffIds } from "@/server/community-alerts.server";
+import { inAppOnce, safe } from "@/server/community-alerts.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Admin = SupabaseClient;
@@ -48,15 +48,6 @@ export async function announcePodEnrollment(input: {
     }
   }
 
-  for (const id of await staffIds()) {
-    await safe("pod staff bell", () =>
-      inAppOnce(
-        id,
-        "pod_payment",
-        `Pod payment: ${memberName}`,
-        `${title} · ${paidCount}/${capacity} seats`,
-        `/pods/${podId}`,
-      ),
-    );
-  }
+  // Staff payment bells (amount + type + pod name) come from announcePayment
+  // so webhook + enrollment confirm never double-notify admins.
 }
