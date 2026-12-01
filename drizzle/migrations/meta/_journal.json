@@ -316,6 +316,41 @@
       "when": 1795953382649,
       "tag": "0044_staff_campaign_nullable_event",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796021056587,
+      "tag": "0045_apply_facilitator_approved_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796025841169,
+      "tag": "0046_atomic_pod_details_edit",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796028295106,
+      "tag": "0047_host_contact_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796028831760,
+      "tag": "0048_tighten_member_contact_settings_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796029328023,
+      "tag": "0049_tighten_pod_grants",
+      "breakpoints": true
     }
   ]
 }

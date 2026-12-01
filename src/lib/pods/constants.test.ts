@@ -9,7 +9,7 @@ import {
   POD_REGISTRATION_CONTACT_EMAIL,
   POD_REGISTRATION_SOON_MESSAGE,
 } from "@/lib/pods/constants";
-import { PODS_UI_ENABLED } from "@/lib/pods/flags";
+import { PODS_REGISTRATION_OPEN, PODS_UI_ENABLED } from "@/lib/pods/flags";
 import { MOCK_PODS } from "@/lib/pods/mock-data";
 
 describe("pods constants", () => {
@@ -52,5 +52,13 @@ describe("pods flags", () => {
     expect(podsUiDisabledRedirect()).toBe(PODS_UI_ENABLED ? null : "/events");
     // Production builds set import.meta.env.DEV to false, so without VITE_PODS_UI
     // PODS_UI_ENABLED is false and beforeLoad redirects to /events.
+  });
+
+  it("keeps pod registration open unless VITE_POD_REGISTRATION is closed", () => {
+    const explicitlyClosed = import.meta.env["VITE_POD_REGISTRATION"] === "closed";
+    expect(PODS_REGISTRATION_OPEN).toBe(!explicitlyClosed);
+    // No override in the test environment means new members can pay.
+    expect(import.meta.env["VITE_POD_REGISTRATION"]).toBeUndefined();
+    expect(PODS_REGISTRATION_OPEN).toBe(true);
   });
 });

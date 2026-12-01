@@ -19,7 +19,10 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { MembershipBoundary } from "@/components/oka/membership-boundary";
+import { PRODUCTION_ORIGIN } from "@/lib/affiliate-share";
 import { META_PIXEL_BASE_SCRIPT, META_PIXEL_ID, trackPageView } from "@/lib/meta-pixel";
+
+const PODS_OG_IMAGE = `${PRODUCTION_ORIGIN}/og/pods.png`;
 
 function NotFoundComponent() {
   return (
@@ -96,7 +99,25 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => {
+    // Pod pages render client-only behind sign-in, so their own head() never reaches
+    // link crawlers; serve the Pods share card from the root during SSR instead.
+    const isPods = matches.some((m) => m.routeId.startsWith("/_authenticated/pods"));
+    const podsMeta = isPods
+      ? [
+          { title: "Pods — Oka" },
+          { property: "og:title", content: "Pods — Oka" },
+          { property: "og:description", content: "Three encounters, one small circle. You, two other members and a facilitator — the same people, all three times." },
+          { name: "description", content: "Three encounters, one small circle. You, two other members and a facilitator — the same people, all three times." },
+          { property: "og:image", content: PODS_OG_IMAGE },
+          { property: "og:image:width", content: "1200" },
+          { property: "og:image:height", content: "630" },
+          { property: "og:image:type", content: "image/png" },
+          { property: "og:image:alt", content: "Oka Pods — three encounters, one small circle" },
+          { name: "twitter:image", content: PODS_OG_IMAGE },
+        ]
+      : [];
+    return {
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -115,6 +136,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...podsMeta,
     ],
     links: [
       {
@@ -132,7 +154,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       { children: META_PIXEL_BASE_SCRIPT },
     ],
-  }),
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,

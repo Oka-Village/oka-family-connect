@@ -216,9 +216,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-canvas p-0 lg:p-3">
       <div className="min-h-screen bg-background lg:min-h-[calc(100vh-1.5rem)] lg:rounded-2xl lg:border lg:border-border">
-      <header className="sticky top-0 z-30 hidden items-center gap-8 border-b border-border bg-background/95 px-8 py-5 backdrop-blur lg:flex xl:px-14">
-        <Link to="/home" aria-label="Oka home"><Wordmark /></Link>
-        <nav className="flex items-center gap-7 xl:gap-8">
+      <header className="sticky top-0 z-30 hidden flex-wrap items-center gap-x-4 gap-y-3 border-b border-border bg-background/95 px-6 py-5 backdrop-blur lg:flex xl:gap-x-5 xl:px-8 2xl:gap-x-8">
+        <Link to="/home" aria-label="Oka home" className="shrink-0"><Wordmark /></Link>
+        <nav className="flex shrink-0 items-center gap-3 xl:gap-5 2xl:gap-8">
           {PRIMARY_ITEMS.filter((item) => isAdmin || item.to !== "/directory").map((item) => {
             const active = pathname.startsWith(item.to);
             return (
@@ -239,8 +239,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-4">
-          <InviteFriendCta />
+        <div className="ml-auto flex shrink-0 items-center gap-2 xl:gap-3">
+          {profile?.profile_completed !== true && <InviteFriendCta compactOnLaptop />}
           <CreditPill />
           <NotificationsBell userId={profile?.id} />
           <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(ACCOUNT_MENU_START)} onSignOut={handleSignOut} />
@@ -248,9 +248,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <header className={cn("flex items-center justify-between border-b border-border px-6 py-4 lg:hidden", pathname === "/home" && "hidden")}>
-        <Link to="/home" aria-label="Oka home"><Wordmark className="text-2xl" /></Link>
+        <Link to="/home" aria-label="Oka home"><Wordmark className="h-[22px]" /></Link>
         <div className="flex items-center gap-2">
-          <InviteFriendCta className="px-3 text-sm" />
+          {profile?.profile_completed !== true && <InviteFriendCta className="h-6 gap-1 px-2 text-[10px] leading-none sm:px-2.5" />}
           <NotificationsBell userId={profile?.id} />
           <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(ACCOUNT_MENU_START)} onSignOut={handleSignOut} />
         </div>
