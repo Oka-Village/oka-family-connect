@@ -8,8 +8,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { PRODUCTION_ORIGIN } from "@/lib/affiliate-share";
 import {
   FOUNDING_BADGE_BODY, FOUNDING_BADGE_TITLE, REFERRAL_JOINED_BODY, REFERRAL_JOINED_TITLE,
-  foundingBadgeNotice, newMemberAdminNotice, paymentAdminNotice, paymentMemberNotice, paymentSlackText,
-  planLabel, referralJoinedNotice, referralRsvpBody, referralRsvpNotice, type PaymentFacts,
+  formatUsd, foundingBadgeNotice, isPodPayment, newMemberAdminNotice, paymentAdminNotice, paymentMemberNotice,
+  paymentSlackText, paymentTypeLabel, planLabel, referralJoinedNotice, referralRsvpBody, referralRsvpNotice,
+  type PaymentFacts,
 } from "@/lib/community-notifications";
 import { firstNameFromDisplayName, type EventNotice } from "@/lib/event-notifications";
 import { sendResendEmail } from "@/server/email.server";
@@ -65,7 +66,31 @@ export async function emailStaff(notice: EventNotice, exclude: readonly string[]
   for (const to of addresses) if (!excluded.has(to.toLowerCase())) await sendResendEmail({ to, notice });
 }
 
-type PaymentRow = { id: string; user_id: string; amount_cents: number | null; currency: string; purpose: string; status: string; metadata: Record<string, unknown> | null; stripe_checkout_session_id: string | null; stripe_payment_intent_id: string | null };
+type PaymentRow = {
+  id: string;
+  user_id: string;
+  amount_cents: number | null;
+  currency: string;
+  purpose: string;
+  status: string;
+  created_at: string;
+  metadata: Record<string, unknown> | null;
+  stripe_checkout_session_id: string | null;
+  stripe_payment_intent_id: string | null;
+};
+
+async function resolvePodName(payment: PaymentRow) {
+  const fromMeta = typeof payment.metadata?.["pod_title"] === "string" ? payment.metadata["pod_title"].trim() : "";
+  if (fromMeta) return fromMeta;
+  if (!isPodPayment(payment.purpose)) return null;
+  const { data: enrollment } = await db()
+    .from("pod_enrollments")
+    .select("pod_id, pods(title)")
+    .eq("payment_id", payment.id)
+    .maybeSingle();
+  const title = (enrollment as { pods?: { title?: string } | null } | null)?.pods?.title?.trim();
+  return title || null;
+}
 
 /**
  * Announce a verified paid payment exactly once (#18, #21, #22, #23).
@@ -74,7 +99,7 @@ type PaymentRow = { id: string; user_id: string; amount_cents: number | null; cu
  */
 export async function announcePayment(lookup: { sessionId?: string | null; paymentIntent?: string | null }) {
   await safe("payment", async () => {
-    let query = db().from("payments").select("id,user_id,amount_cents,currency,purpose,status,metadata,stripe_checkout_session_id,stripe_payment_intent_id");
+    let query = db().from("payments").select("id,user_id,amount_cents,currency,purpose,status,created_at,metadata,stripe_checkout_session_id,stripe_payment_intent_id");
     if (lookup.sessionId) query = query.eq("stripe_checkout_session_id", lookup.sessionId);
     else if (lookup.paymentIntent) query = query.eq("stripe_payment_intent_id", lookup.paymentIntent);
     else return;
@@ -87,20 +112,77 @@ export async function announcePayment(lookup: { sessionId?: string | null; payme
       .eq("id", payment.id).is("metadata->>alerts_sent_at", null).select("id");
     if (!claimed?.length) return;
 
-    const [{ name }, email, referrer] = await Promise.all([profileName(payment.user_id), emailOf(payment.user_id), referrerOf(payment.user_id)]);
+    const [{ name }, email, referrer, podName] = await Promise.all([
+      profileName(payment.user_id),
+      emailOf(payment.user_id),
+      referrerOf(payment.user_id),
+      resolvePodName(payment),
+    ]);
     const facts: PaymentFacts = {
-      memberName: name, memberEmail: email, purpose: payment.purpose, amountCents: payment.amount_cents ?? 0,
-      currency: payment.currency || "usd", reference: payment.stripe_checkout_session_id ?? payment.stripe_payment_intent_id ?? payment.id,
+      memberName: name,
+      memberEmail: email,
+      purpose: payment.purpose,
+      paymentType: paymentTypeLabel(payment.purpose),
+      amountCents: payment.amount_cents ?? 0,
+      currency: payment.currency || "usd",
+      reference: payment.stripe_checkout_session_id ?? payment.stripe_payment_intent_id ?? payment.id,
       referrer: referrer?.name ?? null,
+      status: payment.status,
+      paidAt: payment.created_at,
+      podName,
     };
     const profileUrl = `${PRODUCTION_ORIGIN}/profile`;
+    const adminUrl = `${PRODUCTION_ORIGIN}/admin?tab=paid-members`;
     const firstName = firstNameFromDisplayName(name);
+    const podId = typeof payment.metadata?.["pod_id"] === "string" ? payment.metadata["pod_id"] : null;
+    const podsUrl = podId ? `${PRODUCTION_ORIGIN}/pods/${podId}` : `${PRODUCTION_ORIGIN}/pods`;
 
     await safe("payment slack", () => sendSlackEventAlert(paymentSlackText(facts)));
-    await safe("payment admin email", () => emailStaff(paymentAdminNotice(facts, `${PRODUCTION_ORIGIN}/admin`)));
-    if (email) await safe("payment member email", () => sendResendEmail({ to: email, notice: paymentMemberNotice({ firstName, purpose: facts.purpose, amountCents: facts.amountCents, currency: facts.currency, profileUrl }) }));
-    await safe("payment in-app", () => inAppOnce(payment.user_id, "payment_confirmed", "Your payment is confirmed",
-      `Thank you — your ${planLabel(facts.purpose).toLowerCase()} payment was received.`, `/profile#payment-${payment.id}`));
+    await safe("payment admin email", () => emailStaff(paymentAdminNotice(facts, adminUrl)));
+    if (email) {
+      await safe("payment member email", () =>
+        sendResendEmail({
+          to: email,
+          notice: paymentMemberNotice({
+            firstName,
+            purpose: facts.purpose,
+            amountCents: facts.amountCents,
+            currency: facts.currency,
+            profileUrl,
+            ...(facts.podName ? { podName: facts.podName } : {}),
+            podsUrl,
+          }),
+        }),
+      );
+    }
+    await safe("payment in-app", () =>
+      inAppOnce(
+        payment.user_id,
+        "payment_confirmed",
+        "Your payment is confirmed",
+        `Thank you — your ${planLabel(facts.purpose).toLowerCase()} payment was received.`,
+        `/profile#payment-${payment.id}`,
+      ),
+    );
+
+    const staffBody = [
+      facts.paymentType,
+      formatUsd(facts.amountCents, facts.currency),
+      facts.status,
+      new Date(facts.paidAt).toUTCString(),
+      facts.podName ? `Pod: ${facts.podName}` : null,
+    ].filter(Boolean).join(" · ");
+    for (const id of await staffIds()) {
+      await safe("payment staff bell", () =>
+        inAppOnce(
+          id,
+          isPodPayment(payment.purpose) ? "pod_payment" : "payment_admin",
+          `${facts.paymentType}: ${name}`,
+          staffBody,
+          adminUrl,
+        ),
+      );
+    }
 
     if (payment.purpose === "founding_lifetime") {
       const first = await inAppOnce(payment.user_id, "founding_badge", FOUNDING_BADGE_TITLE, FOUNDING_BADGE_BODY, "/profile");

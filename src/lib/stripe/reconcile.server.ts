@@ -80,8 +80,27 @@ export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummar
     for (const u of data?.users ?? []) if (u.email) emailToId.set(u.email.toLowerCase(), u.id);
     if (!data || data.users.length < 1000) break;
   }
+  // Pod Payment Links store the enrollment id in client_reference_id, not the member id.
+  const { data: enrollments } = await admin.from("pod_enrollments").select("id,user_id,pod_id,pods(id,title)");
+  const enrollmentById = new Map(
+    (enrollments ?? []).map((row) => {
+      const pod = (row as { pods?: { id?: string; title?: string } | null }).pods;
+      return [
+        row.id,
+        {
+          userId: row.user_id,
+          podId: pod?.id ?? row.pod_id,
+          podTitle: pod?.title?.trim() || null,
+        },
+      ] as const;
+    }),
+  );
   const resolveUser = (row: StripePaymentRow) => {
     if (row.clientReferenceId && profileIds.has(row.clientReferenceId)) return row.clientReferenceId;
+    if (row.clientReferenceId) {
+      const enrollment = enrollmentById.get(row.clientReferenceId);
+      if (enrollment?.userId && profileIds.has(enrollment.userId)) return enrollment.userId;
+    }
     const byEmail = row.email ? emailToId.get(row.email) : undefined;
     return byEmail && profileIds.has(byEmail) ? byEmail : null;
   };
@@ -99,10 +118,22 @@ export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummar
       continue;
     }
     const { row, purpose, userId } = action;
+    const enrollment = row.clientReferenceId ? enrollmentById.get(row.clientReferenceId) : undefined;
+    const podMeta =
+      purpose === "pod" && enrollment
+        ? {
+            ...(enrollment.podId ? { pod_id: enrollment.podId } : {}),
+            ...(enrollment.podTitle ? { pod_title: enrollment.podTitle } : {}),
+          }
+        : {};
     const { error: e } = await admin.from("payments").insert({
       user_id: userId, stripe_checkout_session_id: row.checkoutSessionId, stripe_payment_intent_id: row.paymentIntentId,
       amount_cents: row.amountCents, currency: "usd", purpose, status: row.refundedCents >= row.amountCents ? "refunded" : "paid",
-      metadata: { source: "stripe_reconciliation", ...(row.feeCents != null ? { processing_fee_cents: row.feeCents } : {}) },
+      metadata: {
+        source: "stripe_reconciliation",
+        ...(row.feeCents != null ? { processing_fee_cents: row.feeCents } : {}),
+        ...podMeta,
+      },
       created_at: row.createdAt,
     });
     if (e) continue;
