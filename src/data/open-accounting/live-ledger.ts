@@ -22,6 +22,7 @@ export type PodPaymentRow = {
   paymentType: string;
   podName: string;
   firstName: string | null;
+  fullName?: string | null;
 };
 
 export type PaidMemberName = { firstName: string };
@@ -163,6 +164,7 @@ export async function fetchPodPaymentRows(): Promise<PodPaymentRow[]> {
       paymentType: String(row.paymentType || "Pod Payment"),
       podName: String(row.podName || "Pod"),
       firstName: row.firstName?.trim() || null,
+      fullName: row.fullName?.trim() || null,
     }));
   } catch {
     return [];

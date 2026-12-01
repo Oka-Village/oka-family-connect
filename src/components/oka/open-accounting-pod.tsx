@@ -120,7 +120,7 @@ function PodPaymentList({ rows }: { rows: PodPaymentRow[] }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <h2 className="font-serif text-2xl">Pod payment records</h2>
-      <p className="mt-2 text-sm text-muted-foreground">Amount, type, date, and Pod name. First names only.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Amount, type, date, and Pod name. Member names.</p>
 
       <ul className="mt-4 flex flex-col gap-3 md:hidden">
         {rows.length === 0 && <li className="py-4 text-sm text-muted-foreground">No Pod payments in this range.</li>}
@@ -140,7 +140,7 @@ function PodPaymentList({ rows }: { rows: PodPaymentRow[] }) {
               </div>
               <div className="min-w-0">
                 <dt className="text-xs text-muted-foreground">Member</dt>
-                <dd>{row.firstName || "Anonymous"}</dd>
+                <dd>{row.fullName || row.firstName || "Anonymous"}</dd>
               </div>
             </dl>
           </li>
@@ -171,7 +171,7 @@ function PodPaymentList({ rows }: { rows: PodPaymentRow[] }) {
                 <td className="py-3 pr-3 whitespace-nowrap">{formatPaidAt(row.paidAt)}</td>
                 <td className="py-3 pr-3">{row.paymentType}</td>
                 <td className="max-w-[220px] truncate py-3 pr-3">{row.podName}</td>
-                <td className="py-3 pr-3">{row.firstName || "Anonymous"}</td>
+                <td className="py-3 pr-3">{row.fullName || row.firstName || "Anonymous"}</td>
                 <td className="py-3 pr-3 tabular-nums">{formatUsd(row.amountCents)}</td>
               </tr>
             ))}
