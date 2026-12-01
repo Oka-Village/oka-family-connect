@@ -69,7 +69,7 @@ export const Route = createFileRoute("/events/")({
 });
 
 const selectCls =
-  "h-10 min-w-0 flex-1 rounded-full border border-border bg-card px-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:flex-none";
+  "h-10 w-full min-w-0 rounded-full border border-border bg-card px-3 text-[13px] sm:w-auto sm:px-4 sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:flex-none";
 
 function EventsPage() {
   const search = Route.useSearch();
@@ -87,7 +87,7 @@ function EventsPage() {
         </div>
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="flex min-w-0 flex-1 flex-wrap gap-3">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
           <select
             aria-label="Event type"
             className={selectCls}
@@ -110,37 +110,43 @@ function EventsPage() {
               <option key={f} value={f}>{FORMAT_LABELS[f]}</option>
             ))}
           </select>
-          <input
-            type="date"
-            aria-label="From date"
-            className={selectCls}
-            value={search.from ?? ""}
-            onChange={(e) => set({ from: e.target.value || undefined })}
-          />
-          <input
-            type="date"
-            aria-label="To date"
-            className={selectCls}
-            value={search.to ?? ""}
-            onChange={(e) => set({ to: e.target.value || undefined })}
-          />
+          <label className="relative block min-w-0 sm:w-auto">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[10px] uppercase tracking-wider text-muted-foreground sm:hidden">From</span>
+            <input
+              type="date"
+              aria-label="From date"
+              className={`${selectCls} pl-12 sm:pl-4`}
+              value={search.from ?? ""}
+              onChange={(e) => set({ from: e.target.value || undefined })}
+            />
+          </label>
+          <label className="relative block min-w-0 sm:w-auto">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[10px] uppercase tracking-wider text-muted-foreground sm:hidden">To</span>
+            <input
+              type="date"
+              aria-label="To date"
+              className={`${selectCls} pl-9 sm:pl-4`}
+              value={search.to ?? ""}
+              onChange={(e) => set({ to: e.target.value || undefined })}
+            />
+          </label>
           {(search.type || search.format || search.from || search.to) && (
             <button
-              className="text-sm text-primary underline-offset-4 hover:underline"
+              className="col-span-2 justify-self-start text-sm text-primary underline-offset-4 hover:underline"
               onClick={() => set({ type: undefined, format: undefined, from: undefined, to: undefined })}
             >
               Clear filters
             </button>
           )}
         </div>
-        {uid.data && <Button asChild className="min-h-10 w-full rounded-full sm:ml-auto sm:w-auto">
+        {uid.data && <Button asChild className="h-10 w-full rounded-full sm:ml-auto sm:w-auto">
           <Link to="/events/new"><Plus strokeWidth={1.5} /> Propose an event</Link>
         </Button>}
       </div>
 
       <div className="mt-6 flex gap-2">
-        <Button variant={view === "list" ? "default" : "outline"} className="rounded-full" onClick={() => set({ view: "list" })}>List</Button>
-        <Button variant={view === "calendar" ? "default" : "outline"} className="rounded-full" onClick={() => set({ view: "calendar" })}>Calendar</Button>
+        <Button variant={view === "list" ? "default" : "outline"} className="h-9 flex-1 rounded-full text-sm sm:flex-none" onClick={() => set({ view: "list" })}>List</Button>
+        <Button variant={view === "calendar" ? "default" : "outline"} className="h-9 flex-1 rounded-full text-sm sm:flex-none" onClick={() => set({ view: "calendar" })}>Calendar</Button>
       </div>
       {view === "calendar" ? (
         <CalendarView search={search} onMonth={(m) => set({ month: m })} />
