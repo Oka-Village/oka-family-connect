@@ -715,7 +715,7 @@
 .pods-ui .pods-wrap {
   max-width: 1168px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding-inline: 24px;
 }
 
 .pods-ui .pods-eyebrow {

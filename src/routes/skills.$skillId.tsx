@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUserId, useRoles } from "@/hooks/use-is-admin";
 import { EventPageShell } from "@/components/oka/event-page-shell";
 import { EventSignIn } from "@/components/oka/event-sign-in";
+import { ContactHost } from "@/components/oka/contact-host";
 import { getPublicSkills } from "@/lib/public-listings.functions";
 import { canEditListing } from "@/lib/direct-edit";
 import { supabase } from "@/integrations/supabase/client";
@@ -111,6 +112,7 @@ function SkillDetail() {
           {!mine && canEditListing(uid, skill.owner_id, roles.data?.isAdmin) && (
             <Button asChild variant="outline" className="w-full rounded-full"><Link to="/skills/edit/$skillId" params={{ skillId: skill.id }}><Pencil className="size-4 text-primary" strokeWidth={1.5} />Edit skill</Link></Button>
           )}
+          {!guest && !mine && <ContactHost hostId={skill.owner_id} viewerId={uid} title={skill.title} kind="skill" />}
           {guest ? <div className="rounded-2xl border border-border bg-card p-6 shadow-soft"><p className="section-label">Request a session</p><p className="mt-3 text-sm text-muted-foreground">Join the family to send a request.</p><div className="mt-5"><EventSignIn className="w-full rounded-full" description="Sign in or create an account to request a session." /></div></div> : mine ? (
             <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
               <p className="section-label">Your offering</p>

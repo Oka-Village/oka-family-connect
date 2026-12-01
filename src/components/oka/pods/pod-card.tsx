@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Video } from "lucide-react";
 
 import { PodsButton } from "@/components/oka/pods/pods-button";
@@ -27,7 +28,9 @@ export function PodCard({ pod, featured = false, onWaitlist, className }: Props)
   return (
     <article className={cn("pods-card", className)}>
       <figure className="pods-card-photo">
-        <img src={photoSrc} alt="" />
+        <Link to="/pods/$podId" params={{ podId: pod.id }} tabIndex={-1} aria-hidden>
+          <img src={photoSrc} alt="" />
+        </Link>
       </figure>
       <div className="pods-card-in">
         <div className="pods-card-top">
@@ -35,7 +38,11 @@ export function PodCard({ pod, featured = false, onWaitlist, className }: Props)
             <p className="pods-eyebrow">
               {pod.paid_count}/{pod.capacity_members} seats
             </p>
-            <h3>{pod.title}</h3>
+            <h3>
+              <Link to="/pods/$podId" params={{ podId: pod.id }} className="hover:underline">
+                {pod.title}
+              </Link>
+            </h3>
             <p className="pods-by">
               <PodAvatar source={pod.host_avatar} name={pod.host_name ?? "Facilitator"} />
               Facilitated by {pod.host_name ?? "Facilitator"}

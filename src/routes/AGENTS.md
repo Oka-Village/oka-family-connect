@@ -1,0 +1,1 @@
+- Pods share card is served from __root head() (_authenticated is ssr:false).
