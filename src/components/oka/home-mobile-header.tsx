@@ -52,7 +52,7 @@ export function HomeMobileHeader() {
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {profile?.profile_completed !== true && <InviteFriendCta className="h-7 gap-1 px-2.5 text-[11px]" />}
+        {profile?.profile_completed !== true && <InviteFriendCta className="h-6 gap-1 px-2 text-[10px] leading-none" />}
         <Link to="/profile" tabIndex={compact ? 0 : -1} aria-label="Your profile" className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sage text-[13px] font-semibold text-cream">
           {photoQuery.data ? <MemberAvatar src={photoQuery.data} name={name} className="size-full" /> : initial}
         </Link>
@@ -62,7 +62,7 @@ export function HomeMobileHeader() {
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-terracotta">Welcome to Oka</p>
         <div className="flex shrink-0 items-center gap-2">
-          {profile?.profile_completed !== true && <InviteFriendCta className="h-7 gap-1 px-2.5 text-[11px]" />}
+          {profile?.profile_completed !== true && <InviteFriendCta className="h-6 gap-1 px-2 text-[10px] leading-none" />}
           <Link
             to="/profile"
             aria-label="Your profile"
