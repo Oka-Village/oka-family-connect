@@ -536,6 +536,7 @@ export type Database = {
           created_at: string
           event_id: string
           id: string
+          participant_confirmed_at: string | null
           status: string
           status_changed_at: string
           user_id: string
@@ -545,6 +546,7 @@ export type Database = {
           created_at?: string
           event_id: string
           id?: string
+          participant_confirmed_at?: string | null
           status?: string
           status_changed_at?: string
           user_id: string
@@ -554,6 +556,7 @@ export type Database = {
           created_at?: string
           event_id?: string
           id?: string
+          participant_confirmed_at?: string | null
           status?: string
           status_changed_at?: string
           user_id?: string
@@ -1706,6 +1709,10 @@ export type Database = {
       }
       cancel_rsvp: { Args: { _event_id: string }; Returns: string }
       claim_referral: { Args: { _code: string }; Returns: string }
+      confirm_my_event_attendance: {
+        Args: { _event_id: string }
+        Returns: string
+      }
       confirm_pod_enrollment: {
         Args: { _enrollment_id: string; _payment_id: string }
         Returns: Json

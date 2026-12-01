@@ -28,6 +28,7 @@ import { eventCallAction } from "@/lib/event-call-entry";
 import { canEditEvent } from "@/lib/event-edit";
 import { eventMeetingLink } from "@/lib/event-video";
 import { EventAttendees } from "@/components/oka/event-attendees";
+import { ConfirmEventAttendance } from "@/components/oka/confirm-event-attendance";
 import { EventVideo } from "@/components/oka/event-video";
 import { useEnsureInviteCode } from "@/lib/affiliates";
 import { ensureEventHostInvite } from "@/lib/affiliate-sharing.functions";
@@ -429,6 +430,7 @@ function EventDetail() {
           )}
 
           {(isManager || isAdmin) && <EventAttendees eventId={ev.id} title={ev.title} />}
+          {past && uid && !isManager && status === "going" && (ev.status === "published" || ev.status === "completed") && <ConfirmEventAttendance eventId={ev.id} userId={uid} />}
           {past && (isManager || isAdmin) && <AttendanceCheckIn eventId={ev.id} />}
         </aside>
       </div>
@@ -438,10 +440,7 @@ function EventDetail() {
 
 type AttendeeRow = { user_id: string; attended: boolean; display_name: string | null };
 
-/** Host/admin attendance check-in. Feeds event_contributions.verified_attendees
- * (via public.sync_event_contributions), which is the real source for
- * contribution points on Open Accounting — there is no attendance tracking
- * anywhere else in the app. */
+/** Host/admin reported check-in remains separate from participant confirmation. */
 function AttendanceCheckIn({ eventId }: { eventId: string }) {
   const qc = useQueryClient();
   const attendees = useQuery({
@@ -477,7 +476,6 @@ function AttendanceCheckIn({ eventId }: { eventId: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
       <p className="section-label">Attendance check-in</p>
-      <p className="mt-2 text-sm text-muted-foreground">Verified attendees earn contribution points on Open Accounting.</p>
       <ul className="mt-4 grid gap-2 text-sm">
         {rows.length === 0 && <p className="text-muted-foreground">No one RSVP'd as going.</p>}
         {rows.map((row) => (

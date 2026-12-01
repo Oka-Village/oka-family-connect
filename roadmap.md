@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Lock affiliate financial fields to admins and block manual self-earnings; preserve Admin Credit Adjustments and admin commission/pause controls; verify real database permissions.
-- [ ] Guard host-reported attendance earnings; waiting for the user's choice of independent admin or participant confirmation.
+- [x] Lock affiliate financial fields to admins and block manual self-earnings; preserve Admin Credit Adjustments and admin commission/pause controls. Live guard/predicate fixture tests and Fabia's real admin rate/pause save, restoration and self-earnings rejection verified; separate ordinary-member session declined.
+- [x] Require participants to confirm their own attendance before it counts toward host earnings; host check-in remains separate. Eight database-function fixture tests and Fabia's real participant click/save/refresh verified with a removed temporary event; direct timestamp forgery rejected. All 17 focused tests pass, build OK; three scoped critical findings resolved, community-credit finding intentionally unchanged. New confirmation UI requires publishing; shared database rules already apply. No historical earnings rewritten.
 
 - [x] Open Pod registration and payment by default (VITE_POD_REGISTRATION=closed stops new sign-ups) and fix the join route so /pods/$podId/join renders the join page instead of the Pod detail page; 38 Pods tests pass including a route-nesting guard, and Fabia's signed-in walk from the list through commitments to the Stripe step shows "Pay with Stripe" with no page errors. No real Stripe checkout was started and no seat was held.
 
