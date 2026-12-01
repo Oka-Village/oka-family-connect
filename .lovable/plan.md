@@ -10,7 +10,7 @@ Open Accounting → Pod tab shows each payer's full name and the Pod they paid f
 ## Steps
 1. Full name: change the Pod payments data function to return the member's full display name; the list shows it under "Member" (mobile and desktop), text "First names only" becomes "Member names".
 2. Which Pod, new payments: keep the existing order (payment's pod title → linked enrollment) and add the Stripe product name as a fallback so it never just says "Pod".
-3. Which Pod, the two existing payments: save the Pod name on those two payment records (value from the answer to the open question, otherwise the Stripe product name: "Oka Pod (one-time)" and "Lifetime Membership – Discounted after Pod").
+3. Which Pod, the two existing payments: save the Pod name on those two payment records (the Stripe product name, as chosen: "Oka Pod (one-time)" and "Lifetime Membership – Discounted after Pod").
 4. Check in browser at /open-accounting?tab=pod (desktop + mobile).
 
 ## Technical details
