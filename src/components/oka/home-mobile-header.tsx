@@ -6,7 +6,6 @@ import { InviteFriendCta } from "@/components/oka/invite-friend";
 import { MemberAvatar } from "@/components/oka/profile-sections";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resolvePhotoUrl, useProfile } from "@/hooks/use-profile";
-import { FULL_ACCESS_OPENS_AT } from "@/lib/member-access";
 import { getMonthlyTheme } from "@/lib/monthly-theme-catalog";
 import { useTheme } from "@/lib/themes";
 
@@ -23,7 +22,6 @@ export function HomeMobileHeader() {
   });
   const { data: theme } = useTheme("month");
   const month = getMonthlyTheme();
-  const daysUntilOpen = Math.max(0, Math.ceil((Date.parse(FULL_ACCESS_OPENS_AT) - Date.now()) / 86_400_000));
   const themeLabel = `This month · ${theme?.title?.trim() || month.title}`;
   const themeBody = theme?.body?.trim() || month.body;
 
@@ -48,7 +46,7 @@ export function HomeMobileHeader() {
       <div className="flex min-w-0 flex-col">
         <span className="truncate font-serif text-[18px] leading-tight text-foreground">{name ? `Hi, ${name}` : "Welcome to Oka"}</span>
         <span className="truncate text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-          {themeLabel} · <span className="text-terracotta">{daysUntilOpen} days</span>
+          {themeLabel}
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -106,10 +104,6 @@ export function HomeMobileHeader() {
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-baseline gap-2 border-t border-sand pt-2.5">
-        <span className="font-number text-[22px] font-extralight leading-none tracking-wide text-terracotta">{daysUntilOpen}</span>
-        <span className="text-[13px] text-muted-foreground">days until the whole home opens on December 1</span>
-      </div>
     </header>
     </>
   );
