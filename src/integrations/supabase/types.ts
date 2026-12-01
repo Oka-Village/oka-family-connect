@@ -408,6 +408,67 @@ export type Database = {
         }
         Relationships: []
       }
+      event_attendance_corrections: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          new_attended: boolean
+          previous_attended: boolean
+          reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          new_attended: boolean
+          previous_attended: boolean
+          reason: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          new_attended?: boolean
+          previous_attended?: boolean
+          reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_attendance_corrections_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_attendance_corrections_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_attendance_corrections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_contributions: {
         Row: {
           base_points: number
@@ -416,6 +477,7 @@ export type Database = {
           event_id: string
           host_id: string
           id: string
+          rules_version: string
           status: string
           total_points: number | null
           updated_at: string
@@ -428,6 +490,7 @@ export type Database = {
           event_id: string
           host_id: string
           id?: string
+          rules_version?: string
           status?: string
           total_points?: number | null
           updated_at?: string
@@ -440,6 +503,7 @@ export type Database = {
           event_id?: string
           host_id?: string
           id?: string
+          rules_version?: string
           status?: string
           total_points?: number | null
           updated_at?: string
@@ -530,6 +594,141 @@ export type Database = {
           },
         ]
       }
+      event_point_actions: {
+        Row: {
+          action_type: string
+          created_at: string
+          event_id: string
+          id: string
+          points: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action_type: string
+          created_at?: string
+          event_id: string
+          id?: string
+          points: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action_type?: string
+          created_at?: string
+          event_id?: string
+          id?: string
+          points?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_point_actions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_point_actions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_reviews: {
+        Row: {
+          comment: string
+          completed: boolean | null
+          created_at: string
+          event_id: string
+          id: string
+          rating: number | null
+          self_attended: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comment?: string
+          completed?: boolean | null
+          created_at?: string
+          event_id: string
+          id?: string
+          rating?: number | null
+          self_attended?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment?: string
+          completed?: boolean | null
+          created_at?: string
+          event_id?: string
+          id?: string
+          rating?: number | null
+          self_attended?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_reviews_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_rsvp_start_snapshots: {
+        Row: {
+          active_at_start: boolean
+          event_id: string
+          frozen_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          active_at_start: boolean
+          event_id: string
+          frozen_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          active_at_start?: boolean
+          event_id?: string
+          frozen_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_rsvp_start_snapshots_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_rsvp_start_snapshots_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_rsvps: {
         Row: {
           attended: boolean
@@ -568,6 +767,42 @@ export type Database = {
           },
           {
             foreignKeyName: "event_rsvps_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_shares: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_shares_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_shares_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -714,6 +949,103 @@ export type Database = {
         }
         Relationships: []
       }
+      facilitator_monthly_statements: {
+        Row: {
+          created_at: string
+          eligible_event_count: number
+          eligible_revenue_cents: number
+          facilitator_pool_cents: number
+          finalized_at: string | null
+          id: string
+          period_month: string
+          rules_version: string
+          status: string
+          total_event_points: number
+          undistributed_cents: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          eligible_event_count?: number
+          eligible_revenue_cents?: number
+          facilitator_pool_cents?: number
+          finalized_at?: string | null
+          id?: string
+          period_month: string
+          rules_version?: string
+          status?: string
+          total_event_points?: number
+          undistributed_cents?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          eligible_event_count?: number
+          eligible_revenue_cents?: number
+          facilitator_pool_cents?: number
+          finalized_at?: string | null
+          id?: string
+          period_month?: string
+          rules_version?: string
+          status?: string
+          total_event_points?: number
+          undistributed_cents?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      facilitator_statement_lines: {
+        Row: {
+          allocated_cents: number
+          facilitator_id: string
+          id: string
+          ledger_id: string | null
+          points: number
+          share_of_points: number | null
+          statement_id: string
+        }
+        Insert: {
+          allocated_cents?: number
+          facilitator_id: string
+          id?: string
+          ledger_id?: string | null
+          points: number
+          share_of_points?: number | null
+          statement_id: string
+        }
+        Update: {
+          allocated_cents?: number
+          facilitator_id?: string
+          id?: string
+          ledger_id?: string | null
+          points?: number
+          share_of_points?: number | null
+          statement_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facilitator_statement_lines_facilitator_id_fkey"
+            columns: ["facilitator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facilitator_statement_lines_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: false
+            referencedRelation: "member_earnings_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facilitator_statement_lines_statement_id_fkey"
+            columns: ["statement_id"]
+            isOneToOne: false
+            referencedRelation: "facilitator_monthly_statements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       favorites: {
         Row: {
           created_at: string
@@ -840,8 +1172,10 @@ export type Database = {
           id: string
           kind: string
           period_month: string
+          reason: string | null
           reference_code: string
           related_id: string | null
+          statement_id: string | null
           status: string
           user_id: string
         }
@@ -852,8 +1186,10 @@ export type Database = {
           id?: string
           kind: string
           period_month: string
+          reason?: string | null
           reference_code: string
           related_id?: string | null
+          statement_id?: string | null
           status?: string
           user_id: string
         }
@@ -864,12 +1200,21 @@ export type Database = {
           id?: string
           kind?: string
           period_month?: string
+          reason?: string | null
           reference_code?: string
           related_id?: string | null
+          statement_id?: string | null
           status?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "member_earnings_ledger_statement_id_fkey"
+            columns: ["statement_id"]
+            isOneToOne: false
+            referencedRelation: "facilitator_monthly_statements"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "member_earnings_ledger_user_id_fkey"
             columns: ["user_id"]
@@ -1711,6 +2056,11 @@ export type Database = {
         Returns: Json
       }
       ensure_event_host_invite: { Args: { _event_id: string }; Returns: string }
+      finalize_event_points_statement: {
+        Args: { _period_month: string }
+        Returns: Database["public"]["Tables"]["facilitator_monthly_statements"]["Row"]
+      }
+      freeze_event_rsvp_at_start: { Args: { _event_id: string }; Returns: number }
       generate_invite_code: { Args: never; Returns: string }
       has_event_rsvp: {
         Args: { _event_id: string; _going_only: boolean }
@@ -1828,6 +2178,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      rebuild_event_point_actions: { Args: { _event_id: string }; Returns: undefined }
+      record_event_share: { Args: { _event_id: string }; Returns: boolean }
       remember_event_invite: { Args: { _slug: string }; Returns: string }
       request_booking: {
         Args: {
@@ -1873,6 +2225,20 @@ export type Database = {
       update_skill_session: {
         Args: { _action: string; _request_id: string }
         Returns: string
+      }
+      upsert_event_review: {
+        Args: {
+          _comment?: string
+          _completed?: boolean | null
+          _event_id: string
+          _rating?: number | null
+          _self_attended: boolean
+        }
+        Returns: Database["public"]["Tables"]["event_reviews"]["Row"]
+      }
+      upsert_provisional_event_points_statement: {
+        Args: { _eligible_revenue_cents?: number; _period_month: string }
+        Returns: Database["public"]["Tables"]["facilitator_monthly_statements"]["Row"]
       }
     }
     Enums: {

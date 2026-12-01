@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-export const NOTIFICATION_TYPES = ["event_reminder", "event_changed", "event_cancelled", "profile_approved", "referral_credit"] as const;
+export const NOTIFICATION_TYPES = [
+  "event_reminder",
+  "event_changed",
+  "event_cancelled",
+  "profile_approved",
+  "referral_credit",
+  "event_review_request",
+] as const;
 export const preferenceSchema = z.object({
   type: z.enum(NOTIFICATION_TYPES),
   in_app: z.boolean(),
@@ -97,6 +104,8 @@ export function notificationPresentation(type: string | null | undefined, link: 
     case "reminder_24h":
     case "event_reminder":
       return { icon: "reminder", tone: "primary", ctaLabel };
+    case "event_review_request":
+      return { icon: "reminder", tone: "warm", ctaLabel: "View update" };
     default:
       return { icon: "default", tone: "primary", ctaLabel };
   }

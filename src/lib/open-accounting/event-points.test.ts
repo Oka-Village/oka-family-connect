@@ -5,17 +5,15 @@ import {
   allocateFacilitatorPool,
   buildMonthStatement,
   collapseMemberSignals,
-  creatorPerformanceLabels,
   creditEventToFacilitators,
+  EVENT_POINTS_CUTOVER_MONTH,
   EVENT_POINTS_RULES,
-  averageMemberPoints,
-  equalEventPotCents,
-  eventEarningsFromAverageCents,
   eventPoolShareCents,
-  facilitatorActionLabels,
   facilitatorPoolCents,
-  scoreOutOfTen,
+  isEventPointsCutoverMonth,
+  isReviewWindowOpen,
   pointsActionLabels,
+  reviewWindowClosesAt,
   scoreMemberEvent,
   scoreReviewResponse,
   summarizeEventPoints,
@@ -171,40 +169,6 @@ describe("eventPoolShareCents", () => {
     expect(eventPoolShareCents(250_000, 0, 1_200)).toBe(0);
     expect(eventPoolShareCents(250_000, 180, 0)).toBe(0);
     expect(eventPoolShareCents(0, 180, 1_200)).toBe(0);
-  });
-});
-
-describe("average score equal-pot earnings", () => {
-  it("averages non-host member points", () => {
-    expect(
-      averageMemberPoints(
-        [
-          { memberId: "host", totalPoints: 0 },
-          { memberId: "m1", totalPoints: 15 },
-          { memberId: "m2", totalPoints: 6 },
-        ],
-        "host",
-      ),
-    ).toBe(10.5);
-  });
-
-  it("scales average points onto /10", () => {
-    expect(scoreOutOfTen(10.5, 15)).toBe(7);
-    expect(scoreOutOfTen(15, 15)).toBe(10);
-    expect(scoreOutOfTen(0, 15)).toBe(0);
-  });
-
-  it("splits the month pool evenly across events", () => {
-    expect(equalEventPotCents(10_000, 2)).toBe(5_000);
-    expect(equalEventPotCents(10_000, 3)).toBe(3_333);
-    expect(equalEventPotCents(10_000, 0)).toBe(0);
-  });
-
-  it("pays pot times score percent", () => {
-    // 100 tk pot, 7/10 → 70 tk
-    expect(eventEarningsFromAverageCents(10_000, 7)).toBe(7_000);
-    // 50 tk pot (2 events), 7/10 → 35 tk
-    expect(eventEarningsFromAverageCents(5_000, 7)).toBe(3_500);
   });
 });
 
@@ -413,27 +377,211 @@ describe("buildMonthStatement", () => {
     expect(statement.allocations).toEqual([]);
     expect(statement.undistributedCents).toBe(250_000);
   });
+
+  it("pays Sara more than Nil by points share, not event count", () => {
+    const events: EventEligibility[] = [
+      { id: "sara-a", title: "Sara A", endsAt: "2026-11-05T10:00:00.000Z", status: "completed", hostId: "Sara" },
+      { id: "sara-b", title: "Sara B", endsAt: "2026-11-08T10:00:00.000Z", status: "completed", hostId: "Sara" },
+      { id: "nil-c", title: "Nil C", endsAt: "2026-11-06T10:00:00.000Z", status: "completed", hostId: "Nil" },
+      { id: "nil-d", title: "Nil D", endsAt: "2026-11-12T10:00:00.000Z", status: "completed", hostId: "Nil" },
+      { id: "nil-e", title: "Nil E", endsAt: "2026-11-18T10:00:00.000Z", status: "completed", hostId: "Nil" },
+    ];
+
+    const signals: MemberEventSignals[] = [
+      // Sara A: 15 + 5 = 20
+      baseSignals({
+        eventId: "sara-a",
+        memberId: "a1",
+        rsvp: true,
+        attended: true,
+        completed: true,
+        rating: 5,
+        writtenReview: true,
+        shared: true,
+      }),
+      baseSignals({ eventId: "sara-a", memberId: "a2", rsvp: true, attended: true }),
+      // Sara B: 3 × 15 = 45
+      ...[0, 1, 2].map((i) =>
+        baseSignals({
+          eventId: "sara-b",
+          memberId: `b${i}`,
+          rsvp: true,
+          attended: true,
+          completed: true,
+          rating: 5,
+          writtenReview: true,
+          shared: true,
+        }),
+      ),
+      // Nil C: two RSVP no-shows = 2
+      baseSignals({ eventId: "nil-c", memberId: "c1", rsvp: true }),
+      baseSignals({ eventId: "nil-c", memberId: "c2", rsvp: true }),
+      // Nil D: walk-in attend + complete + 3★ = 10
+      baseSignals({
+        eventId: "nil-d",
+        memberId: "d1",
+        attended: true,
+        completed: true,
+        rating: 3,
+      }),
+      // Nil E: RSVP + share = 2
+      baseSignals({ eventId: "nil-e", memberId: "e1", rsvp: true, shared: true }),
+    ];
+
+    const statement = buildMonthStatement({
+      monthId: "2026-11",
+      events,
+      memberSignals: signals,
+      eligibleRevenueCents: 1_000_000,
+      status: "finalized",
+      updatedAt: "2026-12-08T00:00:00.000Z",
+    });
+
+    expect(statement.totalEventPoints).toBe(79);
+    expect(statement.facilitatorPoolCents).toBe(250_000);
+
+    const byId = Object.fromEntries(statement.allocations.map((row) => [row.facilitatorId, row]));
+    expect(byId["Sara"]?.points).toBe(65);
+    expect(byId["Nil"]?.points).toBe(14);
+    // Nil hosted more events; Sara still earns more by points share (~$2,057 vs ~$443).
+    expect(byId["Sara"]?.allocatedCents).toBe(205_696);
+    expect(byId["Nil"]?.allocatedCents).toBe(44_304);
+    expect(byId["Sara"]!.allocatedCents).toBeGreaterThan(byId["Nil"]!.allocatedCents);
+
+    expect(eventPoolShareCents(statement.facilitatorPoolCents, 20, statement.totalEventPoints)).toBe(
+      Math.floor((250_000 * 20) / 79),
+    );
+  });
 });
 
-describe("proposed facilitator / creator point labels", () => {
+describe("pointsActionLabels", () => {
   it("lists member action points", () => {
     const rows = pointsActionLabels();
     expect(rows.map((row) => row.type)).toEqual(["rsvp", "attend", "complete", "rating", "written_review", "share"]);
     expect(rows.find((row) => row.type === "rsvp")?.points).toBe("1");
   });
+});
 
-  it("lists creator performance bonuses", () => {
-    const rows = creatorPerformanceLabels();
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ id: "participants-10", points: "2" });
-    expect(rows[1]).toMatchObject({ id: "participants-100", points: "4" });
+describe("cutover and review window", () => {
+  it("treats months on/after cutover as v1", () => {
+    expect(isEventPointsCutoverMonth("2026-11")).toBe(false);
+    expect(isEventPointsCutoverMonth(EVENT_POINTS_CUTOVER_MONTH)).toBe(true);
+    expect(isEventPointsCutoverMonth("2027-01")).toBe(true);
   });
 
-  it("lists proposed facilitator actions as TBD", () => {
-    const rows = facilitatorActionLabels();
-    expect(rows).toEqual([
-      { id: "create-event", label: "Create an event", points: "2", when: "TBD" },
-      { id: "create-pod", label: "Create a POD", points: "2", when: "TBD" },
+  it("keeps the review window open for 7 Bangkok days after month end", () => {
+    const closes = reviewWindowClosesAt("2026-11");
+    // Nov 2026 ends 2026-11-30 17:00 UTC (= Dec 1 00:00 Bangkok); +7 days → Dec 8 00:00 Bangkok
+    expect(closes.toISOString()).toBe("2026-12-07T17:00:00.000Z");
+    expect(isReviewWindowOpen("2026-11", new Date("2026-12-07T16:00:00.000Z"))).toBe(true);
+    expect(isReviewWindowOpen("2026-11", new Date("2026-12-07T17:00:00.000Z"))).toBe(false);
+  });
+});
+
+describe("launch-check scenarios", () => {
+  it("scores no-show, walk-in, partial, all star ratings, and share-only without equal-pot pay", () => {
+    const event = baseEvent({ status: "published" });
+    const onEvent = (overrides: Partial<MemberEventSignals>) => baseSignals({ eventId: event.id, ...overrides });
+    const signals: MemberEventSignals[] = [
+      onEvent({ memberId: "noshow", rsvp: true }),
+      onEvent({
+        memberId: "walkin",
+        attended: true,
+        completed: true,
+        rating: 5,
+        writtenReview: true,
+      }),
+      onEvent({ memberId: "partial", rsvp: true, attended: true, completed: false }),
+      ...[1, 2, 3, 4, 5].map((stars) =>
+        onEvent({
+          memberId: `star-${stars}`,
+          attended: true,
+          rating: stars,
+          writtenReview: true,
+        }),
+      ),
+      onEvent({ memberId: "share-only", rsvp: true, shared: true }),
+      onEvent({
+        memberId: host,
+        rsvp: true,
+        attended: true,
+        completed: true,
+        rating: 5,
+        writtenReview: true,
+        shared: true,
+      }),
+    ];
+    const totals = summarizeEventPoints(event, signals);
+    expect(totals.eligible).toBe(true);
+    const byId = Object.fromEntries(totals.memberScores.map((row) => [row.memberId, row.totalPoints]));
+    expect(byId["noshow"]).toBe(1);
+    expect(byId["walkin"]).toBe(4 + 4 + 4 + 1);
+    expect(byId["partial"]).toBe(1 + 4);
+    expect(byId["star-1"]).toBe(4 + 0 + 1);
+    expect(byId["star-5"]).toBe(4 + 4 + 1);
+    expect(byId["share-only"]).toBe(2);
+    expect(byId[host]).toBe(0);
+
+    const statement = buildMonthStatement({
+      monthId: "2026-11",
+      events: [event],
+      memberSignals: signals,
+      eligibleRevenueCents: 1_000_000,
+      status: "provisional",
+      updatedAt: "2026-11-20T00:00:00.000Z",
+    });
+    // Points-share: host gets 100% of pool when they are the only facilitator with points.
+    expect(statement.allocations).toHaveLength(1);
+    expect(statement.allocations[0]?.facilitatorId).toBe(host);
+    expect(statement.allocations[0]?.allocatedCents).toBe(250_000);
+    expect(statement.undistributedCents).toBe(0);
+    // Guard: equal-pot helpers are gone; pay equals full pool for sole facilitator, not pot×score/10.
+    expect(statement.facilitatorPoolCents).toBe(facilitatorPoolCents(1_000_000));
+  });
+
+  it("recalculates after a review edit without double-awarding", () => {
+    const first = collapseMemberSignals([
+      baseSignals({ attended: true, rating: 3, writtenReview: false }),
+      baseSignals({ attended: true, rating: 5, writtenReview: true }),
     ]);
+    expect(first).toHaveLength(1);
+    const score = scoreMemberEvent(first[0]!, { creditedFacilitatorIds: [host] });
+    expect(score.totalPoints).toBe(4 + 4 + 1);
+  });
+
+  it("excludes canceled events from the month pie", () => {
+    const statement = buildMonthStatement({
+      monthId: "2026-11",
+      events: [baseEvent({ status: "cancelled" }), baseEvent({ id: "ok", status: "completed" })],
+      memberSignals: [baseSignals({ eventId: "ok", rsvp: true })],
+      eligibleRevenueCents: 400_000,
+      status: "provisional",
+      updatedAt: "2026-11-20T00:00:00.000Z",
+    });
+    expect(statement.eligibleEventCount).toBe(1);
+    expect(statement.totalEventPoints).toBe(1);
+  });
+
+  it("records a zero-point month as fully undistributed", () => {
+    const statement = buildMonthStatement({
+      monthId: "2026-10",
+      events: [baseEvent({ id: "empty", endsAt: "2026-10-15T10:00:00.000Z" })],
+      memberSignals: [],
+      eligibleRevenueCents: 800_000,
+      status: "provisional",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+    });
+    expect(statement.allocations).toEqual([]);
+    expect(statement.undistributedCents).toBe(200_000);
+  });
+
+  it("is idempotent for duplicate share signals", () => {
+    const totals = summarizeEventPoints(baseEvent(), [
+      baseSignals({ shared: true }),
+      baseSignals({ shared: true }),
+      baseSignals({ shared: true }),
+    ]);
+    expect(totals.uniqueSharers).toBe(1);
+    expect(totals.pointsByAction.share).toBe(EVENT_POINTS_RULES.share);
   });
 });

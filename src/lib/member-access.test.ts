@@ -58,3 +58,7 @@ dayTest("limited members can open a calendar day list", () => {
   dayExpect(canAccessDay("/events/day/2026-11-20", false)).toBe(true);
   dayExpect(redirectDay("/events/day/2026-11-20", false, false, "none" as never)).toBeNull();
 });
+dayTest("limited members can open an event review form", () => {
+  dayExpect(canAccessDay("/events/abc-123/review", false)).toBe(true);
+  dayExpect(redirectDay("/events/abc-123/review", false, false, "none" as never)).toBeNull();
+});
