@@ -1,3 +1,4 @@
 - Skills main feed: one skill per member (src/lib/skills-feed.ts); filters show all. Why: avoid repeated faces.
 - Staff email Reply-To is editable per send, validated server-side by parseReplyToEmails; empty falls back to defaults.
 - Host phones: owner-only member_contact_settings, shared only via host_contact_info() RPC. Why: keep numbers out of profile/listing reads.
+- Skills feed cards: '+N more offerings' opens a dialog listing that member's other loaded skills (others from onePerOwner). Why: hidden skills stay reachable.
