@@ -23,7 +23,7 @@ import { useRoles } from "@/hooks/use-is-admin";
 import { trialState } from "@/lib/trial-access";
 import { needsOnboardingPhoto, showSupportOffer } from "@/lib/onboarding-rules";
 import { trackPlatformRegistration } from "@/lib/meta-pixel";
-import { profileContactSchema } from "@/lib/profile-contact";
+import { requiredProfileContactSchema } from "@/lib/profile-contact";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({
@@ -175,7 +175,12 @@ function Onboarding() {
 
   async function finish() {
     if (membership.isPending || roles.isPending || membership.isError || roles.isError) return;
-    const contact = profileContactSchema.safeParse(draft.contact);
+    const displayName = draft.display_name.trim();
+    if (!displayName) {
+      toast.error("Please add your name.");
+      return;
+    }
+    const contact = requiredProfileContactSchema.safeParse(draft.contact);
     if (!contact.success) {
       toast.error(contact.error.issues[0]?.message ?? "Please check your contact information.");
       return;
@@ -187,7 +192,7 @@ function Onboarding() {
     const { error } = await supabase
       .from("profiles")
       .update({
-        display_name: draft.display_name.trim() || null,
+        display_name: displayName,
         location: draft.location.trim() || null,
         age_range: draft.age_range || null,
         profession: draft.profession.trim() || null,
@@ -211,7 +216,7 @@ function Onboarding() {
     else void navigate({ to: "/home", replace: true });
   }
   const presence = Math.round(
-    ([draft.display_name.trim(), draft.location.trim(), draft.photo_url, draft.age_range, draft.profession.trim()].filter(Boolean).length / 5) * 100,
+    ([draft.display_name.trim(), draft.location.trim(), draft.photo_url, draft.age_range, draft.profession.trim(), draft.contact.trim()].filter(Boolean).length / 6) * 100,
   );
   const photoSrc = localPreview ?? signedPreview;
   const lastStepBusy = membership.isPending || roles.isPending || membership.isError || roles.isError;
@@ -285,7 +290,7 @@ function Onboarding() {
               <div className="grid grid-cols-2 gap-3 md:gap-4">
                 <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
                   Name
-                  <Input value={draft.display_name} onChange={(e) => setDraft((d) => ({ ...d, display_name: e.target.value }))} placeholder="Your name" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                  <Input required value={draft.display_name} onChange={(e) => setDraft((d) => ({ ...d, display_name: e.target.value }))} placeholder="Your name" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
                 </label>
                 <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
                   Location
@@ -316,7 +321,7 @@ function Onboarding() {
               </label>
               <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
                 Phone number + area code/WhatsApp
-                <Input value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                <Input required value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
               </label>
               <div className="mt-auto flex flex-col gap-4 md:mt-0">
                 <div className="md:hidden">
