@@ -255,7 +255,7 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
         <div className="grid gap-2">
           <Label htmlFor="type">Type</Label>
           <select id="type" className={selectCls} value={f.event_type} onChange={up("event_type")}>
-            {EVENT_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+            {EVENT_TYPES.filter((t) => t !== "pod_session" || f.event_type === "pod_session").map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
           </select>
         </div>
         <div className="grid gap-2">

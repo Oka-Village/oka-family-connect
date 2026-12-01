@@ -25,10 +25,11 @@ export function CreditPill() {
   return (
     <Link
       to="/profile"
-      className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-secondary px-4 py-2 text-sm text-secondary-foreground hover:opacity-90"
+      aria-label={PROFILE_COMPLETION_PROMPT}
+      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-secondary px-3 py-2 text-xs text-secondary-foreground hover:opacity-90"
     >
-      <Coins className="size-4 text-primary" strokeWidth={1.5} />
-      {PROFILE_COMPLETION_PROMPT}
+      <Coins className="size-3.5 text-primary" strokeWidth={1.5} />
+      <span>{PROFILE_COMPLETION_PROMPT}</span>
     </Link>
   );
 }
@@ -48,7 +49,7 @@ export function ProfileCompletionBanner() {
         {completed ? (
           <GiftTwoMonthsBannerRow onOpen={() => setDialogOpen(true)} />
         ) : (
-          <Link to="/profile" className="flex min-w-0 flex-1 items-center gap-2 text-sm text-secondary-foreground">
+          <Link to="/profile" className="flex min-w-0 flex-1 items-center gap-2 text-xs text-secondary-foreground">
             <Coins className="size-4 shrink-0 text-primary" strokeWidth={1.5} />
             <span className="flex-1">{PROFILE_COMPLETION_PROMPT}</span>
             <ChevronRight className="size-4 shrink-0 text-primary" strokeWidth={1.5} />
