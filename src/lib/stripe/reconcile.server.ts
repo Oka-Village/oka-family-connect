@@ -112,7 +112,7 @@ export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummar
     if (action.type === "update") {
       const meta = { ...metaById.get(action.id), ...(action.feeCents != null ? { processing_fee_cents: action.feeCents } : {}) };
       const { error: e } = await admin.from("payments")
-        .update({ status: action.status, stripe_payment_intent_id: action.paymentIntentId, metadata: meta as Json })
+        .update({ status: action.status, stripe_payment_intent_id: action.paymentIntentId, metadata: meta as NonNullable<Json> })
         .eq("id", action.id);
       if (!e) updated++;
       continue;

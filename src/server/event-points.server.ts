@@ -39,6 +39,8 @@ type EventRow = {
 };
 
 const REVIEW_TEMPLATE = "event_review_request";
+/** Review requests only go out for events ending after automation launched, so older events never get a backlog of emails. */
+export const REVIEW_NOTIFICATIONS_START = "2026-12-01T09:30:00Z";
 
 function db() {
   return supabaseAdmin as unknown as SupabaseClient;
@@ -78,7 +80,7 @@ async function memberEmail(userId: string) {
 
 async function claimAndFinish(
   row: DeliveryRow,
-  send: () => Promise<{ ok: boolean; reason?: "not_configured" | "failed"; error?: string }>,
+  send: () => Promise<{ ok: boolean; reason?: "not_configured" | "failed"; error?: string | undefined }>,
 ) {
   if (row.status === "sent" || row.status === "cancelled") return { ok: true as const, skipped: true as const };
   if (row.status === "failed" && row.attempt_count >= 3) return { ok: true as const, skipped: true as const };
@@ -258,7 +260,8 @@ export async function runEventPointsSignalJobs(now = new Date()) {
 export async function runEventReviewNotifications(now = new Date()) {
   const deadline = Date.now() + 25_000;
   let processed = 0;
-  const since = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString();
+  const lookback = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString();
+  const since = lookback > REVIEW_NOTIFICATIONS_START ? lookback : REVIEW_NOTIFICATIONS_START;
   const { data, error } = await db()
     .from("events")
     .select("id,title,status,starts_at,ends_at,host_id,timezone")

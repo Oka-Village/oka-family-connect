@@ -60,8 +60,8 @@ export const upsertEventReviewFn = createServerFn({ method: "POST" })
     const { data: row, error } = await context.supabase.rpc("upsert_event_review", {
       _event_id: data.eventId,
       _self_attended: data.selfAttended,
-      _completed: data.selfAttended ? (data.completed ?? null) : null,
-      _rating: data.selfAttended ? (data.rating ?? null) : null,
+      ...(data.selfAttended && data.completed != null ? { _completed: data.completed } : {}),
+      ...(data.selfAttended && data.rating != null ? { _rating: data.rating } : {}),
       _comment: data.selfAttended ? (data.comment ?? "") : "",
     });
     if (error) throw new Error(error.message);
