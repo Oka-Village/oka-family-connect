@@ -1,9 +1,19 @@
 /**
- * Event Points and Facilitator Earnings — browser-safe prototype rules.
- * Versioned so past statements stay reproducible. Not adopted payout policy.
+ * Event Points and Facilitator Earnings — browser-safe v1 rules.
+ * Versioned so past statements stay reproducible.
+ * `adopted` stays false until the first live Bangkok cutover month finalizes.
  */
 
 export const ACCOUNTING_TIMEZONE = "Asia/Bangkok";
+
+/** Legacy host formula months stay frozen under this label. */
+export const EVENT_POINTS_LEGACY_RULES_VERSION = "v0";
+
+/**
+ * First Asia/Bangkok month that may finalize under v1 points-share.
+ * Earlier months stay on frozen v0 `10 + attendees` contribution rows.
+ */
+export const EVENT_POINTS_CUTOVER_MONTH = "2026-12";
 
 export const EVENT_POINTS_RULES = {
   version: "v1",
@@ -19,16 +29,14 @@ export const EVENT_POINTS_RULES = {
   poolPercent: 25,
   poolDenominator: 100,
   reviewWindowDaysAfterMonthEnd: 7,
-  /** Proposed facilitator action points — not yet applied to statement math (TBD). */
-  createEvent: 2,
-  createPod: 2,
-  /** Proposed creator performance bonuses by verified participant count. */
-  creatorBonusAt10: 2,
-  creatorBonusParticipants10: 10,
-  creatorBonusAt100: 4,
-  creatorBonusParticipants100: 100,
+  /** Flip true only after the first clean v1 finalize (cutover month M). */
   adopted: false,
 } as const;
+
+/** Months on/after cutover use v1 statements; earlier months stay legacy. */
+export function isEventPointsCutoverMonth(monthId: string, cutover = EVENT_POINTS_CUTOVER_MONTH): boolean {
+  return monthId >= cutover;
+}
 
 export type EventPointsActionType = "rsvp" | "attend" | "complete" | "rating" | "written_review" | "share";
 
@@ -172,58 +180,6 @@ export function eventPoolShareCents(poolCents: number, eventPoints: number, tota
   }
   if (poolCents === 0 || eventPoints === 0 || totalEventPoints === 0) return 0;
   return Math.floor((poolCents * eventPoints) / totalEventPoints);
-}
-
-/** Mean of non-host member totals on one event. Host rows are ignored. */
-export function averageMemberPoints(
-  scores: ReadonlyArray<Pick<ScoredMemberEvent, "memberId" | "totalPoints">>,
-  hostId: string,
-): number {
-  const members = scores.filter((row) => row.memberId !== hostId);
-  if (members.length === 0) return 0;
-  const sum = members.reduce((total, row) => total + row.totalPoints, 0);
-  return sum / members.length;
-}
-
-/**
- * Scale average points (0–maxPerMember) onto a 0–10 score.
- * Example: average 10.5 with max 15 → 7.
- */
-export function scoreOutOfTen(
-  averagePoints: number,
-  maxPerMember: number = EVENT_POINTS_RULES.maxPerMemberPerEvent,
-): number {
-  if (maxPerMember <= 0) return 0;
-  if (averagePoints <= 0) return 0;
-  const capped = Math.min(averagePoints, maxPerMember);
-  return (capped / maxPerMember) * 10;
-}
-
-/** Month pool split evenly across eligible events (floor cents per event). */
-export function equalEventPotCents(poolCents: number, eligibleEventCount: number): number {
-  if (!Number.isInteger(poolCents) || poolCents < 0) {
-    throw new Error("Pool must be a non-negative whole number of cents.");
-  }
-  if (!Number.isInteger(eligibleEventCount) || eligibleEventCount < 0) {
-    throw new Error("Eligible event count must be a non-negative integer.");
-  }
-  if (poolCents === 0 || eligibleEventCount === 0) return 0;
-  return Math.floor(poolCents / eligibleEventCount);
-}
-
-/**
- * Host dollars for one event: equal pot × (score out of 10 / 10).
- * Floor to whole cents.
- */
-export function eventEarningsFromAverageCents(equalPotCents: number, scoreOutOf10: number): number {
-  if (!Number.isInteger(equalPotCents) || equalPotCents < 0) {
-    throw new Error("Equal pot must be a non-negative whole number of cents.");
-  }
-  if (!Number.isFinite(scoreOutOf10) || scoreOutOf10 < 0) {
-    throw new Error("Score out of 10 must be a non-negative number.");
-  }
-  const capped = Math.min(scoreOutOf10, 10);
-  return Math.floor((equalPotCents * capped) / 10);
 }
 
 /**
@@ -558,40 +514,30 @@ export function pointsActionLabels(): { type: EventPointsActionType; label: stri
   ];
 }
 
-/** Proposed event-creator performance bonuses (display / guide only until adopted). */
-export function creatorPerformanceLabels(): { id: string; label: string; points: string; when: string }[] {
-  return [
-    {
-      id: "participants-10",
-      label: `Event got ${EVENT_POINTS_RULES.creatorBonusParticipants10}+ participants`,
-      points: String(EVENT_POINTS_RULES.creatorBonusAt10),
-      when: "Verified participant count reaches the threshold",
-    },
-    {
-      id: "participants-100",
-      label: `Event got ${EVENT_POINTS_RULES.creatorBonusParticipants100}+ participants`,
-      points: String(EVENT_POINTS_RULES.creatorBonusAt100),
-      when: "Verified participant count reaches the threshold",
-    },
-  ];
+/** First instant after the Bangkok calendar month ends (exclusive end of month). */
+export function accountingMonthEndExclusive(monthId: string, timeZone: string = ACCOUNTING_TIMEZONE): Date {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthId);
+  if (!match) throw new Error(`Invalid accounting month ${monthId}`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const nextYear = month === 12 ? year + 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  // Noon UTC probe → format in zone, then binary-search is heavy; use a fixed offset lookup.
+  // Asia/Bangkok is UTC+7 year-round (no DST).
+  if (timeZone !== ACCOUNTING_TIMEZONE) {
+    throw new Error(`Only ${ACCOUNTING_TIMEZONE} month ends are supported.`);
+  }
+  return new Date(Date.UTC(nextYear, nextMonth - 1, 1, -7, 0, 0, 0));
 }
 
-/** Proposed facilitator action points (display / guide only — TBD in payout math). */
-export function facilitatorActionLabels(): { id: string; label: string; points: string; when: string }[] {
-  return [
-    {
-      id: "create-event",
-      label: "Create an event",
-      points: String(EVENT_POINTS_RULES.createEvent),
-      when: "TBD",
-    },
-    {
-      id: "create-pod",
-      label: "Create a POD",
-      points: String(EVENT_POINTS_RULES.createPod),
-      when: "TBD",
-    },
-  ];
+/** Inclusive end of the 7-day review window after the event month ends. */
+export function reviewWindowClosesAt(monthId: string, rules = EVENT_POINTS_RULES): Date {
+  const monthEnd = accountingMonthEndExclusive(monthId);
+  return new Date(monthEnd.getTime() + rules.reviewWindowDaysAfterMonthEnd * 24 * 60 * 60 * 1000);
+}
+
+export function isReviewWindowOpen(monthId: string, now: Date = new Date(), rules = EVENT_POINTS_RULES): boolean {
+  return now.getTime() < reviewWindowClosesAt(monthId, rules).getTime();
 }
 
 /** Post-event form answer — self-reported attendance is stored separately from verified attendance. */

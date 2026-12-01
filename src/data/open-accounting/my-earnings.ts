@@ -10,6 +10,10 @@ import {
   type BalanceView,
   type MembershipStatus,
 } from "@/lib/open-accounting/allocate";
+import {
+  fetchFacilitatorMonthStatements,
+  type FacilitatorMonthStatementView,
+} from "@/data/open-accounting/event-points-live";
 
 export type EarningsInvite = {
   id: string;
@@ -42,6 +46,18 @@ export type EarningsEvent = {
   verified: number;
   points: number;
   earningsCents: number;
+  /** Optional v1 breakdown fields — empty unless a live fetch attaches them. */
+  completions?: number;
+  ratings?: number;
+  sharers?: number;
+  pointsByAction?: {
+    rsvp?: number;
+    attend?: number;
+    complete?: number;
+    rating?: number;
+    writtenReview?: number;
+    share?: number;
+  };
 };
 
 export type EarningsPayout = {
@@ -77,6 +93,8 @@ export type MemberEarningsAccount = {
   events: EarningsEvent[];
   payouts: EarningsPayout[];
   monthSeries: EarningsMonthPoint[];
+  /** Live facilitator statement lines (v1). Empty when tables/RPC are missing. */
+  eventPointsMonths: FacilitatorMonthStatementView[];
   referralCents: number;
   contributionCents: number;
   earnedCents: number;
@@ -250,6 +268,10 @@ export async function fetchMyEarnings(userId: string): Promise<MemberEarningsAcc
     verified: Number(event.verified ?? 0),
     points: Number(event.points ?? 0),
     earningsCents: Number(event.earningsCents ?? 0),
+    completions: 0,
+    ratings: 0,
+    sharers: 0,
+    pointsByAction: {},
   }));
 
   const payouts: EarningsPayout[] = (raw.payouts ?? []).map((payout) => ({
@@ -298,6 +320,13 @@ export async function fetchMyEarnings(userId: string): Promise<MemberEarningsAcc
     previousPayoutsCents: paidCents,
   });
 
+  let eventPointsMonths: FacilitatorMonthStatementView[] = [];
+  try {
+    eventPointsMonths = await fetchFacilitatorMonthStatements(userId);
+  } catch {
+    eventPointsMonths = [];
+  }
+
   return {
     affiliate,
     invites,
@@ -305,6 +334,7 @@ export async function fetchMyEarnings(userId: string): Promise<MemberEarningsAcc
     events,
     payouts,
     monthSeries,
+    eventPointsMonths,
     referralCents,
     contributionCents,
     earnedCents,

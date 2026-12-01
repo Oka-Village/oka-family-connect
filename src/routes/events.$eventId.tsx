@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Check, Clock, Hourglass, Lock, MapPin, Pencil, Users, Video } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { trackEventRegistration, trackEventView } from "@/lib/meta-pixel";
 
 import { EventPageShell } from "@/components/oka/event-page-shell";
@@ -13,6 +13,7 @@ import { EventTime, ViewerTimezone } from "@/components/oka/event-time";
 import { AddToCalendarDropdown } from "@/components/oka/add-to-calendar-dropdown";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useCurrentUserId, useIsStaff } from "@/hooks/use-is-admin";
 import { resolvePhotoUrl } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,7 @@ import { ConfirmEventAttendance } from "@/components/oka/confirm-event-attendanc
 import { EventVideo } from "@/components/oka/event-video";
 import { useEnsureInviteCode } from "@/lib/affiliates";
 import { ensureEventHostInvite } from "@/lib/affiliate-sharing.functions";
+import { addEventWalkInFn } from "@/lib/event-points.functions";
 import {
   EVENT_SELECT,
   FORMAT_LABELS,
@@ -257,7 +259,7 @@ function EventDetail() {
             {myAffiliate.isError ? (
               <Button variant="outline" className="rounded-full" onClick={() => void myAffiliate.refetch()}>Try again</Button>
             ) : (
-              <CopyJoinLink slug={ev.join_slug} refCode={refCode} label="Copy my invite link" disabled={!refCode || myAffiliate.isFetching} />
+              <CopyJoinLink slug={ev.join_slug} refCode={refCode} eventId={ev.id} label="Copy my invite link" disabled={!refCode || myAffiliate.isFetching} />
             )}
           </div>
           {isAdmin && ev.host_id && ev.host_id !== uid && (
@@ -443,6 +445,7 @@ type AttendeeRow = { user_id: string; attended: boolean; display_name: string | 
 /** Host/admin reported check-in remains separate from participant confirmation. */
 function AttendanceCheckIn({ eventId }: { eventId: string }) {
   const qc = useQueryClient();
+  const [walkInId, setWalkInId] = useState("");
   const attendees = useQuery({
     queryKey: ["event", eventId, "attendees"],
     queryFn: async () => {
@@ -470,6 +473,16 @@ function AttendanceCheckIn({ eventId }: { eventId: string }) {
     onError: () => toast.error("That didn't save."),
   });
 
+  const walkIn = useMutation({
+    mutationFn: (userId: string) => addEventWalkInFn({ data: { eventId, userId } }),
+    onSuccess: (row) => {
+      setWalkInId("");
+      toast.success(`Added ${row.displayName} as a walk-in.`);
+      void qc.invalidateQueries({ queryKey: ["event", eventId, "attendees"] });
+    },
+    onError: (error: Error) => toast.error(error.message || "Couldn't add that walk-in."),
+  });
+
   const rows = attendees.data ?? [];
   if (attendees.isLoading) return null;
 
@@ -494,6 +507,32 @@ function AttendanceCheckIn({ eventId }: { eventId: string }) {
           </li>
         ))}
       </ul>
+
+      <div className="mt-5 border-t border-border pt-4">
+        <p className="text-sm font-medium text-foreground">Walk-in</p>
+        <p className="mt-1 text-xs text-muted-foreground">Add a member who attended without RSVPing. Use their profile id.</p>
+        <form
+          className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const id = walkInId.trim();
+            if (!id) return;
+            walkIn.mutate(id);
+          }}
+        >
+          <Input
+            value={walkInId}
+            onChange={(event) => setWalkInId(event.target.value)}
+            placeholder="Member profile UUID"
+            className="rounded-full"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <Button type="submit" size="sm" className="rounded-full shrink-0" disabled={walkIn.isPending || !walkInId.trim()}>
+            {walkIn.isPending ? "Adding…" : "Add walk-in"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }
