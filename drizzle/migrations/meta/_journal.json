@@ -355,8 +355,6 @@
     {
       "idx": 50,
       "version": "7",
-      "when": 1796100000000,
-      "tag": "0050_event_points_v1",
       "when": 1796111329993,
       "tag": "0050_protect_affiliate_rates_and_manual_self_earnings",
       "breakpoints": true
@@ -380,6 +378,20 @@
       "version": "7",
       "when": 1796112444368,
       "tag": "0053_photo_guard_null_safe_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796115569777,
+      "tag": "0054_event_points_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796115608358,
+      "tag": "0055_event_points_participant_confirmation_guards",
       "breakpoints": true
     }
   ]

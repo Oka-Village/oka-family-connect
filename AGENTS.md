@@ -45,3 +45,5 @@
 - Scheduled RSVP reminders use a managed authenticated TanStack public route, bounded request.waitUntil work and existing delivery identities; unsent reminders remain eligible on later runs and provider idempotency prevents duplicate retries.
 
 - Theme forms are keyed by kind/period to isolate edits across date selections.
+- Event Points v1 counts "attend" only when host check-in (or staff-approved correction) is backed by the participant's own confirmation; hosts/creators never score on their events. Why: keeps the participant-confirmed earnings rule.
+- event_reviews/event_shares are written only via upsert_event_review/record_event_share RPCs; host attendance corrections insert as pending only. Why: enforce review window and staff approval.
