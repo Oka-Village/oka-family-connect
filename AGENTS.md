@@ -46,4 +46,3 @@
 
 - Theme forms are keyed by kind/period to isolate edits across date selections.
 - Event Points: "attend" needs host check-in plus participant self-confirmation; reviews/shares only via RPCs; host corrections insert pending. Why: participant-confirmed earnings.
-- Event Points review emails go only to events ending after REVIEW_NOTIFICATIONS_START; why: avoid a backlog email burst to members when automation launches.
