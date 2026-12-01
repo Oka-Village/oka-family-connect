@@ -381,10 +381,6 @@
       "breakpoints": true
     },
     {
-      "idx": 51,
-      "version": "7",
-      "when": 1796120000000,
-      "tag": "0051_open_accounting_pod_and_paid_names",
       "idx": 54,
       "version": "7",
       "when": 1796115569777,
@@ -396,6 +392,13 @@
       "version": "7",
       "when": 1796115608358,
       "tag": "0055_event_points_participant_confirmation_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796124268415,
+      "tag": "0056_open_accounting_pod_and_paid_names",
       "breakpoints": true
     }
   ]
