@@ -8,7 +8,7 @@ export function AppLoading() {
           src={loaderGivingCircle}
           alt=""
           aria-hidden
-          className="h-auto w-48 max-w-[60vw] animate-pulse object-contain sm:w-56"
+          className="h-auto w-48 max-w-[60vw] animate-orbit object-contain sm:w-56"
         />
         <p className="font-serif text-xl italic text-muted-foreground sm:text-2xl">Gathering the family…</p>
       </div>
