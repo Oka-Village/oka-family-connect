@@ -52,7 +52,7 @@ function EventSearchBox({ value, onChange }: { value: string; onChange: (v: stri
   return (
     <label className="relative col-span-2 block min-w-0 sm:w-64">
       <SearchIcon strokeWidth={1.5} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary" />
-      <input type="search" aria-label="Search events" placeholder="Search events…" className={`${selectCls} pl-9 sm:w-64`} value={text} onChange={(e) => setText(e.target.value)} />
+      <input type="search" aria-label="Search events" placeholder="Search events…" className={`${selectCls} pl-9 sm:w-64 sm:pl-10`} value={text} onChange={(e) => setText(e.target.value)} />
     </label>
   );
 }
