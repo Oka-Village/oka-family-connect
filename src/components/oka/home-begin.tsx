@@ -191,7 +191,7 @@ function HomeYourStartPanel({ profile, onDismiss }: { profile: OkaProfile; onDis
         rel="noopener noreferrer"
         className="inline-flex items-center rounded-full border border-border bg-card px-3.5 py-2 text-sm text-foreground hover:bg-card/80"
       >
-        A welcome talk · optional
+        A Welcome Call · optional
       </a>
     </div>
   );
@@ -203,10 +203,9 @@ function HomeYourStartPanel({ profile, onDismiss }: { profile: OkaProfile; onDis
       </Button>
       <Button asChild variant="outline" className="h-11 w-full rounded-full border-sage text-sage hover:bg-sage-light/60 hover:text-sage">
         <a href={WELCOME_TALK_URL} target="_blank" rel="noopener noreferrer">
-          Book a welcome talk
+          Book a Welcome Call
         </a>
       </Button>
-      <p className="text-center text-xs text-muted-foreground md:text-left">You can also find this on your profile.</p>
     </div>
   );
 

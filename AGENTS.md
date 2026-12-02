@@ -46,3 +46,4 @@
 
 - Theme forms are keyed by kind/period to isolate edits across date selections.
 - Event Points: "attend" needs host check-in plus participant self-confirmation; reviews/shares only via RPCs; host corrections insert pending. Why: participant-confirmed earnings.
+- Post-trial/payment welcome slides live at /_authenticated/welcome; membership redirects there instead of /home. Why: optional, skippable intro before Home.
