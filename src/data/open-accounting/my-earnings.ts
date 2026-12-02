@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { inviteUrl } from "@/lib/affiliate-share";
+import { isPodPayment, paymentTypeLabel, planLabel } from "@/lib/community-notifications";
 import { reconcileOpenAccounting } from "@/lib/stripe/reconcile.functions";
 import {
   canFollowUp,
@@ -10,6 +11,10 @@ import {
   type BalanceView,
   type MembershipStatus,
 } from "@/lib/open-accounting/allocate";
+import {
+  fetchFacilitatorMonthStatements,
+  type FacilitatorMonthStatementView,
+} from "@/data/open-accounting/event-points-live";
 
 export type EarningsInvite = {
   id: string;
@@ -42,6 +47,18 @@ export type EarningsEvent = {
   verified: number;
   points: number;
   earningsCents: number;
+  /** Optional v1 breakdown fields — empty unless a live fetch attaches them. */
+  completions?: number;
+  ratings?: number;
+  sharers?: number;
+  pointsByAction?: {
+    rsvp?: number;
+    attend?: number;
+    complete?: number;
+    rating?: number;
+    writtenReview?: number;
+    share?: number;
+  };
 };
 
 export type EarningsPayout = {
@@ -70,6 +87,25 @@ export type EarningsAffiliate = {
   url: string;
 } | null;
 
+export type MemberPaymentRow = {
+  id: string;
+  paidAt: string;
+  amountCents: number;
+  currency: string;
+  purpose: string;
+  paymentType: string;
+  planLabel: string;
+  status: string;
+  podName: string | null;
+};
+
+export type MemberPaymentsSummary = {
+  totalCents: number;
+  subscriptionCents: number;
+  podCents: number;
+  rows: MemberPaymentRow[];
+};
+
 export type MemberEarningsAccount = {
   affiliate: EarningsAffiliate;
   invites: EarningsInvite[];
@@ -77,6 +113,10 @@ export type MemberEarningsAccount = {
   events: EarningsEvent[];
   payouts: EarningsPayout[];
   monthSeries: EarningsMonthPoint[];
+  /** Live facilitator statement lines (v1). Empty when tables/RPC are missing. */
+  eventPointsMonths: FacilitatorMonthStatementView[];
+  /** Successful payments this member made to One World Family. */
+  payments: MemberPaymentsSummary;
   referralCents: number;
   contributionCents: number;
   earnedCents: number;
@@ -202,13 +242,20 @@ export async function fetchMyEarnings(userId: string): Promise<MemberEarningsAcc
   await supabase.rpc("sync_event_contributions");
   await supabase.rpc("schedule_member_payouts", {});
 
-  const [rawResult, affiliateResult] = await Promise.all([
+  const [rawResult, affiliateResult, paymentsResult] = await Promise.all([
     supabase.rpc("my_earnings_raw"),
     supabase.from("affiliates").select("id,invite_code,status,commission_pct").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("payments")
+      .select("id,amount_cents,currency,purpose,status,created_at,metadata")
+      .eq("user_id", userId)
+      .eq("status", "paid")
+      .order("created_at", { ascending: false }),
   ]);
 
   if (rawResult.error) throw rawResult.error;
   if (affiliateResult.error) throw affiliateResult.error;
+  if (paymentsResult.error) throw paymentsResult.error;
 
   const raw = (rawResult.data ?? {}) as RawPayload;
   const totals = raw.totals ?? {};
@@ -250,6 +297,10 @@ export async function fetchMyEarnings(userId: string): Promise<MemberEarningsAcc
     verified: Number(event.verified ?? 0),
     points: Number(event.points ?? 0),
     earningsCents: Number(event.earningsCents ?? 0),
+    completions: 0,
+    ratings: 0,
+    sharers: 0,
+    pointsByAction: {},
   }));
 
   const payouts: EarningsPayout[] = (raw.payouts ?? []).map((payout) => ({
@@ -298,6 +349,39 @@ export async function fetchMyEarnings(userId: string): Promise<MemberEarningsAcc
     previousPayoutsCents: paidCents,
   });
 
+  let eventPointsMonths: FacilitatorMonthStatementView[] = [];
+  try {
+    eventPointsMonths = await fetchFacilitatorMonthStatements(userId);
+  } catch {
+    eventPointsMonths = [];
+  }
+
+  const paymentRows: MemberPaymentRow[] = (paymentsResult.data ?? [])
+    .filter((row) => (row.metadata as Record<string, unknown> | null)?.["test"] !== "true")
+    .map((row) => {
+      const purpose = row.purpose;
+      const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+      const podName = typeof metadata["pod_title"] === "string" ? metadata["pod_title"].trim() : null;
+      return {
+        id: row.id,
+        paidAt: row.created_at,
+        amountCents: Number(row.amount_cents ?? 0),
+        currency: row.currency || "usd",
+        purpose,
+        paymentType: paymentTypeLabel(purpose),
+        planLabel: planLabel(purpose),
+        status: row.status,
+        podName: podName || null,
+      };
+    });
+
+  const payments: MemberPaymentsSummary = {
+    totalCents: paymentRows.reduce((sum, row) => sum + row.amountCents, 0),
+    subscriptionCents: paymentRows.filter((row) => !isPodPayment(row.purpose)).reduce((sum, row) => sum + row.amountCents, 0),
+    podCents: paymentRows.filter((row) => isPodPayment(row.purpose)).reduce((sum, row) => sum + row.amountCents, 0),
+    rows: paymentRows,
+  };
+
   return {
     affiliate,
     invites,
@@ -305,6 +389,8 @@ export async function fetchMyEarnings(userId: string): Promise<MemberEarningsAcc
     events,
     payouts,
     monthSeries,
+    eventPointsMonths,
+    payments,
     referralCents,
     contributionCents,
     earnedCents,

@@ -8,9 +8,17 @@ import { InviteEarnSection } from "@/components/oka/invite-earn-section";
 import { Bars, chartColors } from "@/components/oka/open-accounting-charts";
 import { Button } from "@/components/ui/button";
 import { useCurrentUserId } from "@/hooks/use-is-admin";
-import { canFollowUp, fetchMyEarnings, statusLabel } from "@/data/open-accounting/my-earnings";
+import {
+  canFollowUp,
+  fetchMyEarnings,
+  statusLabel,
+  type EarningsEvent,
+  type MemberEarningsAccount,
+} from "@/data/open-accounting/my-earnings";
 import { formatCents } from "@/lib/affiliates";
-import { POINT_RULES } from "@/lib/open-accounting/allocate";
+import { EVENT_POINTS_RULES } from "@/lib/open-accounting/event-points";
+import { monthLabel } from "@/lib/open-accounting/allocate";
+import { formatShare } from "@/lib/open-accounting/format";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
   head: () => ({
@@ -78,6 +86,15 @@ function EarningsPage() {
       ? Math.round((selectedMonth.payingCount / selectedMonth.invitedCount) * 100)
       : null;
 
+  const eventPointsMonths = data?.eventPointsMonths ?? [];
+  const hasEventPoints = eventPointsMonths.length > 0;
+  const liveForSelected = selectedMonthId
+    ? eventPointsMonths.find((row) => row.periodMonth === selectedMonthId)
+    : undefined;
+  const contributionThisMonthCents = liveForSelected
+    ? liveForSelected.allocatedCents
+    : (selectedMonth?.contributionCents ?? 0);
+
   return (
     <div className="mx-auto max-w-4xl px-6 py-12 lg:py-16">
       <InviteEarnSection />
@@ -103,6 +120,8 @@ function EarningsPage() {
             </p>
             <p className="mt-4 text-sm text-muted-foreground">Next payout {data.nextPayout.label}</p>
           </article>
+
+          <YourPayments account={data} />
 
           <section className="mt-12">
             <h2 className="font-serif text-3xl text-foreground">Your earnings</h2>
@@ -159,9 +178,16 @@ function EarningsPage() {
                   <Stat label="Earned this month" value={formatCents(selectedMonth.referralCents)} />
                   <Stat
                     label="Contribution this month"
-                    value={formatCents(selectedMonth.contributionCents)}
+                    value={formatCents(contributionThisMonthCents)}
                   />
                 </dl>
+                {liveForSelected && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Contribution uses Event points {liveForSelected.rulesVersion || EVENT_POINTS_RULES.version} (
+                    {liveForSelected.status === "finalized" ? "finalized" : "provisional"}
+                    {!EVENT_POINTS_RULES.adopted ? " preview" : ""}).
+                  </p>
+                )}
                 {data.pendingCents > 0 && (
                   <p className="mt-4 text-sm text-muted-foreground">
                     {formatCents(data.pendingCents)} is estimated and not yet approved.
@@ -227,17 +253,38 @@ function EarningsPage() {
             )}
           </section>
 
+          {hasEventPoints && <EventPointsMonthsSection account={data} />}
+
           <section className="mt-12">
             <p className="section-label">Contribution earnings</p>
             <div className="surface-card mt-4 p-6">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Eligible hosted events can earn points toward the contributor reward pool. Points stay visible here, and approved dollars appear after conversion.
-                Point rules: {POINT_RULES.perHostedEvent} per hosted event and {POINT_RULES.perVerifiedAttendee} per verified attendee.
+                Eligible hosted events earn points toward the facilitator pool. Points stay visible here; dollars appear after
+                the month statement converts them.
+                {hasEventPoints
+                  ? ` Showing Event points ${EVENT_POINTS_RULES.version}${EVENT_POINTS_RULES.adopted ? "" : " (provisional preview)"} when a statement line exists for you.`
+                  : " Legacy contribution rows remain until a statement month is available."}
               </p>
               <dl className="mt-5 grid gap-4 sm:grid-cols-3">
                 <Stat label="Events" value={String(data.events.length)} />
-                <Stat label="Points" value={String(data.events.reduce((total, event) => total + event.points, 0))} />
-                <Stat label="Approved earnings" value={formatCents(data.contributionCents)} />
+                <Stat
+                  label="Points"
+                  value={String(
+                    hasEventPoints
+                      ? eventPointsMonths.reduce((total, row) => total + row.points, 0)
+                      : data.events.reduce((total, event) => total + event.points, 0),
+                  )}
+                />
+                <Stat
+                  label="Approved earnings"
+                  value={formatCents(
+                    hasEventPoints
+                      ? eventPointsMonths
+                          .filter((row) => row.status === "finalized")
+                          .reduce((total, row) => total + row.allocatedCents, 0) || data.contributionCents
+                      : data.contributionCents,
+                  )}
+                />
               </dl>
               {data.events.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">
@@ -248,33 +295,7 @@ function EarningsPage() {
                   .
                 </p>
               ) : (
-                <div className="mt-4 max-w-full overflow-x-auto">
-                  <table className="w-full min-w-180 text-left text-sm">
-                    <thead className="text-xs uppercase tracking-widest text-muted-foreground">
-                      <tr>
-                        {["Event", "Date", "Number", "Status", "Registered", "Verified", "Points", "Earnings"].map((heading) => (
-                          <th key={heading} className="py-2 pr-3 font-medium">
-                            {heading}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.events.map((event) => (
-                        <tr key={event.id} className="border-t border-border">
-                          <td className="py-3 pr-3 font-medium text-foreground">{event.name}</td>
-                          <td className="py-3 pr-3 text-muted-foreground">{formatIsoDate(event.date)}</td>
-                          <td className="py-3 pr-3 text-muted-foreground">{event.number}</td>
-                          <td className="py-3 pr-3 text-muted-foreground">{event.status}</td>
-                          <td className="py-3 pr-3 text-muted-foreground">{event.registered}</td>
-                          <td className="py-3 pr-3 text-muted-foreground">{event.verified}</td>
-                          <td className="py-3 pr-3 text-muted-foreground">{event.points}</td>
-                          <td className="py-3 pr-3 text-foreground">{formatCents(event.earningsCents)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <EventsList events={data.events} />
               )}
             </div>
           </section>
@@ -379,6 +400,234 @@ function EarningsPage() {
       ) : null}
     </div>
   );
+}
+
+function EventPointsMonthsSection({ account }: { account: MemberEarningsAccount }) {
+  const months = account.eventPointsMonths;
+  return (
+    <section className="mt-12">
+      <p className="section-label">Event points</p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Your share of the facilitator pool by accounting month
+        {!EVENT_POINTS_RULES.adopted ? " · v1 preview until adoption" : ""}.
+      </p>
+      <ul className="mt-4 flex flex-col gap-3">
+        {months.map((row) => {
+          const shareLabel =
+            row.shareOfPoints == null
+              ? "—"
+              : formatShare(Math.round(row.shareOfPoints * 1_000), 1_000);
+          const amountLabel =
+            row.status === "finalized" ? "Final amount" : "Estimated amount";
+          return (
+            <li key={row.statementId} className="surface-card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-serif text-2xl text-foreground">{monthLabel(row.periodMonth)}</h3>
+                  <p className="mt-1 text-xs tracking-widest text-muted-foreground uppercase">
+                    {row.status === "finalized" ? "Finalized" : "Provisional"}
+                    {row.rulesVersion ? ` · ${row.rulesVersion}` : ""}
+                    {!EVENT_POINTS_RULES.adopted && row.status === "provisional" ? " preview" : ""}
+                  </p>
+                </div>
+                <p className="font-serif text-3xl tabular-nums text-foreground">{formatCents(row.allocatedCents)}</p>
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Credited points</dt>
+                  <dd className="mt-0.5 tabular-nums text-foreground">{row.points}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Share of points</dt>
+                  <dd className="mt-0.5 tabular-nums text-foreground">{shareLabel}</dd>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <dt className="text-xs text-muted-foreground">{amountLabel}</dt>
+                  <dd className="mt-0.5 tabular-nums text-foreground">{formatCents(row.allocatedCents)}</dd>
+                </div>
+              </dl>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function EventsList({ events }: { events: EarningsEvent[] }) {
+  const showExtras = events.some(
+    (event) =>
+      (event.completions ?? 0) > 0 ||
+      (event.ratings ?? 0) > 0 ||
+      (event.sharers ?? 0) > 0 ||
+      Object.values(event.pointsByAction ?? {}).some((value) => (value ?? 0) > 0),
+  );
+
+  return (
+    <>
+      <ul className="mt-4 flex flex-col gap-3 md:hidden">
+        {events.map((event) => (
+          <li key={event.id} className="rounded-2xl border border-border bg-background p-4 text-sm">
+            <p className="font-medium text-foreground">{event.name}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {formatIsoDate(event.date)} · {event.number} · {event.status}
+            </p>
+            <dl className="mt-3 grid grid-cols-2 gap-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">Registered</dt>
+                <dd className="tabular-nums">{event.registered}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Verified</dt>
+                <dd className="tabular-nums">{event.verified}</dd>
+              </div>
+              {(event.completions ?? 0) > 0 && (
+                <div>
+                  <dt className="text-xs text-muted-foreground">Completions</dt>
+                  <dd className="tabular-nums">{event.completions}</dd>
+                </div>
+              )}
+              {(event.sharers ?? 0) > 0 && (
+                <div>
+                  <dt className="text-xs text-muted-foreground">Sharers</dt>
+                  <dd className="tabular-nums">{event.sharers}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-xs text-muted-foreground">Points</dt>
+                <dd className="tabular-nums">{event.points}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Earnings</dt>
+                <dd className="tabular-nums font-medium">{formatCents(event.earningsCents)}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-4 hidden max-w-full overflow-x-auto md:block">
+        <table className="w-full min-w-180 text-left text-sm">
+          <thead className="text-xs uppercase tracking-widest text-muted-foreground">
+            <tr>
+              {[
+                "Event",
+                "Date",
+                "Number",
+                "Status",
+                "Registered",
+                "Verified",
+                ...(showExtras ? ["Completions", "Sharers"] : []),
+                "Points",
+                "Earnings",
+              ].map((heading) => (
+                <th key={heading} className="py-2 pr-3 font-medium">
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {events.map((event) => (
+              <tr key={event.id} className="border-t border-border">
+                <td className="py-3 pr-3 font-medium text-foreground">{event.name}</td>
+                <td className="py-3 pr-3 text-muted-foreground">{formatIsoDate(event.date)}</td>
+                <td className="py-3 pr-3 text-muted-foreground">{event.number}</td>
+                <td className="py-3 pr-3 text-muted-foreground">{event.status}</td>
+                <td className="py-3 pr-3 text-muted-foreground">{event.registered}</td>
+                <td className="py-3 pr-3 text-muted-foreground">{event.verified}</td>
+                {showExtras && (
+                  <>
+                    <td className="py-3 pr-3 text-muted-foreground">{event.completions ?? 0}</td>
+                    <td className="py-3 pr-3 text-muted-foreground">{event.sharers ?? 0}</td>
+                  </>
+                )}
+                <td className="py-3 pr-3 text-muted-foreground">{event.points}</td>
+                <td className="py-3 pr-3 text-foreground">{formatCents(event.earningsCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function YourPayments({ account }: { account: MemberEarningsAccount }) {
+  const payments = account.payments;
+  return (
+    <section className="mt-12">
+      <h2 className="font-serif text-3xl text-foreground">Your payments</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Successful payments you made to One World Family. Pending or failed charges are not listed.
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <Metric label="Total paid" value={formatCents(payments.totalCents)} note="All successful payments." />
+        <Metric label="Subscription payments" value={formatCents(payments.subscriptionCents)} note="Membership and founding payments." />
+        <Metric label="Pod payments" value={formatCents(payments.podCents)} note="Pod seat payments only." />
+      </div>
+
+      <ul className="mt-6 flex flex-col gap-3 md:hidden">
+        {payments.rows.length === 0 && (
+          <li className="surface-card p-4 text-sm text-muted-foreground">No successful payments yet.</li>
+        )}
+        {payments.rows.map((row) => (
+          <li key={row.id} className="surface-card p-4 text-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-medium text-foreground">{row.paymentType}</p>
+                <p className="text-xs text-muted-foreground">{formatPaymentDateTime(row.paidAt)} · {row.planLabel}</p>
+              </div>
+              <p className="shrink-0 font-medium tabular-nums text-foreground">{formatCents(row.amountCents)}</p>
+            </div>
+            {row.podName && <p className="mt-2 text-sm text-muted-foreground">Pod: {row.podName}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">Status: {row.status}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div className="surface-card mt-6 hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="text-xs tracking-[0.12em] text-primary uppercase">
+            <tr>
+              {["Date", "Type", "Detail", "Status", "Amount"].map((heading) => (
+                <th key={heading} className="px-4 py-3 font-medium">
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {payments.rows.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-4 text-muted-foreground">
+                  No successful payments yet.
+                </td>
+              </tr>
+            )}
+            {payments.rows.map((row) => (
+              <tr key={row.id} className="border-t border-border">
+                <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{formatPaymentDateTime(row.paidAt)}</td>
+                <td className="px-4 py-3 text-foreground">{row.paymentType}</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {row.planLabel}
+                  {row.podName ? ` · ${row.podName}` : ""}
+                </td>
+                <td className="px-4 py-3 capitalize text-muted-foreground">{row.status}</td>
+                <td className="px-4 py-3 tabular-nums text-foreground">{formatCents(row.amountCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function formatPaymentDateTime(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso || "—";
+  return date.toUTCString();
 }
 
 function YearBars({ data }: { data: { label: string; referral: number; contribution: number }[] }) {

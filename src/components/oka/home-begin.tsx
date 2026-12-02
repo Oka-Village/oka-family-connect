@@ -98,9 +98,9 @@ export function HomeForYouToday() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {showFounding && (
           <article className="surface-card p-6">
-            <p className="section-label">Founding membership</p>
+            <p className="section-label">Yearly membership</p>
             <h2 className="mt-2 font-serif text-2xl text-foreground">Support Oka&apos;s chosen family</h2>
-            <p className="mt-2 text-sm text-muted-foreground">$29 per month, or $250 once for lifetime membership.</p>
+            <p className="mt-2 text-sm text-muted-foreground">$29 per month, or $250 per year.</p>
             <Button asChild className="mt-5 rounded-full bg-sage text-cream hover:bg-sage/90">
               <Link to="/membership" search={{ session_id: undefined, kind: undefined }}>
                 See membership plans

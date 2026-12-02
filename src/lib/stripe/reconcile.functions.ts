@@ -3,6 +3,20 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type StripeCheck = { checkedAt: string | null; unmatched: number; ok: boolean };
 
+export type UnmatchedPaymentDto = { paymentIntentId: string; amountCents: number; description: string | null; createdAt: string; purpose: string; status: string };
+
+/** Admin only: Stripe payments the last reconciliation could not match to a member. Read-only. */
+export const getUnmatchedStripePayments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<UnmatchedPaymentDto[]> => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin.from("stripe_reconciliation_runs").select("summary").eq("id", 1).maybeSingle();
+    const list = ((data?.summary ?? {}) as { unmatchedPayments?: unknown }).unmatchedPayments;
+    return Array.isArray(list) ? (list as UnmatchedPaymentDto[]) : [];
+  });
+
 const THROTTLE_MS = 5 * 60 * 1000;
 
 /** Checks recorded payments against Stripe (at most every 5 minutes) before Open Accounting reads them. */

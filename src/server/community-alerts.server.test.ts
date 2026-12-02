@@ -37,7 +37,7 @@ beforeEach(() => {
     const result = table === "user_roles"
       ? { data: staff.map((user_id) => ({ user_id })) }
       : table === "profiles"
-        ? { data: { display_name: "New Member", created_at: new Date().toISOString() } }
+        ? { data: { display_name: "New Member", created_at: new Date().toISOString(), onboarded_at: new Date().toISOString() } }
         : table === "affiliate_referrals"
           ? { data: { affiliates: { user_id: "referrer" } } }
           : { count: 0 };
@@ -56,6 +56,28 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("signup-only staff email exclusions", () => {
+  it.each([
+    { display_name: null, onboarded_at: new Date().toISOString() },
+    { display_name: "Unfinished Member", onboarded_at: null },
+  ])("does not announce an incomplete signup: %o", async (profile) => {
+    mocks.from.mockImplementation((table: string) => {
+      if (table !== "profiles") throw new Error(`Unexpected table: ${table}`);
+      return {
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({ data: { ...profile, created_at: new Date().toISOString() } }),
+          }),
+        }),
+      };
+    });
+
+    await announceSignup("member");
+
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.welcome).not.toHaveBeenCalled();
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
   it.each(["danieleviathan@gmail.com", "daniel@zoe.garden"])("excludes %s case-insensitively only from the signup admin notice", async (excluded) => {
     await announceSignup("member");
     const adminSends = mocks.send.mock.calls.filter(([input]) => input.notice.subject.startsWith("New member registered"));
@@ -70,14 +92,14 @@ describe("signup-only staff email exclusions", () => {
   });
 
   it("keeps all staff recipients for a payment notice without an exclude list", async () => {
-    await emailStaff(paymentAdminNotice({ memberName: "Member", memberEmail: "member@example.com", purpose: "founding_lifetime", amountCents: 25000, currency: "usd", reference: "test-session", referrer: null }, "https://www.oneworldfamily.app/admin"));
+    await emailStaff(paymentAdminNotice({ memberName: "Member", memberEmail: "member@example.com", purpose: "founding_lifetime", paymentType: "Subscription Payment", amountCents: 25000, currency: "usd", reference: "test-session", referrer: null, status: "paid", paidAt: "2026-03-01T12:00:00.000Z" }, "https://www.oneworldfamily.app/admin?tab=paid-members"));
     expect(mocks.send.mock.calls.map(([input]) => input.to)).toEqual(staff.map((id) => emails[id]));
   });
 
   it("applies exclusions after resolving the fallback address", async () => {
     mocks.from.mockReturnValue({ select: () => ({ in: async () => ({ data: [] }) }) });
     vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "Daniel@Zoe.Garden");
-    const notice = paymentAdminNotice({ memberName: "Member", memberEmail: null, purpose: "founding_lifetime", amountCents: 25000, currency: "usd", reference: "test-session", referrer: null }, "https://www.oneworldfamily.app/admin");
+    const notice = paymentAdminNotice({ memberName: "Member", memberEmail: null, purpose: "founding_lifetime", paymentType: "Subscription Payment", amountCents: 25000, currency: "usd", reference: "test-session", referrer: null, status: "paid", paidAt: "2026-03-01T12:00:00.000Z" }, "https://www.oneworldfamily.app/admin?tab=paid-members");
     await emailStaff(notice, ["daniel@zoe.garden"]);
     expect(mocks.send).not.toHaveBeenCalled();
     await emailStaff(notice);

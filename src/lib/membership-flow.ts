@@ -15,7 +15,7 @@ export function chosenPlanToStart(selected: MembershipKind | null, agreed: boole
 }
 
 export function planName(kind: MembershipKind): string {
-  return kind === "founding" ? "the founding membership" : "the monthly membership";
+  return kind === "founding" ? "the yearly membership" : "the monthly membership";
 }
 
 export function termsPromptText(kind: MembershipKind): string {

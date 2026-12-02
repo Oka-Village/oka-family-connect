@@ -23,7 +23,7 @@ describe("membership plan-first flow", () => {
 
   it("names the chosen plan in the terms notice", () => {
     expect(termsPromptText("founding")).toBe(
-      "Please accept the membership terms to continue with the founding membership.",
+      "Please accept the membership terms to continue with the yearly membership.",
     );
     expect(termsPromptText("monthly")).toBe(
       "Please accept the membership terms to continue with the monthly membership.",

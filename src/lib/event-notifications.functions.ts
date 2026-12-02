@@ -7,6 +7,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { canEditEvent, eventDetailsUpdate } from "@/lib/event-edit";
 import { EVENT_FORMATS, EVENT_TYPES } from "@/lib/events";
 import { canChangeEventStatus } from "@/lib/event-publication";
+import { assertActiveCaller } from "@/lib/active-caller";
 
 async function callerIsStaff(supabase: SupabaseClient<Database>, userId: string) {
   const [admin, moderator] = await Promise.all([
@@ -33,6 +34,7 @@ export const notifyEventStatus = createServerFn({ method: "POST" })
     status: z.enum(["published", "unpublished", "rejected", "cancelled"]),
   }).parse(input))
   .handler(async ({ data, context }) => {
+    await assertActiveCaller(context.supabase);
     const { data: current, error: readError } = await context.supabase.from("events")
       .select("status,host_id,created_by,unpublished_schedule").eq("id", data.eventId).maybeSingle();
     if (readError || !current) throw new Error(readError?.message ?? "This event isn't available.");
@@ -83,6 +85,7 @@ export const saveEventDetails = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => detailsSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await assertActiveCaller(context.supabase);
     const { data: current, error } = await context.supabase.from("events")
       .select("id,title,event_type,format,timezone,starts_at,ends_at,capacity,description,photo_url,video_url,host_id,created_by,status")
       .eq("id", data.eventId).maybeSingle();

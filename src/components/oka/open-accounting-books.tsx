@@ -341,6 +341,21 @@ function Glance({ view }: { view: AccountingView }) {
           </div>
         ))}
       </dl>
+      <div className="mt-6 border-t border-border pt-5">
+        <h3 className="text-sm font-medium">Paid members</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Currently subscribed members. First names only.</p>
+        {view.paidMemberNames.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">No active paid subscriptions in this snapshot.</p>
+        ) : (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {view.paidMemberNames.map((member, index) => (
+              <li key={`${member.firstName}-${index}`} className="rounded-full border border-border bg-background px-3 py-1 text-sm">
+                {member.firstName}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </Card>
   );
 }
@@ -422,7 +437,7 @@ function ContributionPerformance({ view }: { view: AccountingView }) {
           <dd className="font-medium tabular-nums">{formatCount(view.community.eventsCompleted)}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3 text-sm">
-          <dt className="text-muted-foreground">Contribution points</dt>
+          <dt className="text-muted-foreground">Event / contribution points</dt>
           <dd className="font-medium tabular-nums">{formatCount(view.flow.points)}</dd>
         </div>
       </dl>
@@ -431,7 +446,7 @@ function ContributionPerformance({ view }: { view: AccountingView }) {
         name="Points"
         color={chartColors.sage}
         money={false}
-        label="Contribution points by month"
+        label="Event / contribution points by month"
       />
     </Card>
   );
@@ -746,7 +761,7 @@ function Profit({ view }: { view: AccountingView }) {
     ["Monthly memberships, recognized", formatUsd(view.recognized.monthlyCents)],
     ["Annual memberships, recognized", formatUsd(view.recognized.annualCents)],
     ["Lifetime memberships, recognized", formatUsd(view.recognized.lifetimeCents)],
-    ["Other revenue", formatUsd(view.recognized.otherCents)],
+    ["Pod payments", formatUsd(view.recognized.otherCents)],
     ["Total recognized revenue", formatUsd(view.recognized.totalCents)],
     ["Membership cash receipts", formatUsd(view.flow.monthlyCashCents + view.flow.annualCashCents + view.flow.lifetimeCashCents)],
     ["Cost of services", formatSigned(-view.performance.costOfServicesCents)],

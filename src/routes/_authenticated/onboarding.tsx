@@ -16,8 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { resolvePhotoUrl, useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
-import { useClaimInvite } from "@/lib/affiliates";
-import { AGE_RANGES, INTENTIONS } from "@/lib/profile";
+import { announceSignupOnce, useClaimInvite } from "@/lib/affiliates";
+import { AGE_RANGES } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { useMembership } from "@/hooks/use-membership";
 import { hasPaidMembership, isPaymentExempt } from "@/lib/membership";
@@ -81,6 +81,8 @@ function Onboarding() {
   const [sacredOpen, setSacredOpen] = useState(false);
   useClaimInvite(Boolean(profile));
   const [step, setStep] = useState(() => readStoredOnboardingStep() ?? 0);
+  const ensureInviteClaimed = useClaimInvite(Boolean(profile));
+  const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [draft, setDraft] = useState<Draft>({
@@ -231,6 +233,8 @@ function Onboarding() {
     trackPlatformRegistration();
     await queryClient.invalidateQueries({ queryKey: ["profile"] });
     await queryClient.invalidateQueries({ queryKey: ["profile-photo"] });
+    await ensureInviteClaimed();
+    announceSignupOnce();
     const offer = showSupportOffer(hasPaidMembership(membership.data), isPaymentExempt(profile, roles.data?.isStaff === true), profile?.trial_started_at)
       && trialState(profile?.trial_started_at, new Date(), profile?.trial_ends_at) !== "active";
     if (offer) {

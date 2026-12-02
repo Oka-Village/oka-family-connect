@@ -351,6 +351,69 @@
       "when": 1796029328023,
       "tag": "0049_tighten_pod_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796111329993,
+      "tag": "0050_protect_affiliate_rates_and_manual_self_earnings",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796111592419,
+      "tag": "0051_participant_confirmed_attendance_earnings",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796112385091,
+      "tag": "0052_selected_image_suspension_trial_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796112444368,
+      "tag": "0053_photo_guard_null_safe_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796115569777,
+      "tag": "0054_event_points_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796115608358,
+      "tag": "0055_event_points_participant_confirmation_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796124268415,
+      "tag": "0056_open_accounting_pod_and_paid_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796124885118,
+      "tag": "0057_pod_payments_full_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796187070546,
+      "tag": "0058_event_review_48h_window",
+      "breakpoints": true
     }
   ]
 }

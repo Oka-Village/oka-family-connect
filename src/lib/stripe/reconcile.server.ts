@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { stripeRequest } from "./membership.server";
-import { planReconciliation, type StripePaymentRow } from "./reconcile";
+import { planReconciliation, toUnmatchedPayments, type StripePaymentRow, type UnmatchedStripePayment } from "./reconcile";
 
 type Admin = SupabaseClient<Database>;
 type List<T> = { data: T[]; has_more: boolean };
@@ -56,7 +56,7 @@ export async function fetchStripePayments(): Promise<StripePaymentRow[]> {
     });
 }
 
-export type ReconcileSummary = { checkedAt: string; inserted: number; updated: number; unmatched: number; ok: boolean };
+export type ReconcileSummary = { checkedAt: string; inserted: number; updated: number; unmatched: number; unmatchedPayments: UnmatchedStripePayment[]; ok: boolean };
 
 export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummary> {
   const stripeRows = await fetchStripePayments();
@@ -80,8 +80,27 @@ export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummar
     for (const u of data?.users ?? []) if (u.email) emailToId.set(u.email.toLowerCase(), u.id);
     if (!data || data.users.length < 1000) break;
   }
+  // Pod Payment Links store the enrollment id in client_reference_id, not the member id.
+  const { data: enrollments } = await admin.from("pod_enrollments").select("id,user_id,pod_id,pods(id,title)");
+  const enrollmentById = new Map(
+    (enrollments ?? []).map((row) => {
+      const pod = (row as { pods?: { id?: string; title?: string } | null }).pods;
+      return [
+        row.id,
+        {
+          userId: row.user_id,
+          podId: pod?.id ?? row.pod_id,
+          podTitle: pod?.title?.trim() || null,
+        },
+      ] as const;
+    }),
+  );
   const resolveUser = (row: StripePaymentRow) => {
     if (row.clientReferenceId && profileIds.has(row.clientReferenceId)) return row.clientReferenceId;
+    if (row.clientReferenceId) {
+      const enrollment = enrollmentById.get(row.clientReferenceId);
+      if (enrollment?.userId && profileIds.has(enrollment.userId)) return enrollment.userId;
+    }
     const byEmail = row.email ? emailToId.get(row.email) : undefined;
     return byEmail && profileIds.has(byEmail) ? byEmail : null;
   };
@@ -93,16 +112,28 @@ export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummar
     if (action.type === "update") {
       const meta = { ...metaById.get(action.id), ...(action.feeCents != null ? { processing_fee_cents: action.feeCents } : {}) };
       const { error: e } = await admin.from("payments")
-        .update({ status: action.status, stripe_payment_intent_id: action.paymentIntentId, metadata: meta as Json })
+        .update({ status: action.status, stripe_payment_intent_id: action.paymentIntentId, metadata: meta as NonNullable<Json> })
         .eq("id", action.id);
       if (!e) updated++;
       continue;
     }
     const { row, purpose, userId } = action;
+    const enrollment = row.clientReferenceId ? enrollmentById.get(row.clientReferenceId) : undefined;
+    const podMeta =
+      purpose === "pod" && enrollment
+        ? {
+            ...(enrollment.podId ? { pod_id: enrollment.podId } : {}),
+            ...(enrollment.podTitle ? { pod_title: enrollment.podTitle } : {}),
+          }
+        : {};
     const { error: e } = await admin.from("payments").insert({
       user_id: userId, stripe_checkout_session_id: row.checkoutSessionId, stripe_payment_intent_id: row.paymentIntentId,
       amount_cents: row.amountCents, currency: "usd", purpose, status: row.refundedCents >= row.amountCents ? "refunded" : "paid",
-      metadata: { source: "stripe_reconciliation", ...(row.feeCents != null ? { processing_fee_cents: row.feeCents } : {}) },
+      metadata: {
+        source: "stripe_reconciliation",
+        ...(row.feeCents != null ? { processing_fee_cents: row.feeCents } : {}),
+        ...podMeta,
+      },
       created_at: row.createdAt,
     });
     if (e) continue;
@@ -118,5 +149,5 @@ export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummar
   if (inserted || updated) {
     await admin.rpc("sync_member_earnings");
   }
-  return { checkedAt: new Date().toISOString(), inserted, updated, unmatched, ok: true };
+  return { checkedAt: new Date().toISOString(), inserted, updated, unmatched, unmatchedPayments: toUnmatchedPayments(actions), ok: true };
 }

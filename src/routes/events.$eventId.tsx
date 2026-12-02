@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Check, Clock, Hourglass, Lock, MapPin, Pencil, Users, Video } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { trackEventRegistration, trackEventView } from "@/lib/meta-pixel";
 
 import { EventPageShell } from "@/components/oka/event-page-shell";
@@ -13,7 +13,8 @@ import { EventTime, ViewerTimezone } from "@/components/oka/event-time";
 import { AddToCalendarDropdown } from "@/components/oka/add-to-calendar-dropdown";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { useCurrentUserId, useIsStaff } from "@/hooks/use-is-admin";
+import { Input } from "@/components/ui/input";
+import { useCurrentUserId, useIsStaff, useRoles } from "@/hooks/use-is-admin";
 import { resolvePhotoUrl } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { notifyEventStatus, notifyRsvpConfirmed } from "@/lib/event-notifications.functions";
@@ -28,9 +29,13 @@ import { eventCallAction } from "@/lib/event-call-entry";
 import { canEditEvent } from "@/lib/event-edit";
 import { eventMeetingLink } from "@/lib/event-video";
 import { EventAttendees } from "@/components/oka/event-attendees";
+import { ConfirmEventAttendance } from "@/components/oka/confirm-event-attendance";
+import { EventReviewLink } from "@/components/oka/event-review-link";
+import { AdminEventReviews } from "@/components/oka/admin-event-reviews";
 import { EventVideo } from "@/components/oka/event-video";
 import { useEnsureInviteCode } from "@/lib/affiliates";
 import { ensureEventHostInvite } from "@/lib/affiliate-sharing.functions";
+import { addEventWalkInFn } from "@/lib/event-points.functions";
 import {
   EVENT_SELECT,
   FORMAT_LABELS,
@@ -88,6 +93,7 @@ function EventDetail() {
   const { data: uid, isPending: userPending } = useCurrentUserId();
   const eventKey = ["event", eventId, uid ?? null];
   const { data: isAdmin } = useIsStaff();
+  const { data: roles } = useRoles();
   const fetchVideoCfg = useServerFn(getVideoConfigured);
   const confirmRsvp = useServerFn(notifyRsvpConfirmed);
   const changeStatus = useServerFn(notifyEventStatus);
@@ -256,7 +262,7 @@ function EventDetail() {
             {myAffiliate.isError ? (
               <Button variant="outline" className="rounded-full" onClick={() => void myAffiliate.refetch()}>Try again</Button>
             ) : (
-              <CopyJoinLink slug={ev.join_slug} refCode={refCode} label="Copy my invite link" disabled={!refCode || myAffiliate.isFetching} />
+              <CopyJoinLink slug={ev.join_slug} refCode={refCode} eventId={ev.id} label="Copy my invite link" disabled={!refCode || myAffiliate.isFetching} />
             )}
           </div>
           {isAdmin && ev.host_id && ev.host_id !== uid && (
@@ -329,6 +335,7 @@ function EventDetail() {
           <p className="section-label mt-10">About</p>
           <p className="mt-3 whitespace-pre-line leading-relaxed text-foreground">{ev.description || "More details soon."}</p>
           <EventVideo url={ev.video_url} />
+          {uid && roles?.isAdmin && <AdminEventReviews key={ev.id} eventId={ev.id} userId={uid} />}
         </div>
 
         <aside className="grid content-start gap-5">
@@ -429,6 +436,8 @@ function EventDetail() {
           )}
 
           {(isManager || isAdmin) && <EventAttendees eventId={ev.id} title={ev.title} />}
+          {past && uid && !isManager && status === "going" && (ev.status === "published" || ev.status === "completed") && <ConfirmEventAttendance eventId={ev.id} userId={uid} />}
+          {past && uid && !isManager && status === "going" && (ev.status === "published" || ev.status === "completed") && <EventReviewLink eventId={ev.id} userId={uid} />}
           {past && (isManager || isAdmin) && <AttendanceCheckIn eventId={ev.id} />}
         </aside>
       </div>
@@ -438,12 +447,10 @@ function EventDetail() {
 
 type AttendeeRow = { user_id: string; attended: boolean; display_name: string | null };
 
-/** Host/admin attendance check-in. Feeds event_contributions.verified_attendees
- * (via public.sync_event_contributions), which is the real source for
- * contribution points on Open Accounting — there is no attendance tracking
- * anywhere else in the app. */
+/** Host/admin reported check-in remains separate from participant confirmation. */
 function AttendanceCheckIn({ eventId }: { eventId: string }) {
   const qc = useQueryClient();
+  const [walkInId, setWalkInId] = useState("");
   const attendees = useQuery({
     queryKey: ["event", eventId, "attendees"],
     queryFn: async () => {
@@ -471,13 +478,22 @@ function AttendanceCheckIn({ eventId }: { eventId: string }) {
     onError: () => toast.error("That didn't save."),
   });
 
+  const walkIn = useMutation({
+    mutationFn: (userId: string) => addEventWalkInFn({ data: { eventId, userId } }),
+    onSuccess: (row) => {
+      setWalkInId("");
+      toast.success(`Added ${row.displayName} as a walk-in.`);
+      void qc.invalidateQueries({ queryKey: ["event", eventId, "attendees"] });
+    },
+    onError: (error: Error) => toast.error(error.message || "Couldn't add that walk-in."),
+  });
+
   const rows = attendees.data ?? [];
   if (attendees.isLoading) return null;
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
       <p className="section-label">Attendance check-in</p>
-      <p className="mt-2 text-sm text-muted-foreground">Verified attendees earn contribution points on Open Accounting.</p>
       <ul className="mt-4 grid gap-2 text-sm">
         {rows.length === 0 && <p className="text-muted-foreground">No one RSVP'd as going.</p>}
         {rows.map((row) => (
@@ -496,6 +512,32 @@ function AttendanceCheckIn({ eventId }: { eventId: string }) {
           </li>
         ))}
       </ul>
+
+      <div className="mt-5 border-t border-border pt-4">
+        <p className="text-sm font-medium text-foreground">Walk-in</p>
+        <p className="mt-1 text-xs text-muted-foreground">Add a member who attended without RSVPing. Use their profile id.</p>
+        <form
+          className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const id = walkInId.trim();
+            if (!id) return;
+            walkIn.mutate(id);
+          }}
+        >
+          <Input
+            value={walkInId}
+            onChange={(event) => setWalkInId(event.target.value)}
+            placeholder="Member profile UUID"
+            className="rounded-full"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <Button type="submit" size="sm" className="rounded-full shrink-0" disabled={walkIn.isPending || !walkInId.trim()}>
+            {walkIn.isPending ? "Adding…" : "Add walk-in"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { BookOpen, Receipt, Sparkles } from "lucide-react";
+import { BookOpen, Receipt, Sparkles, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
@@ -9,6 +9,7 @@ import { AppShell } from "@/components/oka/app-shell";
 import { OpenAccountingBooks } from "@/components/oka/open-accounting-books";
 import { OpenAccountingEventPoints } from "@/components/oka/open-accounting-event-points";
 import { OpenAccountingExpenses } from "@/components/oka/open-accounting-expenses";
+import { OpenAccountingPod } from "@/components/oka/open-accounting-pod";
 import { Wordmark } from "@/components/oka/wordmark";
 import { Button } from "@/components/ui/button";
 import { useRoles } from "@/hooks/use-is-admin";
@@ -19,7 +20,7 @@ import { saveReturnTo } from "@/lib/join-link";
 import { beginSignupFlow } from "@/lib/signup-flow.functions";
 import { cn } from "@/lib/utils";
 
-const TABS = ["books", "event-points", "expenses"] as const;
+const TABS = ["books", "pod", "event-points", "expenses"] as const;
 type Tab = (typeof TABS)[number];
 
 const OG_IMAGE = `${PRODUCTION_ORIGIN}/og/open-accounting-sage.jpg`;
@@ -128,18 +129,22 @@ function OpenAccountingMemberPage() {
     { id: "books", label: "Books", icon: BookOpen },
     ...(isAdmin
       ? [
+          { id: "pod" as const, label: "Pod", icon: UsersRound },
           { id: "event-points" as const, label: "Event points", icon: Sparkles },
           { id: "expenses" as const, label: "Expenses", icon: Receipt },
         ]
       : []),
   ];
   const active: Tab =
-    tab === "expenses" && isAdmin
-      ? "expenses"
-      : tab === "event-points" && isAdmin
-        ? "event-points"
-        : "books";
-  const panelLabel = active === "books" ? "Books" : active === "event-points" ? "Event points" : "Expenses";
+    tab === "pod" && isAdmin
+      ? "pod"
+      : tab === "expenses" && isAdmin
+        ? "expenses"
+        : tab === "event-points" && isAdmin
+          ? "event-points"
+          : "books";
+  const panelLabel =
+    active === "books" ? "Books" : active === "pod" ? "Pod" : active === "event-points" ? "Event points" : "Expenses";
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:py-16">
@@ -169,6 +174,7 @@ function OpenAccountingMemberPage() {
 
       <div className="mt-10" role="tabpanel" aria-label={panelLabel}>
         {active === "books" && <OpenAccountingBooks />}
+        {active === "pod" && isAdmin && <OpenAccountingPod />}
         {active === "event-points" && isAdmin && <OpenAccountingEventPoints />}
         {active === "expenses" && isAdmin && <OpenAccountingExpenses />}
       </div>
