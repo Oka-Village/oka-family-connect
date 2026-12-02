@@ -1,2 +1,2 @@
 - Pods share card is served from __root head() (_authenticated is ssr:false).
-- welcome.tsx: optional post-trial/payment slides; membership routes there instead of /home.
+- /welcome redirects to /home?welcome=true; Home renders the optional welcome dialog with per-account browser completion, leaving trial/payment authorization unchanged.
