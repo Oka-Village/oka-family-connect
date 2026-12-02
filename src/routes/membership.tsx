@@ -186,7 +186,7 @@ function MembershipPage() {
               title="Founding"
               price="$250"
               cadence="one time"
-              badge="Founding member deal - available until November 30."
+              badge="Founding member deal."
               detail="Yours for life. No renewals. For our first members."
             />
             <PlanCard
