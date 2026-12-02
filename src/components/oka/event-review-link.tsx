@@ -5,15 +5,7 @@ import { Check, MessageSquareHeart } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { getEventReviewFn } from "@/lib/event-points.functions";
-import { accountingMonthId, isReviewWindowOpen } from "@/lib/open-accounting/event-points";
-
-function windowOpen(endsAt: string) {
-  try {
-    return isReviewWindowOpen(accountingMonthId(endsAt), new Date());
-  } catch {
-    return false;
-  }
-}
+import { isEventReviewOpen } from "@/lib/open-accounting/event-points";
 
 export function EventReviewLink({ eventId, userId }: { eventId: string; userId: string }) {
   const fetchReview = useServerFn(getEventReviewFn);
@@ -23,7 +15,7 @@ export function EventReviewLink({ eventId, userId }: { eventId: string; userId: 
   });
   if (!q.data) return null;
   const submitted = Boolean(q.data.review);
-  if (!submitted && !windowOpen(q.data.event.endsAt)) return null;
+  if (!submitted && !isEventReviewOpen(q.data.event.endsAt)) return null;
   return (
     <section aria-label="Your review" className="mt-6 border-t border-border pt-5">
       <p className="section-label">Your review</p>

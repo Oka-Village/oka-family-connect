@@ -648,8 +648,8 @@ function RulesPanel() {
       </ul>
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         Pool = eligible subscription revenue × {EVENT_POINTS_RULES.poolPercent}%. Pay is points-share across facilitators.
-        Accounting month uses Asia/Bangkok end time. Review window:{" "}
-        {EVENT_POINTS_RULES.reviewWindowDaysAfterMonthEnd} days after month end.
+        Accounting month uses Asia/Bangkok end time. Reviews close{" "}
+        {EVENT_POINTS_RULES.reviewWindowHoursAfterEvent} hours after each event ends.
       </p>
     </Card>
   );
