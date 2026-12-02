@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Infinity as InfinityIcon, CalendarDays, Loader2, LogOut } from "lucide-react";
+import { CalendarDays, CalendarRange, Loader2, LogOut } from "lucide-react";
 import { Wordmark } from "@/components/oka/wordmark";
 import { StepProgress } from "@/components/oka/onboarding-visual/step-progress";
 import { Button } from "@/components/ui/button";
@@ -31,9 +31,9 @@ export const Route = createFileRoute("/membership")({
   }),
   head: () => ({ meta: [
     { title: "Choose your membership — Oka" },
-    { name: "description", content: "Choose Oka founding membership for $250 once, or monthly membership for $29 per month." },
+    { name: "description", content: "Choose Oka yearly membership for $250 per year, or monthly membership for $29 per month." },
     { property: "og:title", content: "Your place in Oka — Membership" },
-    { property: "og:description", content: "Founding membership or monthly membership in a global chosen family." },
+    { property: "og:description", content: "Yearly membership or monthly membership in a global chosen family." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: MembershipPage,
@@ -182,12 +182,12 @@ function MembershipPage() {
             <PlanCard
               selected={selected === "founding"}
               onSelect={() => setSelected("founding")}
-              icon={<InfinityIcon className="size-6 text-sage" strokeWidth={1.5} aria-hidden />}
-              title="Founding"
+              icon={<CalendarRange className="size-6 text-sage" strokeWidth={1.5} aria-hidden />}
+              title="Yearly"
               price="$250"
-              cadence="one time"
-              badge="Founding member deal."
-              detail="Yours for life. No renewals. For our first members."
+              cadence="per year"
+              badge="Best value."
+              detail="Full access for a full year."
             />
             <PlanCard
               selected={selected === "monthly"}
@@ -200,7 +200,7 @@ function MembershipPage() {
               detail="Charged in USD each month."
             />
           </div>
-          <p className="mt-6 text-sm leading-relaxed text-muted-foreground">Founding membership ends without a refund if Oka stops operating. You may request a refund within 14 days at liran@okavillage.com; after that, it is non-refundable except where required by law. Monthly membership is $29 USD, charged each month until cancelled. Payments are securely processed by Stripe.</p>
+          <p className="mt-6 text-sm leading-relaxed text-muted-foreground">Yearly membership is $250 USD for a full year of access. You may request a refund within 14 days at liran@okavillage.com; after that, it is non-refundable except where required by law. Monthly membership is $29 USD, charged each month until cancelled. Payments are securely processed by Stripe.</p>
           <div ref={termsRef} className={`mt-5 -mx-3 rounded-xl px-3 py-3 transition-all duration-300 ${needTerms ? "bg-terracotta-tint ring-2 ring-primary" : ""}`}>
             <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed"><input type="checkbox" checked={agreed} onChange={(e) => onTermsChange(e.target.checked)} aria-describedby={needTerms ? "terms-notice" : undefined} className="mt-1 size-[22px] shrink-0 accent-sage" /><span>I agree to the membership terms above and the <Link to="/terms" target="_blank" className="underline underline-offset-4">Oka Terms of Service</Link>.</span></label>
             {needTerms && <p id="terms-notice" role="alert" className="mt-2 text-sm font-medium text-primary">{termsPromptText(selected ?? kind)}</p>}
