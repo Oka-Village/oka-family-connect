@@ -127,16 +127,16 @@ function OpenAccountingMemberPage() {
   const isAdmin = Boolean(roles?.isAdmin);
   const tabs: { id: Tab; label: string; icon: typeof BookOpen }[] = [
     { id: "books", label: "Books", icon: BookOpen },
-    { id: "pod", label: "Pod", icon: UsersRound },
     ...(isAdmin
       ? [
+          { id: "pod" as const, label: "Pod", icon: UsersRound },
           { id: "event-points" as const, label: "Event points", icon: Sparkles },
           { id: "expenses" as const, label: "Expenses", icon: Receipt },
         ]
       : []),
   ];
   const active: Tab =
-    tab === "pod"
+    tab === "pod" && isAdmin
       ? "pod"
       : tab === "expenses" && isAdmin
         ? "expenses"
@@ -174,7 +174,7 @@ function OpenAccountingMemberPage() {
 
       <div className="mt-10" role="tabpanel" aria-label={panelLabel}>
         {active === "books" && <OpenAccountingBooks />}
-        {active === "pod" && <OpenAccountingPod />}
+        {active === "pod" && isAdmin && <OpenAccountingPod />}
         {active === "event-points" && isAdmin && <OpenAccountingEventPoints />}
         {active === "expenses" && isAdmin && <OpenAccountingExpenses />}
       </div>

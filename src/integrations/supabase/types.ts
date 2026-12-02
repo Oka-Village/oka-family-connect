@@ -2212,9 +2212,15 @@ export type Database = {
           reserved: number
         }[]
       }
-      my_earnings_raw: { Args: never; Returns: Json }
-      open_accounting_paid_member_names: { Args: never; Returns: Json }
-      open_accounting_pod_payments: { Args: never; Returns: Json }
+      my_earnings_raw: { Args: Record<PropertyKey, never>; Returns: Json }
+      open_accounting_paid_member_names: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      open_accounting_pod_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       open_accounting_raw: { Args: { p_start_month: string }; Returns: Json }
       profile_is_complete: {
         Args: {

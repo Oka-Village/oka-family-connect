@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUserId } from "@/hooks/use-is-admin";
 import { getEventReviewFn, upsertEventReviewFn } from "@/lib/event-points.functions";
-import { validateReviewResponse, type EventReviewResponse } from "@/lib/open-accounting/event-points";
+import { isEventReviewOpen, validateReviewResponse, type EventReviewResponse } from "@/lib/open-accounting/event-points";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/events/$eventId_/review")({
@@ -126,6 +126,22 @@ function EventReviewPage() {
 
   const { event, eligibility } = reviewQuery.data;
 
+  if (!isEventReviewOpen(event.endsAt)) {
+    return (
+      <div className="mx-auto max-w-lg px-6 py-16">
+        <p className="section-label">After the gathering</p>
+        <h1 className="mt-2 font-serif text-3xl text-foreground">Reviews are closed</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Reviews can be shared until 48 hours after the gathering ends.
+          {reviewQuery.data.review ? " Your review was saved." : ""}
+        </p>
+        <Link to="/events/$eventId" params={{ eventId }} className="mt-4 inline-block text-sm underline">
+          Back to event
+        </Link>
+      </div>
+    );
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     const response: EventReviewResponse = {
@@ -154,7 +170,7 @@ function EventReviewPage() {
       <p className="section-label mt-6">After the gathering</p>
       <h1 className="mt-2 font-serif text-3xl text-foreground sm:text-4xl">{event.title}</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        One answer per member. You can edit while the review window is open. Your “I attended” answer is separate from
+        One answer per member. You can edit until 48 hours after the gathering ends. Your “I attended” answer is separate from
         host check-in
         {eligibility.attended ? " (you’re already marked attended)." : "."}
       </p>

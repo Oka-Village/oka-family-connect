@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { Check, Infinity as InfinityIcon, Loader2, Sparkles } from "lucide-react";
+import { CalendarRange, Check, Loader2, Sparkles } from "lucide-react";
 
 import { Wordmark } from "@/components/oka/wordmark";
 import { Button } from "@/components/ui/button";
@@ -24,10 +24,10 @@ export const Route = createFileRoute("/founding")({
   }),
   head: () => ({
     meta: [
-      { title: "Become a Founding Member — Oka · One World Family" },
-      { name: "description", content: "Join Oka as a founding member: lifetime membership for a single payment of $250." },
-      { property: "og:title", content: "Become a Founding Member of Oka" },
-      { property: "og:description", content: "One payment of $250. Membership for life in a global chosen family." },
+      { title: "Yearly Membership — Oka · One World Family" },
+      { name: "description", content: "Join Oka with yearly membership: full access for a full year for $250." },
+      { property: "og:title", content: "Yearly Membership at Oka" },
+      { property: "og:description", content: "$250 for a full year in a global chosen family." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -36,18 +36,18 @@ export const Route = createFileRoute("/founding")({
 });
 
 const TERMS = [
-  "Founding membership is a one-time payment of $250 (USD). There are no renewals and no further membership fees.",
-  "It gives one person full Oka membership for as long as the Oka platform operates. It cannot be transferred or resold.",
-  "Oka may decide at any time to stop operating. If that happens, lifetime memberships end and are not refunded.",
+  "Yearly membership is a payment of $250 (USD) for a full year of Oka membership.",
+  "It gives one person full Oka membership. It cannot be transferred or resold.",
+  "Oka may decide at any time to stop operating. If that happens, memberships end and are not refunded.",
   "Membership does not buy credits. Credits are still earned by hosting and sharing, have no cash value, and money never passes between members.",
   "You may request a full refund within 14 days of payment by writing to liran@okavillage.com. After that, the payment is non-refundable except where the law requires.",
-  "Founding membership follows the Oka Terms of Service. If your account is removed for breaking them, the membership ends without refund.",
+  "Yearly membership follows the Oka Terms of Service. If your account is removed for breaking them, the membership ends without refund.",
   "Payment is processed securely by Stripe. Oka never sees or stores your card details.",
 ];
 
 const PERKS = [
-  "Full membership for life — never renew",
-  "Founding member recognition in the community",
+  "Full membership for a full year",
+  "Member recognition in the community",
   "Everything full members unlock: homes, sessions, events, Pods",
 ];
 
@@ -118,22 +118,21 @@ function FoundingPage() {
       </header>
 
       <article className="mx-auto max-w-[680px] px-6 pb-20">
-        <p className="section-label">Founding members</p>
+        <p className="section-label">Yearly membership</p>
         <h1 className="mt-5 font-serif text-4xl leading-tight text-foreground sm:text-5xl">
           Be part of the beginning.
         </h1>
         <p className="mt-6 text-base leading-relaxed text-muted-foreground">
-          The first people to join help shape what Oka becomes. One payment, and your place in the family is kept for life.
+          The first people to join help shape what Oka becomes. One payment, and your place in the family is kept for the year ahead.
         </p>
 
         <div className="surface-card mt-10 p-6 sm:p-8">
           <div className="flex items-baseline gap-3">
             <span className="font-serif text-5xl text-foreground">$250</span>
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <InfinityIcon className="size-4 text-primary" strokeWidth={1.5} aria-hidden /> once, lifetime membership
+              <CalendarRange className="size-4 text-primary" strokeWidth={1.5} aria-hidden /> per year
             </span>
           </div>
-          <p className="mt-4 text-sm text-primary">The founding member deal is available until November 30.</p>
           <ul className="mt-6 flex flex-col gap-3">
             {PERKS.map((p) => (
               <li key={p} className="flex gap-3 text-[15px] text-foreground">
@@ -146,8 +145,8 @@ function FoundingPage() {
         {done === "paid" ? (
           <div role="status" className="surface-card mt-8 p-6 sm:p-8 text-center">
             <Sparkles className="mx-auto size-6 text-primary" strokeWidth={1.5} aria-hidden />
-            <h2 className="mt-3 font-serif text-3xl text-foreground">Welcome, founding member.</h2>
-            <p className="mt-3 text-muted-foreground">Your lifetime membership is active.</p>
+            <h2 className="mt-3 font-serif text-3xl text-foreground">Welcome to the family.</h2>
+            <p className="mt-3 text-muted-foreground">Your yearly membership is active.</p>
             <Button asChild className="mt-6 rounded-full"><Link to={afterMembershipPayment(full)}>{full ? "Go to Home" : "Continue to onboarding"}</Link></Button>
           </div>
         ) : done === "pending" ? (
@@ -178,7 +177,7 @@ function FoundingPage() {
                 className="mt-1 size-4 accent-[var(--color-terracotta)]"
               />
               <span className="text-[15px] text-foreground">
-                I have read and agree to the founding membership terms above and the{" "}
+                I have read and agree to the yearly membership terms above and the{" "}
                 <Link to="/terms" className="underline underline-offset-4" target="_blank">Oka Terms of Service</Link>.
               </span>
             </label>
@@ -193,7 +192,7 @@ function FoundingPage() {
               ) : (
                 <Button onClick={pay} disabled={!agreed || busy || signedIn === null} className="rounded-full px-8">
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                  Pay $250 and become a founding member
+                  Pay $250 and join for a year
                 </Button>
               )}
               {!agreed && <p className="mt-3 text-sm text-muted-foreground">Tick the box to continue.</p>}

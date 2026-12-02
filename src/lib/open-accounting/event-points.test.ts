@@ -12,6 +12,7 @@ import {
   facilitatorPoolCents,
   isEventPointsCutoverMonth,
   isReviewWindowOpen,
+  isEventReviewOpen,
   pointsActionLabels,
   reviewWindowClosesAt,
   scoreMemberEvent,
@@ -583,5 +584,18 @@ describe("launch-check scenarios", () => {
     ]);
     expect(totals.uniqueSharers).toBe(1);
     expect(totals.pointsByAction.share).toBe(EVENT_POINTS_RULES.share);
+  });
+});
+
+describe("48-hour event review window", () => {
+  const ends = "2026-12-03T10:00:00.000Z";
+  it("is open just before 48 hours after the event ends", () => {
+    expect(isEventReviewOpen(ends, new Date("2026-12-05T09:59:00.000Z"))).toBe(true);
+  });
+  it("closes exactly 48 hours after the event ends", () => {
+    expect(isEventReviewOpen(ends, new Date("2026-12-05T10:00:00.000Z"))).toBe(false);
+  });
+  it("is not open before the event ends", () => {
+    expect(isEventReviewOpen(ends, new Date("2026-12-03T09:59:00.000Z"))).toBe(false);
   });
 });

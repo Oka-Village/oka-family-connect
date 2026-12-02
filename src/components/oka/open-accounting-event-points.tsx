@@ -23,6 +23,9 @@ import {
 import { formatCount, formatUsd } from "@/lib/open-accounting/format";
 import { monthLabel } from "@/lib/open-accounting/allocate";
 import { cn } from "@/lib/utils";
+import { Search } from "lucide-react";
+import { matchesQuery } from "@/lib/search-match";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 function formatPercent(shareOfPoints: number) {
   if (!Number.isFinite(shareOfPoints) || shareOfPoints <= 0) return "0%";
@@ -206,6 +209,7 @@ export function OpenAccountingEventPoints() {
           <LiveActionAggregates live={live} />
 
           <EventBrowser
+            key={monthId}
             events={live?.events ?? []}
             selectedEvent={selectedEvent}
             onSelect={setSelectedEventId}
@@ -508,6 +512,16 @@ function EventBrowser({
   statement: MonthStatement;
   nameOf: (id: string) => string;
 }) {
+  const [query, setQuery] = useState("");
+  const [creator, setCreator] = useState("all");
+  const creators = useMemo(
+    () => [...new Set(events.map((e) => e.hostName).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [events],
+  );
+  const filtered = events.filter(
+    (e) => (creator === "all" || e.hostName === creator) && matchesQuery(query, [e.title]),
+  );
+  const shown = filtered.find((e) => e.eventId === selectedEvent?.eventId) ?? filtered[0] ?? null;
   return (
     <Card title="Open Accounting · Event">
       <p className="mt-2 text-sm text-muted-foreground">
@@ -516,16 +530,49 @@ function EventBrowser({
       {events.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">No eligible events in this month.</p>
       ) : (
+        <>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="relative min-w-0">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary" strokeWidth={1.5} />
+            <input
+              type="search"
+              aria-label="Search by event name"
+              placeholder="Search by event name…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-10 w-full rounded-full border border-border bg-background pl-10 pr-4 text-sm"
+            />
+          </div>
+          <Select value={creator} onValueChange={setCreator}>
+            <SelectTrigger aria-label="Filter by creator" className="h-10 rounded-full">
+              <SelectValue placeholder="All creators" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All creators</SelectItem>
+              {creators.map((name) => (
+                <SelectItem key={name} value={name}>{name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {filtered.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            No events match.{" "}
+            <button type="button" className="text-primary underline" onClick={() => { setQuery(""); setCreator("all"); }}>
+              Clear filters
+            </button>
+          </p>
+        ) : (
         <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
           <ul className="flex max-h-112 flex-col gap-2 overflow-y-auto pr-1">
-            {events.map((event) => (
+            {filtered.map((event) => (
               <li key={event.eventId}>
                 <button
                   type="button"
                   onClick={() => onSelect(event.eventId)}
                   className={cn(
                     "w-full rounded-2xl border px-3 py-3 text-left text-sm",
-                    selectedEvent?.eventId === event.eventId
+                    shown?.eventId === event.eventId
                       ? "border-transparent bg-secondary text-secondary-foreground"
                       : "border-border text-foreground",
                   )}
@@ -539,12 +586,14 @@ function EventBrowser({
             ))}
           </ul>
 
-          {selectedEvent ? (
-            <EventDetail event={selectedEvent.totals} statement={statement} nameOf={nameOf} hostName={selectedEvent.hostName} />
+          {shown ? (
+            <EventDetail event={shown.totals} statement={statement} nameOf={nameOf} hostName={shown.hostName} />
           ) : (
             <p className="text-sm text-muted-foreground">Choose an event.</p>
           )}
         </div>
+        )}
+        </>
       )}
     </Card>
   );
@@ -648,8 +697,8 @@ function RulesPanel() {
       </ul>
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         Pool = eligible subscription revenue × {EVENT_POINTS_RULES.poolPercent}%. Pay is points-share across facilitators.
-        Accounting month uses Asia/Bangkok end time. Review window:{" "}
-        {EVENT_POINTS_RULES.reviewWindowDaysAfterMonthEnd} days after month end.
+        Accounting month uses Asia/Bangkok end time. Reviews close{" "}
+        {EVENT_POINTS_RULES.reviewWindowHoursAfterEvent} hours after each event ends.
       </p>
     </Card>
   );

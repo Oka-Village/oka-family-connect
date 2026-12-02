@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Lock, Plus, Users } from "lucide-react";
+import { CalendarDays, Lock, Plus, Search, Users } from "lucide-react";
+import { matchesQuery } from "@/lib/search-match";
 
 import { EventsPodsSeg } from "@/components/oka/pods/events-pods-seg";
 import { KaomojiPill } from "@/components/oka/pods/kaomoji-pill";
@@ -48,8 +49,18 @@ export function PodsListPage() {
     queryKey: ["pods-published"],
     queryFn: () => listPublishedPods(),
   });
-  const pods = query.data?.pods ?? [];
+  const [q, setQ] = useState("");
+  const allPods = query.data?.pods ?? [];
+  const pods = allPods.filter((p) => matchesQuery(q, [p.title, p.description, p.host_name]));
   const firstOpenIdx = pods.findIndex((p) => p.paid_count < (p.capacity_members || POD_MEMBER_SEATS));
+
+  const searchBox = (
+    <label className="relative mb-4 block w-full sm:w-72">
+      <Search strokeWidth={1.5} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary" />
+      <input type="search" aria-label="Search pods" placeholder="Search pods…" value={q} onChange={(e) => setQ(e.target.value.slice(0, 100))}
+        className="h-10 w-full rounded-full border border-border bg-card pl-9 pr-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
+    </label>
+  );
 
   return (
     <div className="pods-ui pb-16">
@@ -121,12 +132,18 @@ export function PodsListPage() {
             <p className="text-sm text-[color:var(--pods-ink-fire)]" role="alert">
               Couldn’t load pods. Please try again.
             </p>
+          ) : allPods.length > 0 && pods.length === 0 ? (
+            <>
+              {searchBox}
+              <p className="text-sm text-[color:var(--pods-ink-secondary)]">No pods match “{q}”.</p>
+            </>
           ) : pods.length === 0 ? (
             <p className="text-sm text-[color:var(--pods-ink-secondary)]">
               No open pods yet.{showCreate ? " Create one to get started." : " Check back soon."}
             </p>
           ) : (
             <div className="flex flex-col gap-6">
+              {searchBox}
               {pods.map((pod, i) => (
                 <PodCard
                   key={pod.id}

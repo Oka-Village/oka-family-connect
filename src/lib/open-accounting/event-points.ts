@@ -29,6 +29,8 @@ export const EVENT_POINTS_RULES = {
   poolPercent: 25,
   poolDenominator: 100,
   reviewWindowDaysAfterMonthEnd: 7,
+  /** Members can submit or edit a review until this many hours after the event ends. */
+  reviewWindowHoursAfterEvent: 48,
   /** Flip true only after the first clean v1 finalize (cutover month M). */
   adopted: false,
 } as const;
@@ -538,6 +540,22 @@ export function reviewWindowClosesAt(monthId: string, rules = EVENT_POINTS_RULES
 
 export function isReviewWindowOpen(monthId: string, now: Date = new Date(), rules = EVENT_POINTS_RULES): boolean {
   return now.getTime() < reviewWindowClosesAt(monthId, rules).getTime();
+}
+
+/** Moment a single event's review form closes (end time, or start time when no end is set). */
+export function eventReviewClosesAt(endsAtIso: string, rules = EVENT_POINTS_RULES): Date {
+  const ends = new Date(endsAtIso).getTime();
+  if (Number.isNaN(ends)) throw new Error(`Invalid event end time ${endsAtIso}`);
+  return new Date(ends + rules.reviewWindowHoursAfterEvent * 60 * 60 * 1000);
+}
+
+export function isEventReviewOpen(endsAtIso: string, now: Date = new Date(), rules = EVENT_POINTS_RULES): boolean {
+  try {
+    const ends = new Date(endsAtIso).getTime();
+    return now.getTime() >= ends && now.getTime() < eventReviewClosesAt(endsAtIso, rules).getTime();
+  } catch {
+    return false;
+  }
 }
 
 /** Post-event form answer — self-reported attendance is stored separately from verified attendance. */

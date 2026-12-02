@@ -8,6 +8,7 @@ import {
   EVENT_POINTS_RULES,
   isEventPointsCutoverMonth,
   isReviewWindowOpen,
+  isEventReviewOpen,
   reviewWindowClosesAt,
 } from "@/lib/open-accounting/event-points";
 import { TEMPLATE_VERSION, type EventNotice, noticeText } from "@/lib/event-notifications";
@@ -278,13 +279,7 @@ export async function runEventReviewNotifications(now = new Date()) {
     if (Date.now() >= deadline) return { ok: true as const, processed, remaining: true as const };
     const endsAt = event.ends_at ?? event.starts_at;
     if (!endsAt) continue;
-    let monthId: string;
-    try {
-      monthId = accountingMonthId(endsAt);
-    } catch {
-      continue;
-    }
-    if (!isReviewWindowOpen(monthId, now)) continue;
+    if (!isEventReviewOpen(endsAt, now)) continue;
 
     const audience = await reviewAudience(event.id, event.host_id);
     const notice = reviewNotice({ title: event.title, reviewHref: reviewUrl(event.id) });

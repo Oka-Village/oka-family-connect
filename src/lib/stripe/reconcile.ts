@@ -89,3 +89,31 @@ export function planReconciliation(
   }
   return actions;
 }
+
+/** A Stripe payment no member account matched; shown to admins, never assigned. */
+export type UnmatchedStripePayment = {
+  paymentIntentId: string;
+  amountCents: number;
+  description: string | null;
+  createdAt: string;
+  purpose: ReconcilePurpose;
+  status: "paid" | "refunded";
+};
+
+export function toUnmatchedPayments(actions: ReconcileAction[]): UnmatchedStripePayment[] {
+  const out: UnmatchedStripePayment[] = [];
+  for (const action of actions) {
+    if (action.type !== "unmatched") continue;
+    const purpose = classifyPayment(action.row);
+    if (!purpose) continue;
+    out.push({
+      paymentIntentId: action.row.paymentIntentId,
+      amountCents: action.row.amountCents,
+      description: action.row.description,
+      createdAt: action.row.createdAt,
+      purpose,
+      status: targetStatus(action.row),
+    });
+  }
+  return out;
+}
