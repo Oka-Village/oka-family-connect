@@ -25,6 +25,8 @@ import {
   type OkaProfile,
   type ProfileEditSectionId,
 } from "@/lib/profile";
+import { CREDIT_VALUE_LINE, PROFILE_COMPLETION_PROMPT } from "@/components/oka/credit-pill";
+import { WELCOME_TALK_URL } from "@/lib/welcome-email";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -120,6 +122,8 @@ function ProfilePage() {
           onContinue={() => openEditor(nextIncompleteSection(profile))}
         />
 
+        {!editing && <SayHelloToGuyCard />}
+
         <div className="mt-8">
           {editing ? (
             <ProfileEditor
@@ -129,7 +133,11 @@ function ProfilePage() {
               onDone={closeEditor}
             />
           ) : (
-            <><ProfileSections profile={profile} /><MyOfferings userId={profile.id} /><MyHouses userId={profile.id} /></>
+            <>
+              <ProfileSections profile={profile} onEditSection={openEditor} />
+              <MyOfferings userId={profile.id} />
+              <MyHouses userId={profile.id} />
+            </>
           )}
         </div>
         <ContactSettings userId={profile.id} />
@@ -155,6 +163,11 @@ function PresenceBanner({ completeness, onContinue }: { completeness: number; on
               ? "Your profile is whole — the family can truly meet you."
               : `${completeness}% shared. Each detail helps the family know you a little better.`}
           </p>
+          {completeness < 100 && (
+            <p className="mt-2 text-xs text-sage-ink/80">
+              {CREDIT_VALUE_LINE}. {PROFILE_COMPLETION_PROMPT}.
+            </p>
+          )}
         </div>
         <p className="font-number text-5xl font-light leading-none text-sage">{completeness}%</p>
       </div>
@@ -169,6 +182,23 @@ function PresenceBanner({ completeness, onContinue }: { completeness: number; on
         <div className="h-full rounded-full bg-sage" style={{ width: `${completeness}%` }} />
       </div>
     </button>
+  );
+}
+
+function SayHelloToGuyCard() {
+  return (
+    <article className="mt-6 flex flex-col gap-4 rounded-3xl border border-terracotta/35 bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <h2 className="font-serif text-2xl text-foreground">Say hello to Guy</h2>
+        <p className="mt-1 text-sm font-medium text-muted-foreground">Community Care &amp; Coordination</p>
+        <p className="mt-2 text-sm text-muted-foreground">Here to help you find your way, connect, and share. Optional.</p>
+      </div>
+      <Button asChild className={cn(sageButton, "w-full shrink-0 px-6 sm:w-auto")}>
+        <a href={WELCOME_TALK_URL} target="_blank" rel="noopener noreferrer">
+          Book a welcome talk
+        </a>
+      </Button>
+    </article>
   );
 }
 

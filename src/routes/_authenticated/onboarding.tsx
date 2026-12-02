@@ -6,12 +6,14 @@ import { Camera, ChevronLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { MemberAvatar } from "@/components/oka/profile-sections";
+import { TagInput } from "@/components/oka/tag-input";
 import { GivingCircle } from "@/components/oka/onboarding-visual/giving-circle";
 import { PresencePortrait } from "@/components/oka/onboarding-visual/presence-portrait";
 import { SacredSpaceDialog } from "@/components/oka/onboarding-visual/sacred-space-dialog";
 import { StepProgress } from "@/components/oka/onboarding-visual/step-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { resolvePhotoUrl, useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { announceSignupOnce, useClaimInvite } from "@/lib/affiliates";
@@ -21,7 +23,13 @@ import { useMembership } from "@/hooks/use-membership";
 import { hasPaidMembership, isPaymentExempt } from "@/lib/membership";
 import { useRoles } from "@/hooks/use-is-admin";
 import { trialState } from "@/lib/trial-access";
-import { needsOnboardingPhoto, showSupportOffer } from "@/lib/onboarding-rules";
+import {
+  clearStoredOnboardingStep,
+  needsOnboardingPhoto,
+  readStoredOnboardingStep,
+  showSupportOffer,
+  writeStoredOnboardingStep,
+} from "@/lib/onboarding-rules";
 import { trackPlatformRegistration } from "@/lib/meta-pixel";
 import { requiredProfileContactSchema } from "@/lib/profile-contact";
 
@@ -52,6 +60,8 @@ type Draft = {
   age_range: string;
   profession: string;
   contact: string;
+  intentions: string[];
+  gift_excited_to_give: string;
 };
 
 const STEPS = ["welcome", "profile"] as const;
@@ -69,6 +79,8 @@ function Onboarding() {
   const membership = useMembership(profile?.id);
   const roles = useRoles();
   const [sacredOpen, setSacredOpen] = useState(false);
+  useClaimInvite(Boolean(profile));
+  const [step, setStep] = useState(() => readStoredOnboardingStep() ?? 0);
   const ensureInviteClaimed = useClaimInvite(Boolean(profile));
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -80,6 +92,8 @@ function Onboarding() {
     age_range: "",
     profession: "",
     contact: "",
+    intentions: [],
+    gift_excited_to_give: "",
   });
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [signedPreview, setSignedPreview] = useState<string | null>(null);
@@ -107,9 +121,15 @@ function Onboarding() {
         age_range: profile.age_range ?? "",
         profession: profile.profession ?? "",
         contact: profile.contact ?? "",
+        intentions: profile.intentions ?? [],
+        gift_excited_to_give: profile.gift_excited_to_give ?? "",
       });
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (step === 1) clearStoredOnboardingStep();
+  }, [step]);
 
   useEffect(() => {
     let alive = true;
@@ -189,6 +209,7 @@ function Onboarding() {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setSaving(false); return; }
 
+    const gift = draft.gift_excited_to_give.trim() || null;
     const { error } = await supabase
       .from("profiles")
       .update({
@@ -197,6 +218,8 @@ function Onboarding() {
         age_range: draft.age_range || null,
         profession: draft.profession.trim() || null,
         contact: contact.data,
+        intentions: draft.intentions,
+        gift_excited_to_give: gift,
         onboarded_at: new Date().toISOString(),
         ...(needsOnboardingPhoto(draft.photo_url) ? {} : { photo_url: draft.photo_url }),
       })
@@ -214,8 +237,13 @@ function Onboarding() {
     announceSignupOnce();
     const offer = showSupportOffer(hasPaidMembership(membership.data), isPaymentExempt(profile, roles.data?.isStaff === true), profile?.trial_started_at)
       && trialState(profile?.trial_started_at, new Date(), profile?.trial_ends_at) !== "active";
-    if (offer) void navigate({ to: "/membership", replace: true, search: { session_id: undefined, kind: undefined } });
-    else void navigate({ to: "/home", replace: true });
+    if (offer) {
+      writeStoredOnboardingStep(1);
+      void navigate({ to: "/membership", replace: true, search: { session_id: undefined, kind: undefined } });
+    } else {
+      clearStoredOnboardingStep();
+      void navigate({ to: "/home", replace: true });
+    }
   }
   const presence = Math.round(
     ([draft.display_name.trim(), draft.location.trim(), draft.photo_url, draft.age_range, draft.profession.trim(), draft.contact.trim()].filter(Boolean).length / 6) * 100,
@@ -324,7 +352,35 @@ function Onboarding() {
               <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
                 Phone number + area code/WhatsApp
                 <Input required value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                <span className="text-xs font-normal leading-relaxed text-muted-foreground">
+                  For urgent event or hosting contact. It is not shown on your public profile.
+                </span>
               </label>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-[15px] font-semibold">What draws you here?</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Optional — choose any, or add your own.</p>
+                  <div className="mt-2.5">
+                    <TagInput
+                      value={draft.intentions}
+                      onChange={(intentions) => setDraft((d) => ({ ...d, intentions }))}
+                      suggestions={INTENTIONS}
+                    />
+                  </div>
+                </div>
+                <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
+                  What would you love to give?
+                  <span className="text-xs font-normal text-muted-foreground">Optional — a skill, presence, or small gift.</span>
+                  <Textarea
+                    value={draft.gift_excited_to_give}
+                    onChange={(e) => setDraft((d) => ({ ...d, gift_excited_to_give: e.target.value }))}
+                    placeholder="Professional expertise, physical gifts, acts of service…"
+                    maxLength={1000}
+                    rows={3}
+                    className="rounded-[14px] border-0 bg-card text-[15px] md:rounded-2xl"
+                  />
+                </label>
+              </div>
               <div className="mt-auto flex flex-col gap-4 md:mt-0">
                 <div className="md:hidden">
                   <PresenceMeter presence={presence} />
@@ -334,9 +390,20 @@ function Onboarding() {
                     We couldn’t check your membership. <Button type="button" variant="ghost" onClick={() => { void membership.refetch(); void roles.refetch(); }}>Try again</Button>
                   </p>
                 )}
-                <Button type="submit" className="h-[54px] w-full rounded-full bg-sage text-[17px] font-semibold text-cream hover:bg-sage/90 md:h-14 md:w-auto md:self-end md:px-8 md:text-base" disabled={saving || uploading || lastStepBusy}>
-                  {saving ? "Saving…" : "Continue"}
-                </Button>
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-12 rounded-full text-[15px] text-muted-foreground hover:text-foreground md:order-1"
+                    disabled={saving || uploading || lastStepBusy}
+                    onClick={() => void finish()}
+                  >
+                    Skip for now
+                  </Button>
+                  <Button type="submit" className="h-[54px] w-full rounded-full bg-sage text-[17px] font-semibold text-cream hover:bg-sage/90 md:order-2 md:h-14 md:w-auto md:px-8 md:text-base" disabled={saving || uploading || lastStepBusy}>
+                    {saving ? "Saving…" : "Continue"}
+                  </Button>
+                </div>
               </div>
             </form>
           </div>

@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { Postcard, SPACE_ART, type SpaceId, type TapeColor } from "@/components/oka/postcard";
 import { HomeInspirations } from "@/components/oka/home-inspirations";
-import { HomeForYouToday, HomeWaysToBegin } from "@/components/oka/home-begin";
+import { HomeBeginSection, HomeForYouToday } from "@/components/oka/home-begin";
 import { HomeEvents } from "@/components/oka/home-events";
 import { HomeFeatured } from "@/components/oka/home-featured";
 import { HomeMobileHeader } from "@/components/oka/home-mobile-header";
@@ -98,11 +98,11 @@ function HomePage() {
       </header>
 
       <div className="flex flex-col gap-10 px-5 md:gap-12 md:px-0">
+        <HomeBeginSection />
+
         <HomeInspirations />
 
         <HomeForYouToday />
-
-        <HomeWaysToBegin />
 
         <HomeEvents />
 
