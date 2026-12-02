@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Infinity as InfinityIcon, CalendarDays, Loader2, LogOut } from "lucide-react";
+import { ChevronLeft, Infinity as InfinityIcon, CalendarDays, Loader2, LogOut } from "lucide-react";
 import { Wordmark } from "@/components/oka/wordmark";
 import { StepProgress } from "@/components/oka/onboarding-visual/step-progress";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { saveReturnTo } from "@/lib/join-link";
 import { beginSignupFlow } from "@/lib/signup-flow.functions";
 import { clearIntent, readIntent, resolveIntent, saveIntent } from "@/lib/membership-intent";
 import { chosenPlanToStart, planClickAction, termsPromptText } from "@/lib/membership-flow";
+import { membershipCameFromOnboarding } from "@/lib/onboarding-rules";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/meta-pixel";
 
 export const Route = createFileRoute("/membership")({
@@ -84,7 +85,11 @@ function MembershipPage() {
   }, [profile.data?.id, session_id, kind, confirm]);
   // Resume a plan chosen before the Google sign-in round-trip.
   const [selected, setSelected] = useState<MembershipKind | null>(kind);
+  const [showOnboardingBack, setShowOnboardingBack] = useState(false);
   const resumed = useRef(false);
+  useEffect(() => {
+    setShowOnboardingBack(membershipCameFromOnboarding());
+  }, []);
   useEffect(() => {
     const intent = resolveIntent(kindParam, readIntent());
     if (!intent) return;
@@ -165,7 +170,19 @@ function MembershipPage() {
   return <main className="min-h-screen bg-background px-6 pb-16 text-foreground">
     <header className="mx-auto flex max-w-[1240px] items-center justify-between py-8"><Wordmark className="h-7" />{profile.data && <Button variant="ghost" onClick={signOut} className="rounded-full"><LogOut className="size-4 text-primary" strokeWidth={1.5} />Sign out</Button>}</header>
     <section className="mx-auto max-w-[1240px]">
-      <div className="flex items-center py-2"><StepProgress filled={3} label="3 / 3" /></div>
+      <div className="flex items-center gap-3 py-2">
+        {showOnboardingBack ? (
+          <button
+            type="button"
+            aria-label="Back"
+            className="-ml-2.5 flex size-11 shrink-0 items-center justify-center"
+            onClick={() => void navigate({ to: "/onboarding", replace: true })}
+          >
+            <ChevronLeft className="size-5" strokeWidth={1.6} />
+          </button>
+        ) : null}
+        <StepProgress filled={3} label="3 / 3" />
+      </div>
       <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
         <div>
           <p className="section-label">Membership</p>

@@ -7,6 +7,8 @@ export const WELCOME_EMAIL_DELIVERY_TYPE = "welcome_email_delivery";
 export const WELCOME_WEBINAR_URL = "https://luma.com/okaoneworldfamily";
 export const WELCOME_EVENTS_URL = "https://www.oneworldfamily.app/events";
 export const WELCOME_GUY_EMAIL = "guy@okavillage.com";
+/** Optional one-on-one welcome talk booking (Guy). Shared by Home and Profile CTAs. */
+export const WELCOME_TALK_URL = "https://cal.com/guy-oka/welcome-talk";
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

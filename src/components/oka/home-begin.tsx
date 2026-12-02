@@ -1,7 +1,7 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, Check, Copy, Gift, Home, Sparkles, type LucideIcon } from "lucide-react";
+import { CalendarPlus, Check, Copy, Gift, Home, Sparkles, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,28 @@ import { hasPaidMembership } from "@/lib/membership";
 import { inviteUrl } from "@/lib/affiliate-share";
 import { claimEventInvite, peekEventJoinSlug, pickInviteCard } from "@/lib/event-invite";
 import { formatEventDate } from "@/lib/events";
+import { yourStartCoreDone, type OkaProfile } from "@/lib/profile";
+import { WELCOME_TALK_URL } from "@/lib/welcome-email";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+
+const YOUR_START_DISMISS_KEY = "oka_your_start_dismissed";
+
+function readYourStartDismissed() {
+  try {
+    return localStorage.getItem(YOUR_START_DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeYourStartDismissed() {
+  try {
+    localStorage.setItem(YOUR_START_DISMISS_KEY, "1");
+  } catch {
+    /* private mode */
+  }
+}
 
 async function hasRow(table: "skills" | "houses", uid: string) {
   const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("owner_id", uid);
@@ -103,6 +124,160 @@ export function HomeForYouToday() {
       </div>
     </section>
   );
+}
+
+function StartPill({ done, label, to }: { done: boolean; label: string; to: "/profile" | "/events" }) {
+  return (
+    <Link
+      to={to}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm transition-colors",
+        done ? "bg-sage text-cream" : "border border-border bg-card text-foreground hover:bg-card/80",
+      )}
+    >
+      {done ? <Check className="size-3.5 shrink-0" strokeWidth={2} /> : null}
+      {label}
+    </Link>
+  );
+}
+
+/** Soft line illustration for the Your start card (person, tree, suns). */
+function YourStartIllustration({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 120" className={cn("shrink-0", className)} aria-hidden="true">
+      <circle cx="78" cy="28" r="14" fill="var(--golden-tint)" />
+      <circle cx="98" cy="42" r="9" fill="var(--sage-light)" stroke="var(--sage)" strokeWidth="1.2" />
+      <path
+        d="M38 98c0-22 12-38 28-38 8 0 14 4 18 10"
+        fill="none"
+        stroke="var(--sage)"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path d="M52 58c-2-18 10-28 22-22 4 14-2 28-12 34-4 2-8 0-10-12z" fill="var(--sage)" opacity="0.85" />
+      <path d="M58 70c2-10 14-14 20-6-8 10-16 12-20 6z" fill="var(--sage-deep)" opacity="0.35" />
+      <circle cx="44" cy="72" r="10" fill="var(--terracotta-light)" />
+      <path d="M28 102c4-18 12-26 22-26s16 8 20 26" fill="var(--terracotta)" opacity="0.9" />
+      <path d="M40 70c2-8 12-10 16-2" fill="none" stroke="var(--brown)" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M36 102v-8 M56 102v-6" fill="none" stroke="var(--sand)" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Gentle start panel — parent owns dismiss/visibility. */
+function HomeYourStartPanel({ profile, onDismiss }: { profile: OkaProfile; onDismiss: () => void }) {
+  const uid = profile.id;
+  const rsvp = useQuery({
+    queryKey: ["your-start-rsvp", uid],
+    enabled: Boolean(uid),
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("event_rsvps")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", uid);
+      if (error) throw error;
+      return (count ?? 0) > 0;
+    },
+  });
+
+  const photoDone = Boolean(profile.photo_url?.trim());
+  const seekAndGiveDone =
+    (profile.intentions?.length ?? 0) > 0 &&
+    Boolean(profile.gift_excited_to_give?.trim() || profile.gift_loved_gestures?.trim());
+  const eventDone = rsvp.data === true;
+
+  const pills = (
+    <div className="flex flex-wrap gap-2">
+      <StartPill done={photoDone} label="Add your photo" to="/profile" />
+      <StartPill done={seekAndGiveDone} label="What you seek and give" to="/profile" />
+      <StartPill done={eventDone} label="Your first event" to="/events" />
+      <a
+        href={WELCOME_TALK_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center rounded-full border border-border bg-card px-3.5 py-2 text-sm text-foreground hover:bg-card/80"
+      >
+        A welcome talk · optional
+      </a>
+    </div>
+  );
+
+  const actions = (
+    <div className="flex w-full flex-col gap-3 md:w-auto md:min-w-[11.5rem] md:shrink-0">
+      <Button asChild className="h-11 w-full rounded-full bg-sage text-cream hover:bg-sage/90">
+        <Link to="/profile">Complete my profile</Link>
+      </Button>
+      <Button asChild variant="outline" className="h-11 w-full rounded-full border-sage text-sage hover:bg-sage-light/60 hover:text-sage">
+        <a href={WELCOME_TALK_URL} target="_blank" rel="noopener noreferrer">
+          Book a welcome talk
+        </a>
+      </Button>
+      <p className="text-center text-xs text-muted-foreground md:text-left">You can also find this on your profile.</p>
+    </div>
+  );
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl border border-terracotta/40 bg-sage-light p-5 md:p-7">
+      <button
+        type="button"
+        aria-label="Dismiss your start"
+        onClick={onDismiss}
+        className="absolute right-3 top-3 z-10 flex size-9 items-center justify-center rounded-full text-sage-ink/70 hover:bg-card/60 hover:text-sage-ink md:right-4 md:top-4"
+      >
+        <X className="size-4" strokeWidth={1.5} />
+      </button>
+
+      {/* Mobile: stacked */}
+      <div className="flex flex-col gap-5 pr-8 md:hidden">
+        <div>
+          <h2 className="font-serif text-2xl leading-tight text-foreground">
+            Your start{" "}
+            <span className="block text-base italic text-sage sm:inline sm:text-lg">no rush, any order</span>
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            A fuller profile helps people find you, and helps us point you to what fits.
+          </p>
+        </div>
+        {pills}
+        {actions}
+      </div>
+
+      {/* Desktop: illustration | copy+pills | CTAs */}
+      <div className="hidden items-center gap-6 pr-8 md:flex lg:gap-8">
+        <YourStartIllustration className="size-[7.5rem] lg:size-[8.5rem]" />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-serif text-3xl leading-tight text-foreground">
+            Your start <span className="text-lg italic text-sage">no rush, any order</span>
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            A fuller profile helps people find you, and helps us point you to what fits.
+          </p>
+          <div className="mt-5">{pills}</div>
+        </div>
+        {actions}
+      </div>
+    </section>
+  );
+}
+
+/** Shows Your start while relevant; otherwise the contribution checklist. */
+export function HomeBeginSection() {
+  const profile = useProfile().data;
+  const [dismissed, setDismissed] = useState(readYourStartDismissed);
+
+  const showYourStart = Boolean(profile) && !dismissed && !yourStartCoreDone(profile);
+  if (showYourStart && profile) {
+    return (
+      <HomeYourStartPanel
+        profile={profile}
+        onDismiss={() => {
+          writeYourStartDismissed();
+          setDismissed(true);
+        }}
+      />
+    );
+  }
+  return <HomeWaysToBegin />;
 }
 
 /** Checklist of first contributions, with invite link copy when available. */
