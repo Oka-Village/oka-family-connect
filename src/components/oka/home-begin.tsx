@@ -144,22 +144,16 @@ function StartPill({ done, label, to }: { done: boolean; label: string; to: "/pr
 /** Soft line illustration for the Your start card (person, tree, suns). */
 function YourStartIllustration({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className={cn("shrink-0", className)} aria-hidden="true">
-      <circle cx="78" cy="28" r="14" fill="var(--golden-tint)" />
-      <circle cx="98" cy="42" r="9" fill="var(--sage-light)" stroke="var(--sage)" strokeWidth="1.2" />
-      <path
-        d="M38 98c0-22 12-38 28-38 8 0 14 4 18 10"
-        fill="none"
-        stroke="var(--sage)"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <path d="M52 58c-2-18 10-28 22-22 4 14-2 28-12 34-4 2-8 0-10-12z" fill="var(--sage)" opacity="0.85" />
-      <path d="M58 70c2-10 14-14 20-6-8 10-16 12-20 6z" fill="var(--sage-deep)" opacity="0.35" />
-      <circle cx="44" cy="72" r="10" fill="var(--terracotta-light)" />
-      <path d="M28 102c4-18 12-26 22-26s16 8 20 26" fill="var(--terracotta)" opacity="0.9" />
-      <path d="M40 70c2-8 12-10 16-2" fill="none" stroke="var(--brown)" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M36 102v-8 M56 102v-6" fill="none" stroke="var(--sand)" strokeWidth="2" strokeLinecap="round" />
+    <svg viewBox="0 0 140 110" className={cn("shrink-0", className)} aria-hidden="true">
+      <ellipse cx="66" cy="96" rx="58" ry="7" fill="var(--sand)" opacity="0.7" />
+      <rect x="96" y="44" width="4" height="52" rx="2" fill="var(--terracotta-light)" />
+      <circle cx="98" cy="36" r="22" fill="var(--sage)" opacity="0.55" />
+      <circle cx="106" cy="30" r="6" fill="var(--sage)" opacity="0.6" />
+      <path d="M34 96c0-16 8-24 18-24s18 8 18 24z" fill="var(--terracotta)" opacity="0.9" />
+      <circle cx="52" cy="58" r="12" fill="var(--terracotta)" opacity="0.85" />
+      <path d="M45 57q3 2.5 6 0 M53 57q3 2.5 6 0 M48 63q4 2.5 8 0" fill="none" stroke="var(--brown)" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M20 30c5-4 11-3 13 0-5 4-10 4-13 0z" fill="var(--golden)" />
+      <path d="M72 18c4-3 9-2 10 1-4 3-8 3-10-1z" fill="var(--terracotta)" opacity="0.8" />
     </svg>
   );
 }
