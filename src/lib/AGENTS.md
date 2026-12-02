@@ -2,3 +2,4 @@
 - Staff email Reply-To is editable per send, validated server-side by parseReplyToEmails; empty falls back to defaults.
 - Host phones: owner-only member_contact_settings, shared only via host_contact_info() RPC. Why: keep numbers out of profile/listing reads.
 - Skills feed cards: '+N more offerings' opens a dialog listing that member's other loaded skills (others from onePerOwner). Why: hidden skills stay reachable.
+- Event/Pod search is client-side over already-loaded lists via src/lib/search-match.ts (Events keeps q in the URL). Why: search never changes visibility rules.

@@ -13,7 +13,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import { ComingSoonCard, EventListRow, FeaturedEvent, PastEventRow } from "@/components/oka/event-card";
@@ -36,6 +36,26 @@ import { groupEventSeries } from "@/lib/event-series";
 import { bucketUpcomingEvents } from "@/lib/event-schedule";
 import { PODS_UI_ENABLED } from "@/lib/pods/flags";
 import { cn } from "@/lib/utils";
+import { matchesQuery } from "@/lib/search-match";
+import { Search as SearchIcon } from "lucide-react";
+
+const eventMatches = (q: string | undefined) => (e: EventRow) =>
+  matchesQuery(q, [e.title, e.description, e.host?.display_name, TYPE_LABELS[e.event_type], FORMAT_LABELS[e.format]]);
+
+function EventSearchBox({ value, onChange }: { value: string; onChange: (v: string | undefined) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  useEffect(() => {
+    const t = setTimeout(() => { if (text !== value) onChange(text.trim() ? text.slice(0, 100) : undefined); }, 250);
+    return () => clearTimeout(t);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <label className="relative col-span-2 block min-w-0 sm:w-64">
+      <SearchIcon strokeWidth={1.5} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary" />
+      <input type="search" aria-label="Search events" placeholder="Search events…" className={`${selectCls} pl-9 sm:w-64`} value={text} onChange={(e) => setText(e.target.value)} />
+    </label>
+  );
+}
 
 const searchSchema = z.object({
   view: z.enum(["list", "calendar"]).optional().catch(undefined),
@@ -44,6 +64,7 @@ const searchSchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   month: z.string().regex(/^\d{4}-\d{2}$/).optional().catch(undefined),
+  q: z.string().optional().catch(undefined),
 });
 type Search = z.infer<typeof searchSchema>;
 
@@ -88,6 +109,7 @@ function EventsPage() {
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          <EventSearchBox value={search.q ?? ""} onChange={(q) => set({ q })} />
           <select
             aria-label="Event type"
             className={selectCls}
@@ -130,10 +152,10 @@ function EventsPage() {
               onChange={(e) => set({ to: e.target.value || undefined })}
             />
           </label>
-          {(search.type || search.format || search.from || search.to) && (
+          {(search.type || search.format || search.from || search.to || search.q) && (
             <button
               className="col-span-2 justify-self-start text-sm text-primary underline-offset-4 hover:underline"
-              onClick={() => set({ type: undefined, format: undefined, from: undefined, to: undefined })}
+              onClick={() => set({ type: undefined, format: undefined, from: undefined, to: undefined, q: undefined })}
             >
               Clear filters
             </button>
@@ -200,8 +222,9 @@ function ListView({ search }: { search: Search }) {
     queryFn: () => fetchEvents(filters, { past: true, limit: 400 }),
     enabled: showPast,
   });
-  const list = groupEventSeries(upcoming.data ?? [], "upcoming");
-  const pastList = groupEventSeries(past.data ?? [], "past");
+  const match = eventMatches(search.q);
+  const list = groupEventSeries((upcoming.data ?? []).filter(match), "upcoming");
+  const pastList = groupEventSeries((past.data ?? []).filter(match), "past");
   const featured = list[0] ?? null;
   const comingSoon = list.slice(1, 4);
   const featuredIds = new Set([featured?.event.id, ...comingSoon.map((item) => item.event.id)].filter(Boolean) as string[]);
@@ -229,7 +252,9 @@ function ListView({ search }: { search: Search }) {
 
   return (
     <div className="mt-8 space-y-12 sm:mt-10 sm:space-y-14">
-      {(upcoming.data ?? []).length === 0 ? (
+      {search.q && list.length === 0 && pastList.length === 0 ? (
+        <p className="text-muted-foreground">No events match “{search.q}”.</p>
+      ) : (upcoming.data ?? []).length === 0 ? (
         <QuietCalendar />
       ) : (
         <>
@@ -352,7 +377,7 @@ function CalendarView({ search, onMonth }: { search: Search; onMonth: (m: string
   });
   const rsvps = useRsvpMap(q.data);
   const byDay = new Map<string, EventRow[]>();
-  for (const e of q.data ?? []) {
+  for (const e of (q.data ?? []).filter(eventMatches(search.q))) {
     const k = fmt(new Date(e.starts_at), "yyyy-MM-dd");
     byDay.set(k, [...(byDay.get(k) ?? []), e]);
   }
