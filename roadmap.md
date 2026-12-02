@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Show all submitted reviews for the current event directly on its detail page to admins only; verify permissions, read-only display and browser rendering without sending emails.
+
 - [x] Fix only the eight selected security findings: verified event/home upload provenance (including existing admin-uploaded covers), private-original exclusion, public signing authorization, external preview redirects without server fetches, suspended event edits/status/account deletion, and caller-scoped trial lookup. All 69 focused tests plus nine existing financial tests pass; active-admin temporary event save/reload/unpublish/republish, guest share cover and guest event/home photos verified, fixtures removed, build OK and basic scan clear. Other findings and approved financial powers unchanged; no publishing or deep rescan.
 
 - [x] Lock affiliate financial fields to admins and block manual self-earnings; preserve Admin Credit Adjustments and admin commission/pause controls. Live guard/predicate fixture tests and Fabia's real admin rate/pause save, restoration and self-earnings rejection verified; separate ordinary-member session declined.
