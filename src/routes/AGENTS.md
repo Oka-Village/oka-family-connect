@@ -1,1 +1,2 @@
 - Pods share card is served from __root head() (_authenticated is ssr:false).
+- welcome.tsx: optional post-trial/payment slides; membership routes there instead of /home.
