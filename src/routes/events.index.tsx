@@ -32,6 +32,7 @@ import {
   fetchMyRsvps,
   type EventRow,
 } from "@/lib/events";
+import { compareActiveEvents } from "@/lib/event-live";
 import { groupEventSeries } from "@/lib/event-series";
 import { bucketUpcomingEvents } from "@/lib/event-schedule";
 import { PODS_UI_ENABLED } from "@/lib/pods/flags";
@@ -223,7 +224,9 @@ function ListView({ search }: { search: Search }) {
     enabled: showPast,
   });
   const match = eventMatches(search.q);
-  const list = groupEventSeries((upcoming.data ?? []).filter(match), "upcoming");
+  const list = groupEventSeries((upcoming.data ?? []).filter(match), "upcoming")
+    .slice()
+    .sort((a, b) => compareActiveEvents(a.event, b.event));
   const pastList = groupEventSeries((past.data ?? []).filter(match), "past");
   const featured = list[0] ?? null;
   const comingSoon = list.slice(1, 4);
