@@ -18,6 +18,7 @@ import {
   type EventType,
 } from "@/lib/events";
 import { cn } from "@/lib/utils";
+import podCover from "@/assets/pod-four-windows-warm.svg";
 
 export const LIVE_WELCOME = "Join now. You’re always welcome.";
 
@@ -106,7 +107,8 @@ function PhotoBlock({
   rounded?: string;
   priority?: boolean;
 }) {
-  const photo = useEventPhoto(path);
+  const signedPhoto = useEventPhoto(path);
+  const photo = signedPhoto ?? (!path && eventType === "pod_session" ? podCover : null);
   if (photo) {
     return <img src={photo} alt="" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" className={cn("bg-secondary object-cover object-[center_20%]", rounded, className)} />;
   }
@@ -117,7 +119,8 @@ function PhotoBlock({
 export function EventCard({ event, rsvp, seriesLabel }: { event: EventRow; rsvp?: string | undefined; seriesLabel?: string | null | undefined }) {
   const cancelled = event.status === "cancelled";
   const live = !cancelled && isEventLive(event);
-  const photo = useEventPhoto(event.photo_url);
+  const signedPhoto = useEventPhoto(event.photo_url);
+  const photo = signedPhoto ?? (!event.photo_url && event.event_type === "pod_session" ? podCover : null);
   return (
     <Link
       to="/events/$eventId"
@@ -129,7 +132,7 @@ export function EventCard({ event, rsvp, seriesLabel }: { event: EventRow; rsvp?
         cancelled && "opacity-60",
       )}
     >
-      {event.photo_url && (photo ? <img src={photo} alt="" loading="lazy" decoding="async" className="-mx-4 -mt-4 mb-4 aspect-[16/9] w-[calc(100%+2rem)] max-w-none rounded-t-2xl bg-secondary object-cover object-[center_20%]" /> : <div aria-hidden className="-mx-4 -mt-4 mb-4 aspect-[16/9] w-[calc(100%+2rem)] rounded-t-2xl bg-secondary" />)}
+      {(event.photo_url || photo) && (photo ? <img src={photo} alt="" loading="lazy" decoding="async" className="-mx-4 -mt-4 mb-4 aspect-[16/9] w-[calc(100%+2rem)] max-w-none rounded-t-2xl bg-secondary object-cover object-[center_20%]" /> : <div aria-hidden className="-mx-4 -mt-4 mb-4 aspect-[16/9] w-[calc(100%+2rem)] rounded-t-2xl bg-secondary" />)}
       <div className="font-serif text-4xl leading-none text-foreground">{new Date(event.starts_at).toLocaleDateString("en-US", { day: "numeric", timeZone: event.timezone || "UTC" })}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">

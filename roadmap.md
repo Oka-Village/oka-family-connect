@@ -115,3 +115,5 @@
 - [x] "Leave a review" button on ended events
 - [x] Review emails only for events ending after 2026-12-01 09:30 UTC
 - [ ] Create daily `event-points` schedule — waits on Publish (live site must have the cutoff first)
+
+- [x] Add shared Pod/Pod-session fallback artwork and required creation cover upload with shared client/server validation; 45 tests and build pass. Signed-in missing-photo rejection, crop/upload, saved cover on Pod and three encounters, and Pod-card readback verified; desktop/mobile fallback cards checked. All temporary Pods/events/photos removed and verified; no migration or publishing. Existing Events view excludes Pod sessions, so its fallback was not exercised there.
