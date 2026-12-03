@@ -146,12 +146,18 @@ function OpenAccountingMemberPage() {
   const [stickyTop, setStickyTop] = useState(0);
   const tabsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const header = document.querySelector("header.sticky");
-    if (!header) return;
-    const update = () => setStickyTop(header.getBoundingClientRect().height);
+    const header = document.querySelector("header.sticky") ?? document.createElement("header");
+    const update = () => {
+      const h = header.getBoundingClientRect().height;
+      const t = tabsRef.current?.getBoundingClientRect().height ?? 0;
+      setStickyTop(h);
+      document.documentElement.style.setProperty("--oa-tabs-top", `${h}px`);
+      document.documentElement.style.setProperty("--oa-sticky-offset", `${h + t}px`);
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(header);
+    if (tabsRef.current) ro.observe(tabsRef.current);
     return () => ro.disconnect();
   }, []);
   const selectTab = (id: Tab) => {
