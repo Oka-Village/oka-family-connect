@@ -7,6 +7,7 @@ import { EventInviteChip } from "@/components/oka/event-invite-chip";
 import { EventTime } from "@/components/oka/event-time";
 import { Button } from "@/components/ui/button";
 import { formatEventTimeDual } from "@/lib/event-time";
+import { isEventLive } from "@/lib/event-live";
 import { signPathBatched } from "@/lib/skills";
 import {
   FORMAT_LABELS,
@@ -17,6 +18,22 @@ import {
   type EventType,
 } from "@/lib/events";
 import { cn } from "@/lib/utils";
+
+export const LIVE_WELCOME = "Join now. You’re always welcome.";
+
+export function LiveNowBadge({ dark = false }: { dark?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.14em]",
+        dark ? "bg-golden/20 text-golden" : "bg-terracotta-tint text-terracotta-ink",
+      )}
+    >
+      <span className={cn("live-dot", dark && "live-dot-on-dark")} aria-hidden />
+      Live now
+    </span>
+  );
+}
 
 /** Soft brand tint per event type, so the schedule reads like a warm calendar. */
 export const TYPE_TINT: Record<EventType, string> = {
@@ -46,7 +63,8 @@ export function spotsText(e: EventRow) {
   return left == null ? "Open to all" : left === 0 ? "Full · waitlist open" : `${left} spot${left === 1 ? "" : "s"} left`;
 }
 
-function subscribeLabel(event: EventRow, rsvp?: string) {
+function subscribeLabel(event: EventRow, rsvp?: string, live = false) {
+  if (live) return "Join now";
   if (rsvp === "going") return "You're going";
   if (rsvp === "waitlist") return "On waitlist";
   return spotsLeft(event) === 0 ? "Join waitlist" : "Attend";
@@ -98,14 +116,16 @@ function PhotoBlock({
 /** An event rendered like an invitation card (home, day, past). */
 export function EventCard({ event, rsvp, seriesLabel }: { event: EventRow; rsvp?: string | undefined; seriesLabel?: string | null | undefined }) {
   const cancelled = event.status === "cancelled";
+  const live = !cancelled && isEventLive(event);
   const photo = useEventPhoto(event.photo_url);
   return (
     <Link
       to="/events/$eventId"
       params={{ eventId: event.id }}
       className={cn(
-        "discovery-card group flex min-h-44 flex-col rounded-2xl border border-border p-4",
+        "discovery-card group flex min-h-44 flex-col rounded-2xl border p-4",
         TYPE_TINT[event.event_type],
+        live ? "border-terracotta/50 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-terracotta)_20%,transparent)]" : "border-border",
         cancelled && "opacity-60",
       )}
     >
@@ -114,13 +134,14 @@ export function EventCard({ event, rsvp, seriesLabel }: { event: EventRow; rsvp?
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[0.7rem] uppercase tracking-widest text-primary">{TYPE_LABELS[event.event_type]}</span>
+          {live && <LiveNowBadge />}
           {cancelled && <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs text-destructive">Cancelled</span>}
           <span className="ml-auto"><RsvpBadge status={rsvp} /></span>
         </div>
         <h3 className={cn("mt-2 text-xl leading-[1.08] text-foreground", cancelled && "line-through")}>{event.title}</h3>
         {seriesLabel && <p className="mt-2 text-xs text-muted-foreground">{seriesLabel}</p>}
         <div className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground"><Clock className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.5} /><EventTime start={event.starts_at} timezone={event.timezone} /></div>
-        <p className="mt-4 text-xs text-muted-foreground">{TYPE_LABELS[event.event_type]} · {spotsText(event)}</p>
+        {live ? <p className="mt-4 text-xs text-terracotta-ink">{LIVE_WELCOME}</p> : <p className="mt-4 text-xs text-muted-foreground">{TYPE_LABELS[event.event_type]} · {spotsText(event)}</p>}
       </div>
     </Link>
   );
@@ -141,19 +162,23 @@ function HeroTime({ start, timezone }: { start: string; timezone: string | null 
   );
 }
 
-/** Next Up hero — dark brown split card matching the Events mock. */
+/** Next Up / Live hero — dark brown split card matching the Events mock. */
 export function FeaturedEvent({ event, rsvp }: { event: EventRow; rsvp?: string | undefined }) {
   const dates = eventDateParts(event.starts_at, event.timezone);
   const FormatIcon = event.format === "virtual" ? Video : MapPin;
+  const live = isEventLive(event);
   return (
-    <article className="overflow-hidden rounded-[1.75rem] bg-brown text-cream shadow-soft">
+    <article className={cn("overflow-hidden rounded-[1.75rem] bg-brown text-cream shadow-soft", live && "ring-2 ring-terracotta/60")}>
       <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <div className="order-2 flex flex-col justify-center gap-5 p-6 sm:p-8 lg:order-1 lg:p-10">
-          <p className="text-[0.7rem] uppercase tracking-[0.22em] text-cream/70">
-            Next up · {dates.heroLine} · {TYPE_LABELS[event.event_type]}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {live ? <LiveNowBadge dark /> : null}
+            <p className="text-[0.7rem] uppercase tracking-[0.22em] text-cream/70">
+              {live ? "Happening now" : "Next up"} · {dates.heroLine} · {TYPE_LABELS[event.event_type]}
+            </p>
+          </div>
           <h2 className="font-serif text-3xl leading-[1.05] text-golden sm:text-4xl lg:text-5xl">{event.title}</h2>
-          <HeroTime start={event.starts_at} timezone={event.timezone} />
+          {live ? <p className="live-welcome">{LIVE_WELCOME}</p> : <HeroTime start={event.starts_at} timezone={event.timezone} />}
           <div className="flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-cream/10 px-3 py-1.5 text-xs text-cream">
               <FormatIcon className="size-3.5" strokeWidth={1.5} />
@@ -170,7 +195,7 @@ export function FeaturedEvent({ event, rsvp }: { event: EventRow; rsvp?: string 
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button asChild className="min-h-10 rounded-full bg-golden px-6 text-brown hover:bg-golden/90">
-              <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp)}</Link>
+              <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp, live)}</Link>
             </Button>
             <EventInviteChip event={event} label="Invite a friend" dark />
           </div>
@@ -192,8 +217,9 @@ export function FeaturedEvent({ event, rsvp }: { event: EventRow; rsvp?: string 
 /** Coming soon vertical photo card. */
 export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; rsvp?: string | undefined; seriesLabel?: string | null | undefined }) {
   const dates = eventDateParts(event.starts_at, event.timezone);
+  const live = isEventLive(event);
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-border/70 bg-card shadow-soft">
+    <article className={cn("flex h-full flex-col overflow-hidden rounded-3xl border bg-card shadow-soft", live ? "border-terracotta/45" : "border-border/70")}>
       <PhotoBlock path={event.photo_url} eventType={event.event_type} rounded="rounded-none" className="aspect-[16/10] w-full" />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -203,6 +229,7 @@ export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; 
           <span className="rounded-full bg-sage-light px-2.5 py-0.5 text-[0.65rem] uppercase tracking-widest text-sage-ink">
             {TYPE_LABELS[event.event_type]}
           </span>
+          {live && <LiveNowBadge />}
         </div>
         <h3 className="font-serif text-2xl leading-tight text-foreground">
           <Link to="/events/$eventId" params={{ eventId: event.id }} className="hover:underline">
@@ -217,11 +244,12 @@ export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; 
           <Clock className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.5} />
           <EventTime start={event.starts_at} timezone={event.timezone} />
         </div>
+        {live && <p className="text-xs text-terracotta-ink">{LIVE_WELCOME}</p>}
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
           <p className="mr-auto text-xs text-muted-foreground">{spotsText(event)}</p>
           <EventInviteChip event={event} />
           <Button asChild className="min-h-10 rounded-full bg-sage-deep px-5 text-cream hover:bg-sage-dark">
-            <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp)}</Link>
+            <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp, live)}</Link>
           </Button>
         </div>
       </div>
@@ -232,8 +260,9 @@ export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; 
 /** Horizontal (desktop) / stacked (mobile) schedule row. */
 export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rsvp?: string | undefined; seriesLabel?: string | null | undefined }) {
   const dates = eventDateParts(event.starts_at, event.timezone);
+  const live = isEventLive(event);
   return (
-    <article className="rounded-2xl border border-border/60 bg-card p-4 shadow-soft md:px-5 md:py-4">
+    <article className={cn("rounded-2xl border bg-card p-4 shadow-soft md:px-5 md:py-4", live ? "border-terracotta/45" : "border-border/60")}>
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-5">
         <PhotoBlock
           path={event.photo_url}
@@ -248,6 +277,7 @@ export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
             <span className="mt-1 inline-flex rounded-full bg-sage-light px-2.5 py-0.5 text-[0.65rem] uppercase tracking-widest text-sage-ink">
               {TYPE_LABELS[event.event_type]}
             </span>
+            {live && <div className="mt-2"><LiveNowBadge /></div>}
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="font-serif text-xl leading-tight text-foreground md:text-2xl">
@@ -259,6 +289,7 @@ export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
               {FORMAT_LABELS[event.format]} · with {hostName(event.host)}
             </p>
             {seriesLabel && <p className="mt-1 text-xs text-muted-foreground">{seriesLabel}</p>}
+            {live && <p className="mt-1 text-xs text-terracotta-ink">{LIVE_WELCOME}</p>}
           </div>
           <div className="min-w-0 text-sm text-muted-foreground md:w-40 md:shrink-0">
             <EventTime start={event.starts_at} timezone={event.timezone} />
@@ -268,7 +299,7 @@ export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
             <RsvpBadge status={rsvp} />
             <EventInviteChip event={event} />
             <Button asChild className="min-h-10 rounded-full bg-sage-deep px-5 text-cream hover:bg-sage-dark">
-              <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp)}</Link>
+              <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp, live)}</Link>
             </Button>
           </div>
         </div>

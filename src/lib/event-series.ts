@@ -1,4 +1,5 @@
 import { formatEventDate, formatEventTime, utcToZonedInput } from "@/lib/events";
+import { isEventLive } from "@/lib/event-live";
 import { REPEAT_LABELS, type Repeat } from "@/lib/recurrence";
 
 /** Cadence of a materialized series. "none" is never stored here; a single event has a null cadence. */
@@ -18,6 +19,7 @@ export type SeriesEvent = {
   event_type: string;
   format: string;
   starts_at: string;
+  ends_at?: string | null;
   timezone: string | null;
   capacity: number | null;
   created_by: string | null;
@@ -146,15 +148,20 @@ function byStart(a: SeriesEvent, b: SeriesEvent): number {
 function chooseRepresentative<T extends SeriesEvent>(members: T[], mode: SeriesWhen, now: number): { event: T; when: SeriesWhen } {
   const sorted = [...members].sort(byStart);
   if (mode === "past") return { event: sorted[sorted.length - 1]!, when: "past" };
+  const live = sorted.find((event) => isEventLive(event, now));
+  if (live) return { event: live, when: "upcoming" };
   const next = sorted.find((event) => Date.parse(event.starts_at) >= now);
   if (next) return { event: next, when: "upcoming" };
   return { event: sorted[sorted.length - 1]!, when: "past" };
 }
 
-export function seriesBadge(event: Pick<SeriesEvent, "starts_at" | "timezone">, cadence: SeriesCadence, count: number, when: SeriesWhen): string {
-  const word = when === "past" ? "Last" : "Next";
+export function seriesBadge(event: Pick<SeriesEvent, "starts_at" | "ends_at" | "timezone">, cadence: SeriesCadence, count: number, when: SeriesWhen, now = Date.now()): string {
   const extra = count - 1;
   const more = extra === 1 ? "1 more date" : `${extra} more dates`;
+  if (when !== "past" && isEventLive(event, now)) {
+    return `${REPEAT_LABELS[cadence]} · Live now · ${more}`;
+  }
+  const word = when === "past" ? "Last" : "Next";
   return `${REPEAT_LABELS[cadence]} · ${word}: ${formatEventDate(event.starts_at, event.timezone)}, ${formatEventTime(event.starts_at, event.timezone)} · ${more}`;
 }
 
@@ -194,7 +201,7 @@ export function groupEventSeries<T extends SeriesEvent>(events: T[], mode: Serie
       event: series.event,
       cadence: series.cadence,
       count: series.members.length,
-      label: seriesBadge(series.event, series.cadence, series.members.length, series.when),
+      label: seriesBadge(series.event, series.cadence, series.members.length, series.when, now),
       ids: series.members.map((member) => member.id),
     });
   }
