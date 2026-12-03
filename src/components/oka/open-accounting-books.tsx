@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Bars, Donut, chartColors } from "@/components/oka/open-accounting-charts";
+import { AccountingPinnedRange } from "@/components/oka/accounting-pinned-range";
 import { fetchAccountingData, historyYears, refreshAccountingSources } from "@/data/open-accounting/live-ledger";
 import { buildAccounting, type AccountingView, type LedgerRow } from "@/data/open-accounting/views";
 import { DRAFT_POLICY, THRESHOLD_NOTE, growthPercent, type RangeKind } from "@/lib/open-accounting/allocate";
@@ -58,7 +59,8 @@ export function OpenAccountingBooks() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-        <div className="sticky top-0 z-20 -mx-1 border-b border-border bg-background/95 px-1 py-3 backdrop-blur lg:top-19">
+        <div className="-mx-1 border-b border-border px-1 py-3">
+          <AccountingPinnedRange>
           <div className="flex min-w-0 gap-2 no-scrollbar overflow-x-auto" role="group" aria-label="Reporting range">
             {(
               [
@@ -78,6 +80,7 @@ export function OpenAccountingBooks() {
               </FilterButton>
             ))}
           </div>
+          </AccountingPinnedRange>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             <p>
               {view.range.label}

@@ -196,8 +196,8 @@ async function upsertPaidPayment(
   if (sessionId) {
     const { data: existing } = await admin.from("payments").select("id, metadata").eq("stripe_checkout_session_id", sessionId).maybeSingle();
     if (existing) {
-      const meta = { ...((existing.metadata ?? {}) as Record<string, unknown>), ...feeMeta, ...podMeta };
-      await admin.from("payments").update({ status: "paid", amount_cents: amount, stripe_payment_intent_id: paymentIntent, metadata: meta as Json }).eq("id", existing.id);
+      const meta = { ...((existing.metadata ?? {}) as Record<string, unknown>), ...feeMeta };
+      await admin.from("payments").update({ status: "paid", amount_cents: amount, stripe_payment_intent_id: paymentIntent, metadata: meta as NonNullable<Json> }).eq("id", existing.id);
     } else {
       await admin.from("payments").insert({
         user_id: userId,
@@ -213,8 +213,8 @@ async function upsertPaidPayment(
   } else if (paymentIntent) {
     const { data: existing } = await admin.from("payments").select("id, metadata").eq("stripe_payment_intent_id", paymentIntent).maybeSingle();
     if (existing) {
-      const meta = { ...((existing.metadata ?? {}) as Record<string, unknown>), ...feeMeta, ...podMeta };
-      await admin.from("payments").update({ status: "paid", amount_cents: amount, metadata: meta as Json }).eq("id", existing.id);
+      const meta = { ...((existing.metadata ?? {}) as Record<string, unknown>), ...feeMeta };
+      await admin.from("payments").update({ status: "paid", amount_cents: amount, metadata: meta as NonNullable<Json> }).eq("id", existing.id);
     } else {
       await admin.from("payments").insert({
         user_id: userId,

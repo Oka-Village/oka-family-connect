@@ -21,6 +21,7 @@ export type Database = {
           id: string
           referred_user_id: string
         }
+        ComputedFields: never
         Insert: {
           affiliate_id: string
           created_at?: string
@@ -61,6 +62,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           commission_pct?: number
           created_at?: string
@@ -100,6 +102,7 @@ export type Database = {
           recipient_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -139,6 +142,7 @@ export type Database = {
           email: string
           note: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -165,6 +169,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           check_in: string
           check_out: string
@@ -174,7 +179,7 @@ export type Database = {
           house_id: string
           id?: string
           message?: string | null
-          nights?: number | null
+          nights?: never
           status?: string
           updated_at?: string
         }
@@ -187,7 +192,7 @@ export type Database = {
           house_id?: string
           id?: string
           message?: string | null
-          nights?: number | null
+          nights?: never
           status?: string
           updated_at?: string
         }
@@ -225,6 +230,7 @@ export type Database = {
           units_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -258,6 +264,7 @@ export type Database = {
           month_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           budget_cents?: number
@@ -305,6 +312,7 @@ export type Database = {
           runway_months: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closing_cash_cents?: number
           contributor_allocated_cents?: number
@@ -342,6 +350,7 @@ export type Database = {
           reference_type: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delta: number
@@ -384,6 +393,7 @@ export type Database = {
           week_number: number
           week_title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -421,6 +431,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -483,6 +494,7 @@ export type Database = {
           updated_at: string
           verified_attendees: number
         }
+        ComputedFields: never
         Insert: {
           base_points?: number
           converted_amount_cents?: number
@@ -492,7 +504,7 @@ export type Database = {
           id?: string
           rules_version?: string
           status?: string
-          total_points?: number | null
+          total_points?: never
           updated_at?: string
           verified_attendees?: number
         }
@@ -505,7 +517,7 @@ export type Database = {
           id?: string
           rules_version?: string
           status?: string
-          total_points?: number | null
+          total_points?: never
           updated_at?: string
           verified_attendees?: number
         }
@@ -532,6 +544,7 @@ export type Database = {
           event_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -568,6 +581,7 @@ export type Database = {
           venue_address: string | null
           video_link: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -604,6 +618,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           created_at?: string
@@ -651,6 +666,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string
           completed?: boolean | null
@@ -698,6 +714,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active_at_start: boolean
           event_id: string
@@ -735,15 +752,18 @@ export type Database = {
           created_at: string
           event_id: string
           id: string
+          participant_confirmed_at: string | null
           status: string
           status_changed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attended?: boolean
           created_at?: string
           event_id: string
           id?: string
+          participant_confirmed_at?: string | null
           status?: string
           status_changed_at?: string
           user_id: string
@@ -753,6 +773,7 @@ export type Database = {
           created_at?: string
           event_id?: string
           id?: string
+          participant_confirmed_at?: string | null
           status?: string
           status_changed_at?: string
           user_id?: string
@@ -781,6 +802,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -824,6 +846,7 @@ export type Database = {
           host_id: string | null
           id: string
           join_slug: string
+          photo_owner_id: string | null
           photo_url: string | null
           pod_id: string | null
           session_index: number | null
@@ -836,6 +859,7 @@ export type Database = {
           video_url: string | null
           waitlist_count: number
         }
+        ComputedFields: never
         Insert: {
           capacity?: number | null
           created_at?: string
@@ -849,6 +873,7 @@ export type Database = {
           host_id?: string | null
           id?: string
           join_slug?: string
+          photo_owner_id?: string | null
           photo_url?: string | null
           pod_id?: string | null
           session_index?: number | null
@@ -874,6 +899,7 @@ export type Database = {
           host_id?: string | null
           id?: string
           join_slug?: string
+          photo_owner_id?: string | null
           photo_url?: string | null
           pod_id?: string | null
           session_index?: number | null
@@ -913,7 +939,7 @@ export type Database = {
       facilitator_applications: {
         Row: {
           acceptance_name: string
-          answers: Json
+          answers: NonNullable<Json>
           created_at: string
           email: string
           id: string
@@ -923,9 +949,10 @@ export type Database = {
           status: string
           submitted_by: string | null
         }
+        ComputedFields: never
         Insert: {
           acceptance_name: string
-          answers?: Json
+          answers?: NonNullable<Json>
           created_at?: string
           email: string
           id?: string
@@ -937,7 +964,7 @@ export type Database = {
         }
         Update: {
           acceptance_name?: string
-          answers?: Json
+          answers?: NonNullable<Json>
           created_at?: string
           email?: string
           id?: string
@@ -964,6 +991,7 @@ export type Database = {
           undistributed_cents: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           eligible_event_count?: number
@@ -1004,6 +1032,7 @@ export type Database = {
           share_of_points: number | null
           statement_id: string
         }
+        ComputedFields: never
         Insert: {
           allocated_cents?: number
           facilitator_id: string
@@ -1055,6 +1084,7 @@ export type Database = {
           snapshot: Json | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1084,12 +1114,14 @@ export type Database = {
           lng: number | null
           location_text: string | null
           owner_id: string
+          photo_owners: NonNullable<Json>
           photos: string[]
           property_type: string
           status: string
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1100,6 +1132,7 @@ export type Database = {
           lng?: number | null
           location_text?: string | null
           owner_id: string
+          photo_owners?: NonNullable<Json>
           photos?: string[]
           property_type: string
           status?: string
@@ -1116,6 +1149,7 @@ export type Database = {
           lng?: number | null
           location_text?: string | null
           owner_id?: string
+          photo_owners?: NonNullable<Json>
           photos?: string[]
           property_type?: string
           status?: string
@@ -1140,6 +1174,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           contact_opt_in?: boolean
           created_at?: string
@@ -1179,6 +1214,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -1235,6 +1271,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_last4?: string | null
           bank_name?: string | null
@@ -1277,6 +1314,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -1315,6 +1353,7 @@ export type Database = {
           reason: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           reason?: string | null
@@ -1339,6 +1378,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -1391,6 +1431,7 @@ export type Database = {
           template_version: number
           timezone: string | null
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number
           channel: string
@@ -1453,6 +1494,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           email?: boolean
           in_app?: boolean
@@ -1486,6 +1528,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1522,19 +1565,20 @@ export type Database = {
           created_at: string
           currency: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           purpose: string
           status: string
           stripe_checkout_session_id: string | null
           stripe_payment_intent_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number | null
           created_at?: string
           currency?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           purpose: string
           status?: string
           stripe_checkout_session_id?: string | null
@@ -1546,7 +1590,7 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           purpose?: string
           status?: string
           stripe_checkout_session_id?: string | null
@@ -1565,7 +1609,7 @@ export type Database = {
       }
       pod_enrollments: {
         Row: {
-          commitments: Json
+          commitments: NonNullable<Json>
           created_at: string
           held_until: string | null
           id: string
@@ -1575,8 +1619,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          commitments?: Json
+          commitments?: NonNullable<Json>
           created_at?: string
           held_until?: string | null
           id?: string
@@ -1587,7 +1632,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          commitments?: Json
+          commitments?: NonNullable<Json>
           created_at?: string
           held_until?: string | null
           id?: string
@@ -1637,6 +1682,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capacity_members?: number
           created_at?: string
@@ -1712,7 +1758,9 @@ export type Database = {
           trial_ends_at: string | null
           trial_started_at: string | null
           updated_at: string
+          profile_is_complete: boolean | null
         }
+        ComputedFields: "profile_is_complete"
         Insert: {
           age_range?: string | null
           complimentary_access?: boolean
@@ -1779,6 +1827,7 @@ export type Database = {
           member_id: string
           question_text: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -1816,6 +1865,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -1878,6 +1928,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -1918,17 +1969,18 @@ export type Database = {
         Row: {
           id: number
           last_run_at: string
-          summary: Json
+          summary: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id?: number
           last_run_at?: string
-          summary?: Json
+          summary?: NonNullable<Json>
         }
         Update: {
           id?: number
           last_run_at?: string
-          summary?: Json
+          summary?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1943,6 +1995,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1972,6 +2025,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1993,6 +2047,7 @@ export type Database = {
           balance: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "credit_ledger_user_id_fkey"
@@ -2005,7 +2060,7 @@ export type Database = {
       }
     }
     Functions: {
-      activate_affiliate: { Args: never; Returns: string }
+      activate_affiliate: { Args: Record<PropertyKey, never>; Returns: string }
       admin_activity_log: {
         Args: { _before?: string; _limit?: number }
         Returns: {
@@ -2040,6 +2095,14 @@ export type Database = {
         Args: { p_amount_cents?: number; p_payment_id: string }
         Returns: undefined
       }
+      authorized_public_avatar_paths: {
+        Args: { _paths: string[] }
+        Returns: string[]
+      }
+      caller_is_not_suspended: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       can_read_member_image: {
         Args: { _name: string; _owner: string }
         Returns: boolean
@@ -2051,6 +2114,10 @@ export type Database = {
       }
       cancel_rsvp: { Args: { _event_id: string }; Returns: string }
       claim_referral: { Args: { _code: string }; Returns: string }
+      confirm_my_event_attendance: {
+        Args: { _event_id: string }
+        Returns: string
+      }
       confirm_pod_enrollment: {
         Args: { _enrollment_id: string; _payment_id: string }
         Returns: Json
@@ -2058,15 +2125,43 @@ export type Database = {
       ensure_event_host_invite: { Args: { _event_id: string }; Returns: string }
       finalize_event_points_statement: {
         Args: { _period_month: string }
-        Returns: Database["public"]["Tables"]["facilitator_monthly_statements"]["Row"]
+        Returns: {
+          created_at: string
+          eligible_event_count: number
+          eligible_revenue_cents: number
+          facilitator_pool_cents: number
+          finalized_at: string | null
+          id: string
+          period_month: string
+          rules_version: string
+          status: string
+          total_event_points: number
+          undistributed_cents: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "facilitator_monthly_statements"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
-      freeze_event_rsvp_at_start: { Args: { _event_id: string }; Returns: number }
-      generate_invite_code: { Args: never; Returns: string }
+      freeze_event_rsvp_at_start: {
+        Args: { _event_id: string }
+        Returns: number
+      }
+      generate_invite_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       has_event_rsvp: {
         Args: { _event_id: string; _going_only: boolean }
         Returns: boolean
       }
-      has_member_payment_access: { Args: never; Returns: boolean }
+      has_member_payment_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       has_trial_access: { Args: { _user_id: string }; Returns: boolean }
       hold_pod_enrollment: {
@@ -2088,7 +2183,7 @@ export type Database = {
         }[]
       }
       is_event_manager: { Args: { _event_id: string }; Returns: boolean }
-      is_full_member: { Args: never; Returns: boolean }
+      is_full_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       mark_event_rsvps_awaiting_reconfirmation: {
         Args: { _event_id: string }
@@ -2110,23 +2205,34 @@ export type Database = {
         }[]
       }
       my_credit_summary: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           available: number
           balance: number
           reserved: number
         }[]
       }
-      my_earnings_raw: { Args: never; Returns: Json }
-      open_accounting_paid_member_names: { Args: never; Returns: Json }
-      open_accounting_pod_payments: { Args: never; Returns: Json }
+      my_earnings_raw: { Args: Record<PropertyKey, never>; Returns: Json }
+      open_accounting_paid_member_names: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      open_accounting_pod_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       open_accounting_raw: { Args: { p_start_month: string }; Returns: Json }
       profile_is_complete: {
-        Args: { p: Database["public"]["Tables"]["profiles"]["Row"] }
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["profiles"]["Row"],
+            Database["public"]["Tables"]["profiles"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       promote_waitlist: { Args: { _event_id: string }; Returns: undefined }
-      public_event_catalog: { Args: never; Returns: Json }
+      public_event_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       public_event_preview: {
         Args: { _slug: string }
         Returns: {
@@ -2164,8 +2270,13 @@ export type Database = {
           video_url: string
         }[]
       }
-      public_houses_catalog: { Args: never; Returns: Json }
-      public_skills_catalog: { Args: never; Returns: Json }
+      public_houses_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
+      public_skills_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
+      rebuild_event_point_actions: {
+        Args: { _event_id: string }
+        Returns: undefined
+      }
+      record_event_share: { Args: { _event_id: string }; Returns: boolean }
       record_verified_membership: {
         Args: {
           _amount: number
@@ -2180,8 +2291,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      rebuild_event_point_actions: { Args: { _event_id: string }; Returns: undefined }
-      record_event_share: { Args: { _event_id: string }; Returns: boolean }
       remember_event_invite: { Args: { _slug: string }; Returns: string }
       request_booking: {
         Args: {
@@ -2202,12 +2311,18 @@ export type Database = {
         Returns: undefined
       }
       schedule_member_payouts: { Args: { p_for?: string }; Returns: number }
-      sync_event_contributions: { Args: never; Returns: undefined }
+      sync_event_contributions: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       sync_financial_snapshots: {
         Args: { p_start_month: string }
         Returns: undefined
       }
-      sync_member_earnings: { Args: never; Returns: undefined }
+      sync_member_earnings: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       sync_open_accounting: { Args: { p_as_of?: string }; Returns: undefined }
       update_booking: {
         Args: { _action: string; _booking_id: string }
@@ -2231,16 +2346,51 @@ export type Database = {
       upsert_event_review: {
         Args: {
           _comment?: string
-          _completed?: boolean | null
+          _completed?: boolean
           _event_id: string
-          _rating?: number | null
+          _rating?: number
           _self_attended: boolean
         }
-        Returns: Database["public"]["Tables"]["event_reviews"]["Row"]
+        Returns: {
+          comment: string
+          completed: boolean | null
+          created_at: string
+          event_id: string
+          id: string
+          rating: number | null
+          self_attended: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "event_reviews"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       upsert_provisional_event_points_statement: {
         Args: { _eligible_revenue_cents?: number; _period_month: string }
-        Returns: Database["public"]["Tables"]["facilitator_monthly_statements"]["Row"]
+        Returns: {
+          created_at: string
+          eligible_event_count: number
+          eligible_revenue_cents: number
+          facilitator_pool_cents: number
+          finalized_at: string | null
+          id: string
+          period_month: string
+          rules_version: string
+          status: string
+          total_event_points: number
+          undistributed_cents: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "facilitator_monthly_statements"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {

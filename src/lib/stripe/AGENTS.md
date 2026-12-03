@@ -1,0 +1,1 @@
+- Unmatched Stripe payments live only in the reconciliation summary, shown read-only to admins; never inserted into payments. Why: never assign by guess.

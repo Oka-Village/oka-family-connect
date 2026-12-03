@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Infinity as InfinityIcon, Loader2, Gift } from "lucide-react";
+import { CalendarDays, CalendarRange, Loader2, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createFoundingCheckout } from "@/lib/stripe/founding.functions";
@@ -61,13 +61,12 @@ export function SupportOkaDialog({ open, onProceed, trialStartedAt }: {
       </DialogHeader>
       <div className="grid gap-6 border-y border-border py-6 sm:grid-cols-2">
         <section className="flex flex-col">
-          <InfinityIcon className="size-6 text-primary" strokeWidth={1.5} aria-hidden />
-          <h2 className="mt-3 font-serif text-2xl">Founding membership</h2>
-          <p className="mt-3"><span className="font-serif text-4xl">$250</span><span className="ml-2 text-sm text-muted-foreground">one-time</span></p>
-          <p className="mt-3 text-sm text-primary">Founding member deal - available until November 30.</p>
-          <p className="mt-2 text-sm text-muted-foreground">Lifetime membership. No renewals.</p>
+          <CalendarRange className="size-6 text-primary" strokeWidth={1.5} aria-hidden />
+          <h2 className="mt-3 font-serif text-2xl">Yearly membership</h2>
+          <p className="mt-3"><span className="font-serif text-4xl">$250</span><span className="ml-2 text-sm text-muted-foreground">per year</span></p>
+          <p className="mt-2 text-sm text-muted-foreground">Full access for a full year.</p>
           <Button className="mt-5 rounded-full" disabled={!agreed || busy !== null} onClick={() => void pay("founding")}>
-            {busy === "founding" && <Loader2 className="size-4 animate-spin" />}Choose founding membership
+            {busy === "founding" && <Loader2 className="size-4 animate-spin" />}Choose yearly membership
           </Button>
         </section>
         <section className="flex flex-col">
@@ -80,7 +79,7 @@ export function SupportOkaDialog({ open, onProceed, trialStartedAt }: {
           </Button>
         </section>
       </div>
-      <p className="text-sm leading-relaxed text-muted-foreground">Founding membership ends without a refund if Oka stops operating. You may request a refund within 14 days at liran@okavillage.com; after that, it is non-refundable except where required by law. Monthly membership is $29 USD, charged each month until cancelled. Payments are securely processed by Stripe.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Yearly membership is $250 USD for a full year of access. You may request a refund within 14 days at liran@okavillage.com; after that, it is non-refundable except where required by law. Monthly membership is $29 USD, charged each month until cancelled. Payments are securely processed by Stripe.</p>
       <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-4 shrink-0 accent-primary" />
         <span>I agree to the membership terms above and the <Link to="/terms" target="_blank" className="underline underline-offset-4">Oka Terms of Service</Link>.</span>

@@ -27,6 +27,14 @@ export async function profileName(userId: string) {
   return { name: row?.display_name?.trim() || "A new member", createdAt: row?.created_at ?? new Date().toISOString() };
 }
 
+async function completedSignupProfile(userId: string) {
+  const { data } = await db().from("profiles").select("display_name, created_at, onboarded_at").eq("id", userId).maybeSingle();
+  const row = data as { display_name?: string | null; created_at?: string | null; onboarded_at?: string | null } | null;
+  const name = row?.display_name?.trim();
+  if (!name || !row?.onboarded_at) return null;
+  return { name, createdAt: row.created_at ?? new Date().toISOString() };
+}
+
 export async function emailOf(userId: string) {
   const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
   return error ? null : data.user?.email ?? null;
@@ -191,10 +199,12 @@ export async function announcePayment(lookup: { sessionId?: string | null; payme
   });
 }
 
-/** New registration (#1) and referral signup (#14). Only accounts created in the last 7 days qualify. */
+/** Completed registrations (#1) and referral signups (#14). Only accounts created in the last 7 days qualify. */
 export async function announceSignup(userId: string) {
   await safe("signup", async () => {
-    const { name, createdAt } = await profileName(userId);
+    const profile = await completedSignupProfile(userId);
+    if (!profile) return;
+    const { name, createdAt } = profile;
     if (Date.now() - new Date(createdAt).getTime() > 7 * 24 * 60 * 60 * 1000) return;
     const [email, referrer] = await Promise.all([emailOf(userId), referrerOf(userId)]);
 

@@ -1,7 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTodayReminder } from "@/lib/daily-reminders";
 import { dailyQuote } from "@/lib/home-content";
-import { FULL_ACCESS_OPENS_AT } from "@/lib/member-access";
 import { getMonthlyTheme } from "@/lib/monthly-theme-catalog";
 import { getQuoteThemeArt } from "@/lib/quote-theme-catalog";
 import { getReminderThemeArt } from "@/lib/reminder-theme-catalog";
@@ -18,7 +17,6 @@ const cardArtStyle = (backgroundUrl: string) => ({
 function MonthlyThemeBanner() {
   const { data } = useTheme("month");
   const month = getMonthlyTheme();
-  const daysUntilOpen = Math.max(0, Math.ceil((Date.parse(FULL_ACCESS_OPENS_AT) - Date.now()) / 86_400_000));
   const label = `This month · ${data?.title?.trim() || month.title}`;
   const body = data?.body?.trim() || month.body;
 
@@ -36,10 +34,6 @@ function MonthlyThemeBanner() {
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-sage-ink">{label}</p>
         <p className="mt-2 text-sm text-sage-ink">{body}</p>
       </div>
-      <p className="text-sage-ink">
-        <span className="font-number text-5xl font-light text-sage">{daysUntilOpen}</span>
-        <span className="ml-3 text-sm">days until the whole home opens on December 1</span>
-      </p>
     </section>
   );
 }

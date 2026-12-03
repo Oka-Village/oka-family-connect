@@ -248,9 +248,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <header className={cn("flex items-center justify-between border-b border-border px-6 py-4 lg:hidden", pathname === "/home" && "hidden")}>
-        <Link to="/home" aria-label="Oka home"><Wordmark className="text-2xl" /></Link>
+        <Link to="/home" aria-label="Oka home"><Wordmark className="h-[22px]" /></Link>
         <div className="flex items-center gap-2">
-          {profile?.profile_completed !== true && <InviteFriendCta className="px-3 text-sm" />}
+          {profile?.profile_completed !== true && <InviteFriendCta className="h-6 gap-1 px-2 text-[10px] leading-none sm:px-2.5" />}
           <NotificationsBell userId={profile?.id} />
           <AccountMenu photo={photo} name={profile?.display_name} items={items.slice(ACCOUNT_MENU_START)} onSignOut={handleSignOut} />
         </div>

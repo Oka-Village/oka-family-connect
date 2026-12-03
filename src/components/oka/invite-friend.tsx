@@ -90,7 +90,7 @@ export function InviteFriendCta({ className, compactOnLaptop = false }: { classN
         )}
         onClick={() => setOpen(true)}
       >
-        <span className="font-kaomoji" aria-hidden>
+        <span className="font-kaomoji text-[0.9em]" aria-hidden>
           (´◡`)っ✿
         </span>
         <span>Invite a friend</span>

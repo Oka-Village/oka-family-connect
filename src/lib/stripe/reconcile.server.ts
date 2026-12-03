@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { stripeRequest } from "./membership.server";
-import { planReconciliation, type StripePaymentRow } from "./reconcile";
+import { planReconciliation, toUnmatchedPayments, type StripePaymentRow, type UnmatchedStripePayment } from "./reconcile";
 
 type Admin = SupabaseClient<Database>;
 type List<T> = { data: T[]; has_more: boolean };
@@ -56,7 +56,7 @@ export async function fetchStripePayments(): Promise<StripePaymentRow[]> {
     });
 }
 
-export type ReconcileSummary = { checkedAt: string; inserted: number; updated: number; unmatched: number; ok: boolean };
+export type ReconcileSummary = { checkedAt: string; inserted: number; updated: number; unmatched: number; unmatchedPayments: UnmatchedStripePayment[]; ok: boolean };
 
 export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummary> {
   const stripeRows = await fetchStripePayments();
@@ -112,7 +112,7 @@ export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummar
     if (action.type === "update") {
       const meta = { ...metaById.get(action.id), ...(action.feeCents != null ? { processing_fee_cents: action.feeCents } : {}) };
       const { error: e } = await admin.from("payments")
-        .update({ status: action.status, stripe_payment_intent_id: action.paymentIntentId, metadata: meta as Json })
+        .update({ status: action.status, stripe_payment_intent_id: action.paymentIntentId, metadata: meta as NonNullable<Json> })
         .eq("id", action.id);
       if (!e) updated++;
       continue;
@@ -149,5 +149,5 @@ export async function reconcileWithStripe(admin: Admin): Promise<ReconcileSummar
   if (inserted || updated) {
     await admin.rpc("sync_member_earnings");
   }
-  return { checkedAt: new Date().toISOString(), inserted, updated, unmatched, ok: true };
+  return { checkedAt: new Date().toISOString(), inserted, updated, unmatched, unmatchedPayments: toUnmatchedPayments(actions), ok: true };
 }

@@ -22,6 +22,8 @@ export type PodPaymentRow = {
   paymentType: string;
   podName: string;
   firstName: string | null;
+  fullName?: string | null;
+  unmatched?: boolean;
 };
 
 export type PaidMemberName = { firstName: string };
@@ -94,7 +96,6 @@ export async function refreshAccountingSources(): Promise<StripeCheck> {
     const monthId = accountingMonthId(new Date().toISOString());
     await supabase.rpc("upsert_provisional_event_points_statement", {
       _period_month: monthId,
-      _eligible_revenue_cents: null,
     });
   } catch {
     // Tables/RPCs may not be applied yet on older environments.
@@ -164,6 +165,7 @@ export async function fetchPodPaymentRows(): Promise<PodPaymentRow[]> {
       paymentType: String(row.paymentType || "Pod Payment"),
       podName: String(row.podName || "Pod"),
       firstName: row.firstName?.trim() || null,
+      fullName: row.fullName?.trim() || null,
     }));
   } catch {
     return [];

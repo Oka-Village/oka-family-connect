@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyPayment, planReconciliation, type StripePaymentRow, type DbPaymentRow } from "./reconcile";
+import { classifyPayment, planReconciliation, toUnmatchedPayments, type StripePaymentRow, type DbPaymentRow } from "./reconcile";
 
 const base: StripePaymentRow = {
   paymentIntentId: "pi_1", checkoutSessionId: "cs_1", clientReferenceId: "user-1", email: "a@x.com",
@@ -48,5 +48,14 @@ describe("planReconciliation", () => {
     expect(planReconciliation([podRow], [], resolveEnrollment)).toEqual([
       { type: "insert", row: podRow, purpose: "pod", userId: "user-pod" },
     ]);
+  });
+});
+
+describe("toUnmatchedPayments", () => {
+  it("lists unmatched pod payments without assigning them", () => {
+    const row = { paymentIntentId: "pi_u", checkoutSessionId: "cs_u", clientReferenceId: null, email: "x@y.z", amountCents: 17500, description: "Oka Pod (one-time)", succeeded: true, refundedCents: 0, feeCents: null, createdAt: "2026-11-14T00:00:00.000Z" };
+    const actions = planReconciliation([row], [], () => null);
+    expect(toUnmatchedPayments(actions)).toEqual([{ paymentIntentId: "pi_u", amountCents: 17500, description: "Oka Pod (one-time)", createdAt: "2026-11-14T00:00:00.000Z", purpose: "pod", status: "paid" }]);
+    expect(actions.some((a) => a.type === "insert")).toBe(false);
   });
 });

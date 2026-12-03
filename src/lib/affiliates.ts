@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -45,8 +45,8 @@ export function formatCents(cents: number) {
  */
 const SIGNUP_ANNOUNCED_KEY = "oka_signup_announced";
 
-/** Lets the server send new-member and referral-join alerts; it ignores accounts older than a week. */
-function announceSignupOnce() {
+/** Call only after onboarding saves the member's name; the server also verifies completion. */
+export function announceSignupOnce() {
   try {
     if (sessionStorage.getItem(SIGNUP_ANNOUNCED_KEY)) return;
     sessionStorage.setItem(SIGNUP_ANNOUNCED_KEY, "1");
@@ -56,24 +56,34 @@ function announceSignupOnce() {
 
 export const EVENT_REF_KEY = "oka_event_ref";
 
+/** Claims an invitation without announcing the signup before the profile is complete. */
 export function useClaimInvite(enabled: boolean) {
   const qc = useQueryClient();
-  const ran = useRef(false);
-  useEffect(() => {
-    if (!enabled || ran.current) return;
-    let code: string | null = null;
-    try { code = localStorage.getItem(INVITE_KEY); } catch { return; }
-    if (!code) { ran.current = true; announceSignupOnce(); return; }
-    ran.current = true;
-    void supabase.rpc("claim_referral", { _code: code }).then(({ data, error }) => {
-      if (error) { ran.current = false; return; } // keep the code and retry on next visit
+  const claiming = useRef<Promise<void> | null>(null);
+  const claim = useCallback(() => {
+    if (claiming.current) return claiming.current;
+    claiming.current = (async () => {
+      let code: string | null = null;
+      try { code = localStorage.getItem(INVITE_KEY); } catch { return; }
+      if (!code) return;
+      const { data, error } = await supabase.rpc("claim_referral", { _code: code });
+      if (error) {
+        claiming.current = null; // keep the code and retry on the next visit or profile save
+        return;
+      }
       try { localStorage.removeItem(INVITE_KEY); } catch { /* ignore */ }
-      announceSignupOnce();
       if (data === "claimed") {
         toast.success("Welcome — you joined through a friend's invitation");
         void qc.invalidateQueries({ queryKey: ["affiliate"] });
       }
-    });
-  }, [enabled, qc]);
+    })();
+    return claiming.current;
+  }, [qc]);
+
+  useEffect(() => {
+    if (enabled) void claim();
+  }, [enabled, claim]);
+
+  return claim;
 }
 

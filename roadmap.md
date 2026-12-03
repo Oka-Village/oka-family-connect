@@ -1,5 +1,14 @@
 # Roadmap
 
+- [x] Convert post-trial/payment welcome slides to a dismissible Home popup; seven tests and build pass. Requester's signed-in desktop/740px/mobile checks verified Continue/Back, booking link, Explore, Skip, discovery navigation and persisted browser completion; no payments, emails or database test rows.
+
+- [x] Show current-event reviews directly on event details to admins only with member names, ratings, comments and reported attendance; 37 tests pass, real temporary-admin review read/reload and desktop/mobile rendering verified, guest/member view hidden, build OK. No real-member emails sent; disposable test account and its cascading review/role records are automatically removed at turn end by the test-account lifecycle.
+
+- [x] Fix only the eight selected security findings: verified event/home upload provenance (including existing admin-uploaded covers), private-original exclusion, public signing authorization, external preview redirects without server fetches, suspended event edits/status/account deletion, and caller-scoped trial lookup. All 69 focused tests plus nine existing financial tests pass; active-admin temporary event save/reload/unpublish/republish, guest share cover and guest event/home photos verified, fixtures removed, build OK and basic scan clear. Other findings and approved financial powers unchanged; no publishing or deep rescan.
+
+- [x] Lock affiliate financial fields to admins and block manual self-earnings; preserve Admin Credit Adjustments and admin commission/pause controls. Live guard/predicate fixture tests and Fabia's real admin rate/pause save, restoration and self-earnings rejection verified; separate ordinary-member session declined.
+- [x] Require participants to confirm their own attendance before it counts toward host earnings; host check-in remains separate. Eight database-function fixture tests and Fabia's real participant click/save/refresh verified with a removed temporary event; direct timestamp forgery rejected. All 17 focused tests pass, build OK; three scoped critical findings resolved, community-credit finding intentionally unchanged. New confirmation UI requires publishing; shared database rules already apply. No historical earnings rewritten.
+
 - [x] Open Pod registration and payment by default (VITE_POD_REGISTRATION=closed stops new sign-ups) and fix the join route so /pods/$podId/join renders the join page instead of the Pod detail page; 38 Pods tests pass including a route-nesting guard, and Fabia's signed-in walk from the list through commitments to the Stripe step shows "Pay with Stripe" with no page errors. No real Stripe checkout was started and no seat was held.
 
 - [x] Add host/admin Pod editing for details and three existing encounters using an atomic caller-scoped RPC; 43 focused tests and build pass. Fabia's signed-in edit, changed-name save and fresh reload verified, original name restored, and 390/718/1280px forms checked without overflow. Host/other-member access covered by tests and database authorization, not separate-account browser sessions. No publishing or member notifications.
@@ -101,3 +110,8 @@
 
 - [x] Founding member page ($250 lifetime, Stripe)
 - [x] Stop shared event links from auto-opening the video call: members land on the event page and join only by clicking; external meeting links shown first; 21 focused tests passed and real signed-in shared-link click verified (no call opened, Join room button present, explicit click opens the room).
+
+## Event Points automation
+- [x] "Leave a review" button on ended events
+- [x] Review emails only for events ending after 2026-12-01 09:30 UTC
+- [ ] Create daily `event-points` schedule — waits on Publish (live site must have the cutoff first)

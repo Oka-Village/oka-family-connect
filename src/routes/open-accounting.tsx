@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { BookOpen, Receipt, Sparkles, UsersRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { AppLoading } from "@/components/oka/app-loading";
@@ -127,22 +127,47 @@ function OpenAccountingMemberPage() {
   const isAdmin = Boolean(roles?.isAdmin);
   const tabs: { id: Tab; label: string; icon: typeof BookOpen }[] = [
     { id: "books", label: "Books", icon: BookOpen },
-    { id: "pod", label: "Pod", icon: UsersRound },
     ...(isAdmin
       ? [
+          { id: "pod" as const, label: "Pod", icon: UsersRound },
           { id: "event-points" as const, label: "Event points", icon: Sparkles },
           { id: "expenses" as const, label: "Expenses", icon: Receipt },
         ]
       : []),
   ];
   const active: Tab =
-    tab === "pod"
+    tab === "pod" && isAdmin
       ? "pod"
       : tab === "expenses" && isAdmin
         ? "expenses"
         : tab === "event-points" && isAdmin
           ? "event-points"
           : "books";
+  const [stickyTop, setStickyTop] = useState(0);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const header = document.querySelector("header.sticky") ?? document.createElement("header");
+    const update = () => {
+      const h = header.getBoundingClientRect().height;
+      const t = tabsRef.current?.getBoundingClientRect().height ?? 0;
+      setStickyTop(h);
+      document.documentElement.style.setProperty("--oa-tabs-top", `${h}px`);
+      document.documentElement.style.setProperty("--oa-sticky-offset", `${h + t}px`);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(header);
+    if (tabsRef.current) ro.observe(tabsRef.current);
+    return () => ro.disconnect();
+  }, []);
+  const selectTab = (id: Tab) => {
+    navigate({ search: { tab: id }, replace: true });
+    const el = tabsRef.current;
+    if (el && el.getBoundingClientRect().top <= stickyTop + 1) {
+      const spacer = el.parentElement?.querySelector<HTMLElement>("[data-tabs-anchor]");
+      if (spacer) window.scrollTo({ top: spacer.getBoundingClientRect().top + window.scrollY - stickyTop });
+    }
+  };
   const panelLabel =
     active === "books" ? "Books" : active === "pod" ? "Pod" : active === "event-points" ? "Event points" : "Expenses";
 
@@ -154,14 +179,21 @@ function OpenAccountingMemberPage() {
         See how our community grows, creates value, and shares its prosperity.
       </p>
 
-      <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Open Accounting sections">
+      <div data-tabs-anchor className="mt-8" />
+      <div
+        ref={tabsRef}
+        style={{ top: stickyTop }}
+        className="sticky z-20 -mx-6 flex flex-wrap gap-2 border-b border-border bg-background/95 px-6 py-3 backdrop-blur"
+        role="tablist"
+        aria-label="Open Accounting sections"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
             aria-selected={active === t.id}
-            onClick={() => navigate({ search: { tab: t.id }, replace: true })}
+            onClick={() => selectTab(t.id)}
             className={cn(
               "flex items-center gap-2 rounded-full border px-4 py-2 text-sm",
               active === t.id ? "border-transparent bg-secondary text-secondary-foreground" : "border-border text-muted-foreground",
@@ -170,11 +202,12 @@ function OpenAccountingMemberPage() {
             <t.icon className="size-4 text-primary" strokeWidth={1.5} /> {t.label}
           </button>
         ))}
+        <div id="oa-sticky-extra" className="basis-full empty:hidden" />
       </div>
 
       <div className="mt-10" role="tabpanel" aria-label={panelLabel}>
         {active === "books" && <OpenAccountingBooks />}
-        {active === "pod" && <OpenAccountingPod />}
+        {active === "pod" && isAdmin && <OpenAccountingPod />}
         {active === "event-points" && isAdmin && <OpenAccountingEventPoints />}
         {active === "expenses" && isAdmin && <OpenAccountingExpenses />}
       </div>

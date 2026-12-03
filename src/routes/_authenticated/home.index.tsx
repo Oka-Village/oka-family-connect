@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { Postcard, SPACE_ART, type SpaceId, type TapeColor } from "@/components/oka/postcard";
 import { HomeInspirations } from "@/components/oka/home-inspirations";
-import { HomeForYouToday, HomeWaysToBegin } from "@/components/oka/home-begin";
+import { HomeBeginSection, HomeForYouToday } from "@/components/oka/home-begin";
 import { HomeEvents } from "@/components/oka/home-events";
 import { HomeFeatured } from "@/components/oka/home-featured";
 import { HomeMobileHeader } from "@/components/oka/home-mobile-header";
@@ -14,8 +14,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { WelcomeDialog } from "@/components/oka/welcome-dialog";
+import { completeWelcome, hasCompletedWelcome } from "@/lib/welcome-progress";
 
 const spaceSchema = z.object({
+  welcome: fallback(z.boolean().optional(), undefined),
   space: fallback(z.enum(["reflection", "inspiration", "appreciation"]).optional(), undefined),
   t: fallback(z.union([z.number(), z.string()]).optional(), undefined),
   demo: fallback(z.string().optional(), undefined),
@@ -52,7 +55,25 @@ const TO = { reflection: "/home/reflection", inspiration: "/home/inspiration", a
 
 function HomePage() {
   const { data: profile, isLoading, isError } = useProfile();
+  const { welcome } = Route.useSearch();
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const navigate = useNavigate();
+  useEffect(() => {
+    if (!welcome || !profile?.id) return;
+    if (hasCompletedWelcome(window.localStorage, profile.id)) {
+      void navigate({ to: "/home", replace: true });
+      return;
+    }
+    setWelcomeOpen(true);
+  }, [welcome, profile?.id, navigate]);
+  function closeWelcome(discover = false) {
+    if (profile?.id) completeWelcome(window.localStorage, profile.id);
+    setWelcomeOpen(false);
+    // Discovery links keep their own destination; dismissals remove the trigger.
+    if (!discover) {
+      void navigate({ to: "/home", replace: true });
+    }
+  }
   const [flipping, setFlipping] = useState<SpaceId | null>(null);
   const timer = useRef<number | null>(null);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
@@ -78,6 +99,7 @@ function HomePage() {
 
   return (
     <div className="postcard-settle mx-auto flex max-w-[1280px] flex-col gap-10 pb-20 md:gap-12 md:px-10 md:pt-[84px] xl:px-24">
+      {welcomeOpen && <WelcomeDialog onClose={closeWelcome} />}
       <HomeMobileHeader />
 
       <header className="hidden px-5 md:block md:px-0">
@@ -98,11 +120,11 @@ function HomePage() {
       </header>
 
       <div className="flex flex-col gap-10 px-5 md:gap-12 md:px-0">
+        <HomeBeginSection />
+
         <HomeInspirations />
 
         <HomeForYouToday />
-
-        <HomeWaysToBegin />
 
         <HomeEvents />
 

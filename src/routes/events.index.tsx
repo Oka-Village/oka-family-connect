@@ -13,7 +13,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import { ComingSoonCard, EventListRow, FeaturedEvent, PastEventRow } from "@/components/oka/event-card";
@@ -36,6 +36,26 @@ import { groupEventSeries } from "@/lib/event-series";
 import { bucketUpcomingEvents } from "@/lib/event-schedule";
 import { PODS_UI_ENABLED } from "@/lib/pods/flags";
 import { cn } from "@/lib/utils";
+import { matchesQuery } from "@/lib/search-match";
+import { Search as SearchIcon } from "lucide-react";
+
+const eventMatches = (q: string | undefined) => (e: EventRow) =>
+  matchesQuery(q, [e.title, e.description, e.host?.display_name, TYPE_LABELS[e.event_type], FORMAT_LABELS[e.format]]);
+
+function EventSearchBox({ value, onChange }: { value: string; onChange: (v: string | undefined) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  useEffect(() => {
+    const t = setTimeout(() => { if (text !== value) onChange(text.trim() ? text.slice(0, 100) : undefined); }, 250);
+    return () => clearTimeout(t);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <label className="relative col-span-2 block min-w-0 sm:w-64">
+      <SearchIcon strokeWidth={1.5} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary" />
+      <input type="search" aria-label="Search events" placeholder="Search events…" className={`${selectCls} pl-9 sm:w-64 sm:pl-10`} value={text} onChange={(e) => setText(e.target.value)} />
+    </label>
+  );
+}
 
 const searchSchema = z.object({
   view: z.enum(["list", "calendar"]).optional().catch(undefined),
@@ -44,6 +64,7 @@ const searchSchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   month: z.string().regex(/^\d{4}-\d{2}$/).optional().catch(undefined),
+  q: z.string().optional().catch(undefined),
 });
 type Search = z.infer<typeof searchSchema>;
 
@@ -69,7 +90,7 @@ export const Route = createFileRoute("/events/")({
 });
 
 const selectCls =
-  "h-10 min-w-0 flex-1 rounded-full border border-border bg-card px-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:flex-none";
+  "h-10 w-full min-w-0 rounded-full border border-border bg-card px-3 text-[13px] sm:w-auto sm:px-4 sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:flex-none";
 
 function EventsPage() {
   const search = Route.useSearch();
@@ -87,7 +108,8 @@ function EventsPage() {
         </div>
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="flex min-w-0 flex-1 flex-wrap gap-3">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          <EventSearchBox value={search.q ?? ""} onChange={(q) => set({ q })} />
           <select
             aria-label="Event type"
             className={selectCls}
@@ -110,37 +132,43 @@ function EventsPage() {
               <option key={f} value={f}>{FORMAT_LABELS[f]}</option>
             ))}
           </select>
-          <input
-            type="date"
-            aria-label="From date"
-            className={selectCls}
-            value={search.from ?? ""}
-            onChange={(e) => set({ from: e.target.value || undefined })}
-          />
-          <input
-            type="date"
-            aria-label="To date"
-            className={selectCls}
-            value={search.to ?? ""}
-            onChange={(e) => set({ to: e.target.value || undefined })}
-          />
-          {(search.type || search.format || search.from || search.to) && (
+          <label className="relative block min-w-0 sm:w-auto">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[10px] uppercase tracking-wider text-muted-foreground sm:hidden">From</span>
+            <input
+              type="date"
+              aria-label="From date"
+              className={`${selectCls} pl-12 sm:pl-4`}
+              value={search.from ?? ""}
+              onChange={(e) => set({ from: e.target.value || undefined })}
+            />
+          </label>
+          <label className="relative block min-w-0 sm:w-auto">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[10px] uppercase tracking-wider text-muted-foreground sm:hidden">To</span>
+            <input
+              type="date"
+              aria-label="To date"
+              className={`${selectCls} pl-9 sm:pl-4`}
+              value={search.to ?? ""}
+              onChange={(e) => set({ to: e.target.value || undefined })}
+            />
+          </label>
+          {(search.type || search.format || search.from || search.to || search.q) && (
             <button
-              className="text-sm text-primary underline-offset-4 hover:underline"
-              onClick={() => set({ type: undefined, format: undefined, from: undefined, to: undefined })}
+              className="col-span-2 justify-self-start text-sm text-primary underline-offset-4 hover:underline"
+              onClick={() => set({ type: undefined, format: undefined, from: undefined, to: undefined, q: undefined })}
             >
               Clear filters
             </button>
           )}
         </div>
-        {uid.data && <Button asChild className="min-h-10 w-full rounded-full sm:ml-auto sm:w-auto">
+        {uid.data && <Button asChild className="h-10 w-full rounded-full sm:ml-auto sm:w-auto">
           <Link to="/events/new"><Plus strokeWidth={1.5} /> Propose an event</Link>
         </Button>}
       </div>
 
       <div className="mt-6 flex gap-2">
-        <Button variant={view === "list" ? "default" : "outline"} className="rounded-full" onClick={() => set({ view: "list" })}>List</Button>
-        <Button variant={view === "calendar" ? "default" : "outline"} className="rounded-full" onClick={() => set({ view: "calendar" })}>Calendar</Button>
+        <Button variant={view === "list" ? "default" : "outline"} className="h-9 flex-1 rounded-full text-sm sm:flex-none" onClick={() => set({ view: "list" })}>List</Button>
+        <Button variant={view === "calendar" ? "default" : "outline"} className="h-9 flex-1 rounded-full text-sm sm:flex-none" onClick={() => set({ view: "calendar" })}>Calendar</Button>
       </div>
       {view === "calendar" ? (
         <CalendarView search={search} onMonth={(m) => set({ month: m })} />
@@ -194,8 +222,9 @@ function ListView({ search }: { search: Search }) {
     queryFn: () => fetchEvents(filters, { past: true, limit: 400 }),
     enabled: showPast,
   });
-  const list = groupEventSeries(upcoming.data ?? [], "upcoming");
-  const pastList = groupEventSeries(past.data ?? [], "past");
+  const match = eventMatches(search.q);
+  const list = groupEventSeries((upcoming.data ?? []).filter(match), "upcoming");
+  const pastList = groupEventSeries((past.data ?? []).filter(match), "past");
   const featured = list[0] ?? null;
   const comingSoon = list.slice(1, 4);
   const featuredIds = new Set([featured?.event.id, ...comingSoon.map((item) => item.event.id)].filter(Boolean) as string[]);
@@ -223,7 +252,9 @@ function ListView({ search }: { search: Search }) {
 
   return (
     <div className="mt-8 space-y-12 sm:mt-10 sm:space-y-14">
-      {(upcoming.data ?? []).length === 0 ? (
+      {search.q && list.length === 0 && pastList.length === 0 ? (
+        <p className="text-muted-foreground">No events match “{search.q}”.</p>
+      ) : (upcoming.data ?? []).length === 0 ? (
         <QuietCalendar />
       ) : (
         <>
@@ -346,7 +377,7 @@ function CalendarView({ search, onMonth }: { search: Search; onMonth: (m: string
   });
   const rsvps = useRsvpMap(q.data);
   const byDay = new Map<string, EventRow[]>();
-  for (const e of q.data ?? []) {
+  for (const e of (q.data ?? []).filter(eventMatches(search.q))) {
     const k = fmt(new Date(e.starts_at), "yyyy-MM-dd");
     byDay.set(k, [...(byDay.get(k) ?? []), e]);
   }
