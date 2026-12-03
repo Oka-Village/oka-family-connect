@@ -1,5 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Camera, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ImageCropDialog } from "@/components/oka/image-crop-dialog";
+import { supabase } from "@/integrations/supabase/client";
+import { toWebImage } from "@/lib/web-image";
+import { signPaths } from "@/lib/skills";
+import { podCreateSchema } from "@/lib/pods/create";
 
 import { HeaderBand } from "@/components/oka/pods/header-band";
 import { PodsButton } from "@/components/oka/pods/pods-button";
@@ -12,7 +20,13 @@ type Enc = { topic: string; starts: string; ends: string };
 
 export function PodsCreatePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: profile } = useProfile();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [title, setTitle] = useState("One World Family Pod");
   const [description, setDescription] = useState("");
   const [timezone, setTimezone] = useState(
@@ -25,6 +39,30 @@ export function PodsCreatePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let alive = true;
+    void signPaths([photoUrl]).then((sign) => { if (alive) setPreview(sign(photoUrl)); });
+    return () => { alive = false; };
+  }, [photoUrl]);
+
+  async function uploadPhoto(source: File) {
+    if (!profile?.id) { setError("Please sign in before adding a photo."); return; }
+    setUploading(true);
+    setError(null);
+    try {
+      const file = await toWebImage(source);
+      if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) throw new Error("Please choose an image under 5 MB.");
+      const path = `${profile.id}/events/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+      const { error: uploadError } = await supabase.storage.from("avatars").upload(path, file);
+      if (uploadError) throw uploadError;
+      setPhotoUrl(path);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That photo didn't upload. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   function up(i: number, key: keyof Enc, value: string) {
     setEncounters((prev) => prev.map((e, j) => (j === i ? { ...e, [key]: value } : e)));
   }
@@ -32,13 +70,15 @@ export function PodsCreatePage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (uploading || cropFile) return;
+    if (!photoUrl) { setError("Please add a cover photo for your pod."); return; }
     setSaving(true);
     try {
       const result = await createPod({
-        data: {
+        data: podCreateSchema.parse({
           title,
           description: description || null,
-          photoUrl: null,
+          photoUrl,
           timezone,
           meetUrl: meetUrl || null,
           encounters: encounters.map((enc) => ({
@@ -46,8 +86,9 @@ export function PodsCreatePage() {
             startsAt: new Date(enc.starts).toISOString(),
             endsAt: enc.ends ? new Date(enc.ends).toISOString() : null,
           })),
-        },
+        }),
       });
+      await queryClient.invalidateQueries();
       void navigate({ to: "/pods/$podId", params: { podId: result.pod.id } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't create the pod.");
@@ -73,6 +114,23 @@ export function PodsCreatePage() {
           onSubmit={onSubmit}
           className="flex flex-col gap-6 rounded-[var(--pods-radius-lg)] border border-[color:var(--pods-line-hairline)] bg-[color:var(--pods-surface-card)] p-8 max-[720px]:p-4"
         >
+          <div className="grid gap-3">
+            <label htmlFor="pod-cover" className="text-sm font-semibold">Pod cover photo (required)</label>
+            {preview ? <img src={preview} alt="Pod cover preview" className="aspect-[16/9] w-full rounded-2xl bg-secondary object-contain" /> : <div className="aspect-[16/9] w-full rounded-2xl bg-accent/60" aria-hidden />}
+            <input id="pod-cover" ref={fileRef} type="file" accept="image/*,.heic,.heif" className="hidden" onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                if (!file.type.startsWith("image/")) setError("Please choose an image.");
+                else setCropFile(file);
+              }
+              e.target.value = "";
+            }} />
+            <Button type="button" variant="outline" className="justify-self-start rounded-full" disabled={uploading || saving} onClick={() => fileRef.current?.click()}>
+              {uploading ? <Loader2 className="size-4 animate-spin" strokeWidth={1.5} /> : <Camera className="size-4 text-primary" strokeWidth={1.5} />}
+              {uploading ? "Uploading…" : photoUrl ? "Change photo" : "Add a photo"}
+            </Button>
+            <ImageCropDialog file={cropFile} aspect={16 / 9} onCancel={() => setCropFile(null)} onDone={(file) => { setCropFile(null); void uploadPhoto(file); }} />
+          </div>
           <label className="flex flex-col gap-2 text-sm font-semibold">
             Pod name
             <input
@@ -155,7 +213,7 @@ export function PodsCreatePage() {
             </p>
           ) : null}
           <div className="flex flex-wrap gap-3">
-            <PodsButton variant="primary" type="submit" disabled={saving}>
+            <PodsButton variant="primary" type="submit" disabled={saving || uploading || !!cropFile}>
               {saving ? "Saving…" : "Send for review"}
             </PodsButton>
             <PodsButton variant="outline" href="/pods">

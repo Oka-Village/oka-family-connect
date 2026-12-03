@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { POD_MEMBER_SEATS, POD_ENCOUNTER_COUNT } from "@/lib/pods/constants";
+import { POD_MEMBER_SEATS } from "@/lib/pods/constants";
+import { podCreateSchema } from "@/lib/pods/create";
 import type { PodListItem, PodRow } from "@/lib/pods/types";
 import { canEditPod, podEditSchema } from "@/lib/pods/edit";
 import type { Database } from "@/integrations/supabase/types";
@@ -19,26 +20,9 @@ async function assertCanCreate(
   return { isStaff };
 }
 
-const encounterSchema = z.object({
-  topic: z.string().trim().min(1).max(80),
-  startsAt: z.string().datetime({ offset: true }),
-  endsAt: z.string().datetime({ offset: true }).nullable().optional(),
-});
-
 export const createPod = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z
-      .object({
-        title: z.string().trim().min(1).max(120),
-        description: z.string().trim().max(4000).optional().nullable(),
-        photoUrl: z.string().trim().max(500).optional().nullable(),
-        timezone: z.string().trim().min(1).max(80),
-        meetUrl: z.string().url().optional().nullable().or(z.literal("")),
-        encounters: z.array(encounterSchema).length(POD_ENCOUNTER_COUNT),
-      })
-      .parse(d),
-  )
+  .inputValidator((d: unknown) => podCreateSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { isStaff } = await assertCanCreate(context.supabase, context.userId);
     const status = isStaff ? "published" : "pending_approval";
