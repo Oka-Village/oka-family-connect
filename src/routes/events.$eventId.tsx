@@ -305,7 +305,7 @@ function EventDetail() {
           </div>
 
           <div className="mt-8 rounded-2xl bg-secondary/50 p-5">
-            <p className="section-label">{ev.format === "virtual" ? (useRoom && !meetingLink ? "Event room" : "Join meeting") : "Location"}</p>
+            <p className="section-label">{past ? "Gathering" : ev.format === "virtual" ? (useRoom && !meetingLink ? "Event room" : "Join meeting") : "Location"}</p>
             {meetingLink && (
               <p className="mt-3 flex items-start gap-2 break-all">
                 <Video className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.5} />
@@ -314,6 +314,11 @@ function EventDetail() {
             )}
             {callAction === "room_button" ? (
               <VideoRoom eventId={ev.id} startsAt={ev.starts_at} bypassTiming={!!isAdmin} />
+            ) : past ? (
+              <p className="mt-3 flex items-center gap-2 text-muted-foreground">
+                <Clock className="size-4 text-primary" strokeWidth={1.5} />
+                This gathering has ended.
+              </p>
             ) : callAction === "locked" ? (
               <p className="mt-3 flex items-center gap-2 text-muted-foreground">
                 <Lock className="size-4 text-primary" strokeWidth={1.5} />
