@@ -2,8 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, Infinity as InfinityIcon, CalendarDays, Loader2, LogOut } from "lucide-react";
-import { CalendarDays, CalendarRange, Loader2, LogOut } from "lucide-react";
+import { ChevronLeft, CalendarDays, CalendarRange, Loader2, LogOut } from "lucide-react";
 import { Wordmark } from "@/components/oka/wordmark";
 import { StepProgress } from "@/components/oka/onboarding-visual/step-progress";
 import { Button } from "@/components/ui/button";
@@ -65,7 +64,8 @@ function MembershipPage() {
   async function finish() {
     await qc.invalidateQueries({ queryKey: ["membership"] });
     await qc.invalidateQueries({ queryKey: ["profile"] });
-    void navigate({ to: afterMembershipPayment(full), replace: true });
+    const next = afterMembershipPayment(full);
+    void navigate({ to: next === "/home" ? "/welcome" : next, replace: true });
   }
   useEffect(() => {
     if (profile.data && !session_id && (exempt || hasPaidMembership(membership.data))) void navigate({ to: afterMembershipPayment(full), replace: true });
@@ -159,7 +159,7 @@ function MembershipPage() {
       qc.setQueryData<OkaProfile | null>(["profile"], (current) =>
         current && trial_started_at ? { ...current, trial_started_at } : current,
       );
-      void navigate({ to: "/home", replace: true });
+      void navigate({ to: "/welcome", replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Your trial could not be started. Please try again.");
     } finally { setBusy(null); }

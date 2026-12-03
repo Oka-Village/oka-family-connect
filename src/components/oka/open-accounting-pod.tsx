@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AccountingPinnedRange } from "@/components/oka/accounting-pinned-range";
 
 import { fetchAccountingData, fetchPodPaymentRows, historyYears, refreshAccountingSources, type PodPaymentRow } from "@/data/open-accounting/live-ledger";
 import { buildAccounting } from "@/data/open-accounting/views";
@@ -86,7 +87,8 @@ export function OpenAccountingPod() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <div className="sticky top-0 z-20 -mx-1 border-b border-border bg-background/95 px-1 py-3 backdrop-blur lg:top-19">
+      <div className="-mx-1 border-b border-border px-1 py-3">
+        <AccountingPinnedRange>
         <div className="flex min-w-0 gap-2 no-scrollbar overflow-x-auto" role="group" aria-label="Reporting range">
           {(
             [
@@ -106,6 +108,7 @@ export function OpenAccountingPod() {
             </FilterButton>
           ))}
         </div>
+        </AccountingPinnedRange>
         <p className="mt-3 text-sm text-muted-foreground">{view.range.label}</p>
       </div>
 
