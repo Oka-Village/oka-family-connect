@@ -24,7 +24,14 @@ export const Route = createFileRoute("/_authenticated/pods/new")({
     }
   },
   head: () => ({
-    meta: [{ title: "Create a pod — Oka" }],
+    meta: [
+      { title: "Create a pod — Oka" },
+      { name: "description", content: "Create an Oka Pod with a cover photo and three shared encounters." },
+      { property: "og:title", content: "Create a pod — Oka" },
+      { property: "og:description", content: "Create an Oka Pod with a cover photo and three shared encounters." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
   }),
   component: PodsCreatePage,
 });
