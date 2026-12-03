@@ -202,6 +202,7 @@ function OpenAccountingMemberPage() {
             <t.icon className="size-4 text-primary" strokeWidth={1.5} /> {t.label}
           </button>
         ))}
+        <div id="oa-sticky-extra" className="basis-full empty:hidden" />
       </div>
 
       <div className="mt-10" role="tabpanel" aria-label={panelLabel}>

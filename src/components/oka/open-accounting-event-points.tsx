@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -109,9 +110,47 @@ export function OpenAccountingEventPoints() {
     },
   });
 
+  const monthRowRef = useRef<HTMLDivElement>(null);
+  const [showCompact, setShowCompact] = useState(false);
+  const [stickySlot, setStickySlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setStickySlot(document.getElementById("oa-sticky-extra"));
+    const row = monthRowRef.current;
+    if (!row) return;
+    const check = () => {
+      const offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--oa-sticky-offset") || "0");
+      setShowCompact(row.getBoundingClientRect().bottom < offset);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+  const monthText = (id: string) =>
+    monthLabel(id) +
+    (live?.statement.periodMonth === id
+      ? live.statement.status === "provisional"
+        ? " · Provisional"
+        : " · Finalized"
+      : "");
+  const selectMonth = (id: string, scrollUp: boolean) => {
+    setMonthId(id);
+    setSelectedEventId(null);
+    setFinalizeNote(null);
+    setRevenueDollars("");
+    if (scrollUp) {
+      const anchor = document.querySelector<HTMLElement>("[data-tabs-anchor]");
+      const offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--oa-tabs-top") || "0");
+      if (anchor) window.scrollTo({ top: anchor.getBoundingClientRect().top + window.scrollY - offset });
+    }
+  };
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <div className="rounded-t-2xl border-x border-t border-border bg-card p-5 pb-3">
+      <div className="rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="section-label">Live</p>
@@ -124,37 +163,14 @@ export function OpenAccountingEventPoints() {
           </div>
           {statement && <StatusBadge status={statement.status} />}
         </div>
-      </div>
 
-      <div
-        className="sticky z-10 -mt-6 rounded-b-2xl border-x border-b border-border bg-card px-5 pb-5 pt-1"
-        style={{ top: "var(--oa-sticky-offset, 0px)" }}
-      >
-            <div className="flex min-w-0 gap-2 no-scrollbar overflow-x-auto" role="group" aria-label="Accounting month">
+        <div ref={monthRowRef} className="mt-4 flex min-w-0 gap-2 no-scrollbar overflow-x-auto" role="group" aria-label="Accounting month">
           {monthOptions.map((id) => (
-                <FilterButton
-              key={id}
-              pressed={id === monthId}
-                  onClick={() => {
-                setMonthId(id);
-                    setSelectedEventId(null);
-                    setFinalizeNote(null);
-                setRevenueDollars("");
-                    const panel = document.querySelector<HTMLElement>("[data-tabs-anchor]");
-                    const offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--oa-tabs-top") || "0");
-                    if (panel && panel.getBoundingClientRect().top < 0)
-                      window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - offset });
-              }}
-            >
-              {monthLabel(id)}
-              {live?.statement.periodMonth === id
-                ? live.statement.status === "provisional"
-                  ? " · Provisional"
-                  : " · Finalized"
-                : ""}
-                </FilterButton>
-              ))}
-            </div>
+            <FilterButton key={id} pressed={id === monthId} onClick={() => selectMonth(id, false)}>
+              {monthText(id)}
+            </FilterButton>
+          ))}
+        </div>
         <p className="mt-3 text-xs text-muted-foreground">
           {liveQuery.isFetching ? "Loading statement… · " : ""}
           {statement
@@ -166,6 +182,32 @@ export function OpenAccountingEventPoints() {
                 : "No statement for this month yet"}
         </p>
       </div>
+
+      {showCompact &&
+        stickySlot &&
+        createPortal(
+          <div
+            className="mt-2 flex min-w-0 gap-1.5 no-scrollbar overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)]"
+            role="group"
+            aria-label="Accounting month (pinned)"
+          >
+            {monthOptions.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === monthId}
+                onClick={() => selectMonth(id, true)}
+                className={
+                  "h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs transition-colors " +
+                  (id === monthId ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary")
+                }
+              >
+                {monthText(id)}
+              </button>
+            ))}
+          </div>,
+          stickySlot,
+        )}
 
       {liveQuery.isError ? (
         <Card title="Couldn’t load event points">
