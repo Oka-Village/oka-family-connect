@@ -27,7 +27,7 @@ Members score each event (max **15**). Each month, facilitators share **25%** of
 | Attends | 4 | Verified attendance (platform or authorized record) |
 | Completes the session | 4 | Verified attendee answers Yes to completing |
 | Rates the event | 0-4 | 1-5 stars; award **stars - 1** |
-| Writes a review | 1 | Written comment **with** a star rating |
+| Writes a review | 1 | Written comment **with** a star rating (no host check-in needed) |
 | Shares the event | 1 | One recorded signed-in share per member per event |
 | **Maximum** | **15** | Sum of eligible actions above |
 
