@@ -23,9 +23,12 @@ import {
 import { formatCount, formatUsd } from "@/lib/open-accounting/format";
 import { monthLabel } from "@/lib/open-accounting/allocate";
 import { cn } from "@/lib/utils";
-import { Search } from "lucide-react";
+import { Check, ChevronsUpDown, Search } from "lucide-react";
 import { matchesQuery } from "@/lib/search-match";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 function formatPercent(shareOfPoints: number) {
   if (!Number.isFinite(shareOfPoints) || shareOfPoints <= 0) return "0%";
@@ -514,6 +517,7 @@ function EventBrowser({
 }) {
   const [query, setQuery] = useState("");
   const [creator, setCreator] = useState("all");
+  const [creatorOpen, setCreatorOpen] = useState(false);
   const creators = useMemo(
     () => [...new Set(events.map((e) => e.hostName).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     [events],
@@ -543,17 +547,40 @@ function EventBrowser({
               className="h-10 w-full rounded-full border border-border bg-background pl-10 pr-4 text-sm"
             />
           </div>
-          <Select value={creator} onValueChange={setCreator}>
-            <SelectTrigger aria-label="Filter by creator" className="h-10 rounded-full">
-              <SelectValue placeholder="All creators" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All creators</SelectItem>
-              {creators.map((name) => (
-                <SelectItem key={name} value={name}>{name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover open={creatorOpen} onOpenChange={setCreatorOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-label="Filter by creator"
+                aria-expanded={creatorOpen}
+                className="h-10 min-w-0 w-full justify-between rounded-full font-normal"
+              >
+                <span className="truncate">{creator === "all" ? "All creators" : creator}</span>
+                <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] rounded-2xl p-0">
+              <Command>
+                <CommandInput aria-label="Search creators" placeholder="Search creators…" />
+                <CommandList className="max-h-[min(300px,var(--radix-popover-content-available-height))]">
+                  <CommandEmpty>No creators found.</CommandEmpty>
+                  <CommandGroup>
+                    <CommandItem value="All creators" onSelect={() => { setCreator("all"); setCreatorOpen(false); }}>
+                      <span className="min-w-0 flex-1">All creators</span>
+                      {creator === "all" && <Check className="text-primary" strokeWidth={1.5} />}
+                    </CommandItem>
+                    {creators.map((name) => (
+                      <CommandItem key={name} value={name} onSelect={() => { setCreator(name); setCreatorOpen(false); }}>
+                        <span className="min-w-0 flex-1 break-words">{name}</span>
+                        {creator === name && <Check className="text-primary" strokeWidth={1.5} />}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
         </div>
         {filtered.length === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">
