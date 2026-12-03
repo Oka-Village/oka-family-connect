@@ -123,12 +123,16 @@ describe("scoreMemberEvent", () => {
     expect(score.totalPoints).toBe(0);
   });
 
-  it("ignores completion and rating without attendance", () => {
+  it("counts rating and written review without host check-in, but not completion", () => {
     const score = scoreMemberEvent(
       baseSignals({ rsvp: true, completed: true, rating: 5, writtenReview: true }),
       { creditedFacilitatorIds: [host] },
     );
-    expect(score.totalPoints).toBe(1);
+    expect(score.pointsByAction.attend).toBe(0);
+    expect(score.pointsByAction.complete).toBe(0);
+    expect(score.pointsByAction.rating).toBe(4);
+    expect(score.pointsByAction.writtenReview).toBe(1);
+    expect(score.totalPoints).toBe(6); // rsvp 1 + rating 4 + written 1
   });
 });
 

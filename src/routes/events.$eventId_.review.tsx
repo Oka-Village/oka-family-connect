@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ function EventReviewPage() {
   const { eventId } = Route.useParams();
   const { data: uid, isPending: userPending } = useCurrentUserId();
   const qc = useQueryClient();
+  const navigate = useNavigate();
 
   const reviewQuery = useQuery({
     queryKey: ["event", eventId, "review", uid ?? null],
@@ -83,6 +84,8 @@ function EventReviewPage() {
       toast.success("Thanks — your review is saved.");
       setError(null);
       void qc.invalidateQueries({ queryKey: ["event", eventId, "review"] });
+      void qc.invalidateQueries({ queryKey: ["event", eventId] });
+      void navigate({ to: "/events/$eventId", params: { eventId } });
     },
     onError: (err: Error) => {
       setError(err.message);

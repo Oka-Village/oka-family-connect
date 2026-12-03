@@ -12,13 +12,14 @@ import {
 } from "./notifications";
 
 describe("notifications rules", () => {
-  it("defaults all five specified types with locked channels enforced", () => {
+  it("defaults all six specified types with locked channels enforced", () => {
     expect(defaultPreferences()).toEqual([
       { type: "event_reminder", in_app: false, email: true },
       { type: "event_changed", in_app: true, email: true },
       { type: "event_cancelled", in_app: true, email: true },
       { type: "profile_approved", in_app: true, email: true },
       { type: "referral_credit", in_app: true, email: true },
+      { type: "event_review_request", in_app: true, email: true },
     ]);
   });
   it("keeps schedule-change in-app and email locked on, and reminder in-app off", () => {

@@ -195,7 +195,7 @@ function SayHelloToGuyCard() {
       </div>
       <Button asChild className={cn(sageButton, "w-full shrink-0 px-6 sm:w-auto")}>
         <a href={WELCOME_TALK_URL} target="_blank" rel="noopener noreferrer">
-          Book a welcome talk
+          Book a Welcome Call
         </a>
       </Button>
     </article>

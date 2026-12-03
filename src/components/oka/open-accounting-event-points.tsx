@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -23,9 +24,12 @@ import {
 import { formatCount, formatUsd } from "@/lib/open-accounting/format";
 import { monthLabel } from "@/lib/open-accounting/allocate";
 import { cn } from "@/lib/utils";
-import { Search } from "lucide-react";
+import { Check, ChevronsUpDown, Search } from "lucide-react";
 import { matchesQuery } from "@/lib/search-match";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 function formatPercent(shareOfPoints: number) {
   if (!Number.isFinite(shareOfPoints) || shareOfPoints <= 0) return "0%";
@@ -106,6 +110,44 @@ export function OpenAccountingEventPoints() {
     },
   });
 
+  const monthRowRef = useRef<HTMLDivElement>(null);
+  const [showCompact, setShowCompact] = useState(false);
+  const [stickySlot, setStickySlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setStickySlot(document.getElementById("oa-sticky-extra"));
+    const row = monthRowRef.current;
+    if (!row) return;
+    const check = () => {
+      const offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--oa-sticky-offset") || "0");
+      setShowCompact(row.getBoundingClientRect().bottom < offset);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+  const monthText = (id: string) =>
+    monthLabel(id) +
+    (live?.statement.periodMonth === id
+      ? live.statement.status === "provisional"
+        ? " · Provisional"
+        : " · Finalized"
+      : "");
+  const selectMonth = (id: string, scrollUp: boolean) => {
+    setMonthId(id);
+    setSelectedEventId(null);
+    setFinalizeNote(null);
+    setRevenueDollars("");
+    if (scrollUp) {
+      const anchor = document.querySelector<HTMLElement>("[data-tabs-anchor]");
+      const offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--oa-tabs-top") || "0");
+      if (anchor) window.scrollTo({ top: anchor.getBoundingClientRect().top + window.scrollY - offset });
+    }
+  };
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div className="rounded-2xl border border-border bg-card p-5">
@@ -122,27 +164,13 @@ export function OpenAccountingEventPoints() {
           {statement && <StatusBadge status={statement.status} />}
         </div>
 
-            <div className="mt-4 flex min-w-0 gap-2 no-scrollbar overflow-x-auto" role="group" aria-label="Accounting month">
+        <div ref={monthRowRef} className="mt-4 flex min-w-0 gap-2 no-scrollbar overflow-x-auto" role="group" aria-label="Accounting month">
           {monthOptions.map((id) => (
-                <FilterButton
-              key={id}
-              pressed={id === monthId}
-                  onClick={() => {
-                setMonthId(id);
-                    setSelectedEventId(null);
-                    setFinalizeNote(null);
-                setRevenueDollars("");
-              }}
-            >
-              {monthLabel(id)}
-              {live?.statement.periodMonth === id
-                ? live.statement.status === "provisional"
-                  ? " · Provisional"
-                  : " · Finalized"
-                : ""}
-                </FilterButton>
-              ))}
-            </div>
+            <FilterButton key={id} pressed={id === monthId} onClick={() => selectMonth(id, false)}>
+              {monthText(id)}
+            </FilterButton>
+          ))}
+        </div>
         <p className="mt-3 text-xs text-muted-foreground">
           {liveQuery.isFetching ? "Loading statement… · " : ""}
           {statement
@@ -154,6 +182,32 @@ export function OpenAccountingEventPoints() {
                 : "No statement for this month yet"}
         </p>
       </div>
+
+      {showCompact &&
+        stickySlot &&
+        createPortal(
+          <div
+            className="mt-2 flex min-w-0 gap-1.5 no-scrollbar overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)]"
+            role="group"
+            aria-label="Accounting month (pinned)"
+          >
+            {monthOptions.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === monthId}
+                onClick={() => selectMonth(id, true)}
+                className={
+                  "h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs transition-colors " +
+                  (id === monthId ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary")
+                }
+              >
+                {monthText(id)}
+              </button>
+            ))}
+          </div>,
+          stickySlot,
+        )}
 
       {liveQuery.isError ? (
         <Card title="Couldn’t load event points">
@@ -514,6 +568,7 @@ function EventBrowser({
 }) {
   const [query, setQuery] = useState("");
   const [creator, setCreator] = useState("all");
+  const [creatorOpen, setCreatorOpen] = useState(false);
   const creators = useMemo(
     () => [...new Set(events.map((e) => e.hostName).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     [events],
@@ -543,17 +598,40 @@ function EventBrowser({
               className="h-10 w-full rounded-full border border-border bg-background pl-10 pr-4 text-sm"
             />
           </div>
-          <Select value={creator} onValueChange={setCreator}>
-            <SelectTrigger aria-label="Filter by creator" className="h-10 rounded-full">
-              <SelectValue placeholder="All creators" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All creators</SelectItem>
-              {creators.map((name) => (
-                <SelectItem key={name} value={name}>{name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover open={creatorOpen} onOpenChange={setCreatorOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-label="Filter by creator"
+                aria-expanded={creatorOpen}
+                className="h-10 min-w-0 w-full justify-between rounded-full font-normal"
+              >
+                <span className="truncate">{creator === "all" ? "All creators" : creator}</span>
+                <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] rounded-2xl p-0">
+              <Command>
+                <CommandInput aria-label="Search creators" placeholder="Search creators…" />
+                <CommandList className="max-h-[min(300px,var(--radix-popover-content-available-height))]">
+                  <CommandEmpty>No creators found.</CommandEmpty>
+                  <CommandGroup>
+                    <CommandItem value="All creators" onSelect={() => { setCreator("all"); setCreatorOpen(false); }}>
+                      <span className="min-w-0 flex-1">All creators</span>
+                      {creator === "all" && <Check className="text-primary" strokeWidth={1.5} />}
+                    </CommandItem>
+                    {creators.map((name) => (
+                      <CommandItem key={name} value={name} onSelect={() => { setCreator(name); setCreatorOpen(false); }}>
+                        <span className="min-w-0 flex-1 break-words">{name}</span>
+                        {creator === name && <Check className="text-primary" strokeWidth={1.5} />}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
         </div>
         {filtered.length === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">

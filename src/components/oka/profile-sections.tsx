@@ -78,9 +78,10 @@ export function ProfileSections({
   profile: OkaProfile;
   onEditSection?: (id: ProfileEditSectionId) => void;
 }) {
+  const editSection = onEditSection ? { onEditSection } : {};
   return (
     <div className="grid gap-6">
-      <Section icon={MapPin} label="Basic details" sectionId="profile-edit-basic" profile={profile} onEditSection={onEditSection}>
+      <Section icon={MapPin} label="Basic details" sectionId="profile-edit-basic" profile={profile} {...editSection}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Location" value={profile.location} />
           <Field label="Age range" value={profile.age_range} />
@@ -88,17 +89,17 @@ export function ProfileSections({
           <Field label="Profession" value={profile.profession} />
         </div>
       </Section>
-      <Section icon={Heart} label="Intentions & seeking" sectionId="profile-edit-intentions" profile={profile} onEditSection={onEditSection}>
+      <Section icon={Heart} label="Intentions & seeking" sectionId="profile-edit-intentions" profile={profile} {...editSection}>
         <TagList tags={profile.intentions} />
       </Section>
-      <Section icon={Gift} label="The gift economy" sectionId="profile-edit-gifts" profile={profile} onEditSection={onEditSection}>
+      <Section icon={Gift} label="The gift economy" sectionId="profile-edit-gifts" profile={profile} {...editSection}>
         <Field label="What I'm excited to give" value={profile.gift_excited_to_give} />
         <Field label="Gestures that make me feel loved when hosting" value={profile.gift_loved_gestures} />
       </Section>
-      <Section icon={Sparkles} label="Skills & expertise" sectionId="profile-edit-skills" profile={profile} onEditSection={onEditSection}>
+      <Section icon={Sparkles} label="Skills & expertise" sectionId="profile-edit-skills" profile={profile} {...editSection}>
         <TagList tags={profile.skill_tags} />
       </Section>
-      <Section icon={Plane} label="Travel" sectionId="profile-edit-travel" profile={profile} onEditSection={onEditSection}>
+      <Section icon={Plane} label="Travel" sectionId="profile-edit-travel" profile={profile} {...editSection}>
         <div>
           <p className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">Often found in</p>
           <TagList tags={profile.travel_frequent} />

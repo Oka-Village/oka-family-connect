@@ -43,7 +43,7 @@ describe("notification database boundaries", () => {
   it("returns disabled enabled-by-default preferences when the table is missing", async () => {
     const result = await invoke(getPreferences) as { available: boolean; preferences: unknown[] };
     expect(result.available).toBe(false);
-    expect(result.preferences).toHaveLength(5);
+    expect(result.preferences).toHaveLength(6);
     expect(mocks.query['eq']).toHaveBeenCalledWith("user_id", "member-123");
   });
   it("marks only the caller's unread rows and tolerates missing tables", async () => {
