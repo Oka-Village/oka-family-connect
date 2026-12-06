@@ -387,12 +387,14 @@ export async function dispatchRsvpConfirmed(input: { eventId: string; userId: st
   if ((rsvp as { status?: string } | null)?.status !== "going") return { ok: true as const, skipped: true as const };
   const place = await meetingLink(event.id);
   const sequence = await inviteSequence(event.id);
-  const when = whenOf(event);
+  const { data: profile } = await db().from("profiles").select("timezone").eq("id", input.userId).maybeSingle();
+  const zone = (profile as { timezone: string | null } | null)?.timezone ?? null;
+  const when = formatEventWhenFor(event.starts_at, event.ends_at, event.timezone, zone);
   const host = await displayName(event.host_id ?? event.created_by);
   const guest = await displayName(input.userId);
   await deliver({
     templateKey: "rsvp_confirmation", channel: "email", recipientUserId: input.userId, recipientAddress: await memberEmail(input.userId), recipientKey: input.userId,
-    eventId: event.id, scheduleKey: reminderScheduleKey(event.starts_at), timezone: event.timezone, scheduledFor: null,
+    eventId: event.id, scheduleKey: reminderScheduleKey(event.starts_at), timezone: zone ?? event.timezone, scheduledFor: null,
     notice: rsvpConfirmationNotice({
       title: event.title, host, when, category: categoryLabel(event.event_type), eventUrl: eventUrl(event.id), meetingUrl: place.meeting,
     }),

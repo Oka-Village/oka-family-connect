@@ -29,7 +29,11 @@ describe("host-primary and viewer-local event times", () => {
   it("does not repeat the date for same-day conversions", () => {
     expect(formatEventTimeDual("2026-11-20T12:00:00Z", null, "America/New_York", "Asia/Dhaka").local).toBe("6:00 PM · your time");
   });
+  it("labels the secondary host time with its timezone", () => {
+    expect(formatEventTimeDual("2026-12-03T12:40:00Z", "2026-12-03T13:00:00Z", "Asia/Kolkata", "Asia/Jerusalem").host)
+      .toBe("6:10 PM – 6:30 PM · host time (Asia/Kolkata)");
+  });
   it("uses UTC for missing host zones and ignores invalid viewer zones", () => {
-    expect(formatEventTimeDual(start, null, null, "invalid")).toEqual({ primary: "12:00 AM", local: null });
+    expect(formatEventTimeDual(start, null, null, "invalid")).toEqual({ primary: "12:00 AM", host: "12:00 AM · host time (UTC)", local: null });
   });
 });

@@ -13,7 +13,7 @@ function ctaButton(label: string, href: string) {
 
 export function renderNoticeHtml(notice: EventNotice) {
   const paragraphs = notice.paragraphs.map((paragraph) =>
-    `<p style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.55;color:#372C24;">${escapeHtml(paragraph)}</p>`,
+    `<p style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.55;color:#372C24;white-space:pre-line;">${escapeHtml(paragraph)}</p>`,
   ).join("");
   const links = notice.links.map((link) => ctaButton(link.label, link.href)).join("");
   const closing = notice.kumoji
