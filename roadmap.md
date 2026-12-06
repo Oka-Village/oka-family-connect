@@ -115,3 +115,7 @@
 - [x] "Leave a review" button on ended events
 - [x] Review emails only for events ending after 2026-12-01 09:30 UTC
 - [ ] Create daily `event-points` schedule — waits on Publish (live site must have the cutoff first)
+
+- [x] Add shared Pod/Pod-session fallback artwork and required creation cover upload with shared client/server validation; 45 tests and build pass. Signed-in missing-photo rejection, crop/upload, saved cover on Pod and three encounters, and Pod-card readback verified; desktop/mobile fallback cards checked. All temporary Pods/events/photos removed and verified; no migration or publishing. Existing Events view excludes Pod sessions, so its fallback was not exercised there.
+
+- [x] Label event-page host time and include recipient plus host timezone-labelled times in RSVP, reminder and reschedule emails; 33 focused tests pass, the public evening Rewire Your Brain session shows 2:40 PM Jerusalem plus 6:10 PM labelled host time with no detail-page errors, and build/typecheck is OK. No real email was sent.

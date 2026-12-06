@@ -34,8 +34,10 @@ export const Route = createFileRoute("/og/event/$slug")({
             const src = new URL(data.signedUrl);
             const storageOrigin = process.env["SUPABASE_URL"];
             if (!storageOrigin || src.origin !== new URL(storageOrigin).origin) return null;
-            const res = await fetch(src, { redirect: "error", signal: AbortSignal.timeout(10_000) });
+            // Cloudflare Workers rejects `redirect: "error"`; use "manual" and reject 3xx ourselves.
+            const res = await fetch(src, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
             const type = res.headers.get("content-type") ?? "";
+            if (res.status >= 300 && res.status < 400) return null;
             if (!res.ok || !type.startsWith("image/")) return null;
             return { type, buf: await res.arrayBuffer() };
           };

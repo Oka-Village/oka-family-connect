@@ -48,6 +48,23 @@ describe("groupEventSeries", () => {
     expect(grouped[0]?.label).not.toContain("Last:");
   });
 
+  it("keeps a live occurrence as the representative instead of jumping to the next date", () => {
+    const duringFirst = Date.parse(zonedInputToUtc("2026-11-10T17:30", TZ));
+    const grouped = groupEventSeries(
+      [
+        row("2026-11-10T17:00", { id: "d1", ends_at: zonedInputToUtc("2026-11-10T18:00", TZ) }),
+        row("2026-11-11T17:00", { id: "d2", ends_at: zonedInputToUtc("2026-11-11T18:00", TZ) }),
+        row("2026-11-12T17:00", { id: "d3", ends_at: zonedInputToUtc("2026-11-12T18:00", TZ) }),
+      ],
+      "upcoming",
+      duringFirst,
+    );
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0]?.event.id).toBe("d1");
+    expect(grouped[0]?.label).toContain("Daily · Live now");
+    expect(grouped[0]?.label).not.toContain("Next:");
+  });
+
   it("labels a past series with Last and the latest date", () => {
     const grouped = groupEventSeries(
       [row("2026-11-10T17:00", { id: "d1" }), row("2026-11-11T17:00", { id: "d2" })],

@@ -8,7 +8,8 @@ import { trackEventRegistration, trackEventView } from "@/lib/meta-pixel";
 import { EventPageShell } from "@/components/oka/event-page-shell";
 import { EventSignIn } from "@/components/oka/event-sign-in";
 import { publicEventsOptions } from "@/lib/public-events.functions";
-import { RsvpBadge, useEventPhoto } from "@/components/oka/event-card";
+import { LIVE_WELCOME, LiveNowBadge, RsvpBadge, useEventPhoto } from "@/components/oka/event-card";
+import { isEventLive, isEventPast } from "@/lib/event-live";
 import { EventTime, ViewerTimezone } from "@/components/oka/event-time";
 import { AddToCalendarDropdown } from "@/components/oka/add-to-calendar-dropdown";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -206,7 +207,8 @@ function EventDetail() {
   const left = spotsLeft(ev);
   const status = q.data?.rsvp;
   const isManager = ev.host_id === uid || ev.created_by === uid;
-  const past = new Date(ev.ends_at ?? ev.starts_at) < new Date();
+  const live = ev.status === "published" && isEventLive(ev);
+  const past = isEventPast(ev);
   const canRsvp = ev.status === "published" && !past;
   const duration = formatDuration(ev.starts_at, ev.ends_at);
   const fill = ev.capacity ? Math.min(100, (ev.going_count / ev.capacity) * 100) : 0;
@@ -230,6 +232,16 @@ function EventDetail() {
       {ev.status !== "published" && (
         <div className={cn("mt-6 rounded-2xl px-5 py-3 text-sm", ev.status === "cancelled" ? "bg-destructive/10 text-destructive" : "bg-golden/25 text-foreground")}>
           {ev.status === "cancelled" ? "This event has been cancelled." : ev.status === "unpublished" ? "Approved but unpublished — off the schedule until you publish again." : ev.status === "pending_approval" ? "Awaiting admin review — not yet on the public schedule." : ev.status === "rejected" ? "This proposal was not approved." : `Status: ${ev.status}`}
+        </div>
+      )}
+
+      {live && (
+        <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-terracotta/35 bg-terracotta-tint/80 px-5 py-4">
+          <LiveNowBadge />
+          <div className="min-w-0">
+            <p className="font-medium text-terracotta-ink">Happening now</p>
+            <p className="text-sm text-foreground/80">{LIVE_WELCOME}</p>
+          </div>
         </div>
       )}
 
@@ -305,7 +317,7 @@ function EventDetail() {
           </div>
 
           <div className="mt-8 rounded-2xl bg-secondary/50 p-5">
-            <p className="section-label">{ev.format === "virtual" ? (useRoom && !meetingLink ? "Event room" : "Join meeting") : "Location"}</p>
+            <p className="section-label">{past ? "Gathering" : ev.format === "virtual" ? (useRoom && !meetingLink ? "Event room" : "Join meeting") : "Location"}</p>
             {meetingLink && (
               <p className="mt-3 flex items-start gap-2 break-all">
                 <Video className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.5} />
@@ -314,6 +326,11 @@ function EventDetail() {
             )}
             {callAction === "room_button" ? (
               <VideoRoom eventId={ev.id} startsAt={ev.starts_at} bypassTiming={!!isAdmin} />
+            ) : past ? (
+              <p className="mt-3 flex items-center gap-2 text-muted-foreground">
+                <Clock className="size-4 text-primary" strokeWidth={1.5} />
+                This gathering has ended.
+              </p>
             ) : callAction === "locked" ? (
               <p className="mt-3 flex items-center gap-2 text-muted-foreground">
                 <Lock className="size-4 text-primary" strokeWidth={1.5} />

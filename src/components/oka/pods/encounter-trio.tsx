@@ -1,5 +1,5 @@
 import type { PodEncounter } from "@/lib/pods/mock-data";
-import { POD_ENCOUNTER_TIME } from "@/lib/pods/mock-data";
+import { PodTime } from "@/components/oka/pods/pod-time";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -13,7 +13,7 @@ type Props = {
 export function EncounterTrio({
   encounters,
   mix = false,
-  time = POD_ENCOUNTER_TIME,
+  time,
   className,
 }: Props) {
   return (
@@ -28,7 +28,7 @@ export function EncounterTrio({
             <span className="mon">{enc.month}</span>
           </p>
           <p className="time">
-            {enc.weekday} · <span className="pods-num">{time}</span>
+            {enc.weekday}{enc.starts_at || time ? " · " : null}<span className="pods-num">{enc.starts_at ? <PodTime startsAt={enc.starts_at} timezone={enc.timezone} /> : time}</span>
           </p>
         </li>
       ))}

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isEventReturnPath, peekReturnTo, takeReturnTo } from "@/lib/join-link";
 
 /** Carries the join slug through Google sign-in and onboarding, beside oka_invite_code. */
 const SLUG_KEY = "oka_event_join_slug";
@@ -22,6 +23,28 @@ export function peekEventJoinSlug(): string | null {
 
 export function clearEventJoinSlug() {
   try { localStorage.removeItem(SLUG_KEY); } catch { /* ignore */ }
+}
+
+/** True when signup/onboarding should keep the member oriented toward an invite RSVP. */
+export function hasPendingEventReturn(): boolean {
+  const path = peekReturnTo();
+  return (path != null && isEventReturnPath(path)) || Boolean(peekEventJoinSlug());
+}
+
+/**
+ * Destination after onboarding/membership when the member arrived via an invite/RSVP link.
+ * Prefers the saved return path; falls back to claiming the stored join slug.
+ * Never RSVPs — the member still chooses on the event page.
+ */
+export async function resolveEventReturnDestination(userId: string): Promise<string | null> {
+  const back = takeReturnTo();
+  if (back) return back;
+
+  const slug = peekEventJoinSlug();
+  if (!slug) return null;
+
+  const eventId = await claimEventInvite(slug, userId);
+  return eventId ? `/events/${eventId}?via=link` : null;
 }
 
 /** True when the live database has not installed remember_event_invite yet. */

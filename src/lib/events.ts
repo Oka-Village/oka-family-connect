@@ -1,4 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
+import {
+  DEFAULT_LIVE_WINDOW_MS,
+  compareActiveEvents,
+  isEventPast,
+  isEventStillActive,
+} from "./event-live";
 export { formatEventTimeDual } from "./event-time";
 
 export const EVENT_TYPES = ["gathering", "workshop", "pod_session", "meditation", "retreat"] as const;
@@ -68,19 +74,28 @@ export async function fetchEvents(
   if (filters.type) q = q.eq("event_type", filters.type);
   if (filters.format) q = q.eq("format", filters.format);
 
+  const cutoffIso = new Date(Date.now() - DEFAULT_LIVE_WINDOW_MS).toISOString();
   if (opts.rangeStart && opts.rangeEnd) {
     q = q.gte("starts_at", opts.rangeStart).lt("starts_at", opts.rangeEnd).order("starts_at");
   } else if (opts.past) {
-    q = q.lt("starts_at", nowIso).order("starts_at", { ascending: false });
-    if (filters.from) q = q.gte("starts_at", new Date(filters.from).toISOString());
+    // Ended only — live sessions must not appear in past.
+    q = q
+      .or(`and(ends_at.not.is.null,ends_at.lte.${nowIso}),and(ends_at.is.null,starts_at.lte.${cutoffIso})`)
+      .order("starts_at", { ascending: false });
+    if (filters.from) q = q.gte("starts_at", new Date(`${filters.from}T00:00`).toISOString());
   } else {
+    // Wider DB window, then keep live/active rows client-side (same rules as filterPublicEvents).
     const from = filters.from ? new Date(`${filters.from}T00:00`).toISOString() : nowIso;
-    q = q.gte("starts_at", from < nowIso ? nowIso : from).order("starts_at");
+    const lower = from < nowIso ? cutoffIso : from;
+    q = q.or(`ends_at.gt.${nowIso},starts_at.gte.${lower}`).order("starts_at");
     if (filters.to) q = q.lt("starts_at", new Date(`${filters.to}T23:59:59`).toISOString());
   }
   const { data, error } = await q.limit(opts.limit ?? 100);
   if (error) throw error;
-  return (data ?? []) as unknown as EventRow[];
+  const rows = (data ?? []) as unknown as EventRow[];
+  if (opts.rangeStart && opts.rangeEnd) return rows;
+  if (opts.past) return rows.filter((e) => isEventPast(e));
+  return rows.filter((e) => isEventStillActive(e)).sort((a, b) => compareActiveEvents(a, b));
 }
 
 export async function fetchMyRsvps(eventIds: string[]): Promise<Record<string, string>> {

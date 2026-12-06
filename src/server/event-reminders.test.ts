@@ -6,7 +6,7 @@ const fixture = vi.hoisted(() => ({
   deliveries: [] as Record<string, unknown>[],
   configured: true,
   emailOn: true,
-  send: vi.fn(async () => ({ ok: true })),
+  send: vi.fn(async (_input: { notice: { paragraphs: string[] } }) => ({ ok: true })),
 }));
 
 vi.mock("@/server/email.server", () => ({
@@ -55,7 +55,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   },
 }));
 
-import { runScheduledEventReminders } from "./event-mail.server";
+import { dispatchRsvpConfirmed, runScheduledEventReminders } from "./event-mail.server";
 
 beforeEach(() => {
   fixture.events = [{ id: "event", title: "Morning gathering", event_type: "gathering", status: "published",
@@ -78,6 +78,20 @@ describe("automatic RSVP reminder dispatch", () => {
     expect(fixture.deliveries[0]?.["status"]).toBe("sent");
     expect(fixture.deliveries[0]?.["timezone"]).toBe("Asia/Dhaka");
     expect(fixture.send).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: "event-reminder/delivery-0" }));
+    const mail = fixture.send.mock.calls[0]?.[0];
+    expect(mail?.notice.paragraphs).toContain(
+      "Sun, Dec 20, 3:00 PM – 4:00 PM (your time · Asia/Dhaka)\nSun, Dec 20, 9:00 AM – 10:00 AM (host time · UTC)",
+    );
+  });
+
+  it("includes recipient and host times in the RSVP confirmation", async () => {
+    const event = fixture.events[0];
+    if (event) event["timezone"] = "Asia/Kolkata";
+    await dispatchRsvpConfirmed({ eventId: "event", userId: "member" });
+    expect(fixture.send).toHaveBeenCalledTimes(1);
+    const mail = fixture.send.mock.calls[0]?.[0];
+    expect(mail?.notice.paragraphs[0]).toContain("Sun, Dec 20, 3:00 PM – 4:00 PM (your time · Asia/Dhaka)");
+    expect(mail?.notice.paragraphs[0]).toContain("Sun, Dec 20, 2:30 PM – 3:30 PM (host time · Asia/Kolkata)");
   });
 
   it("sends the separate 24-hour reminder after the seven-day reminder", async () => {
