@@ -32,7 +32,7 @@ import {
 } from "@/lib/onboarding-rules";
 import { hasPendingEventReturn, resolveEventReturnDestination } from "@/lib/event-invite";
 import { trackPlatformRegistration } from "@/lib/meta-pixel";
-import { requiredProfileContactSchema } from "@/lib/profile-contact";
+import { requiredProfileContactSchema, sanitizePhoneInput } from "@/lib/profile-contact";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({
@@ -404,7 +404,7 @@ function Onboarding() {
                 </label>
                 <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
                   Phone number + area code/WhatsApp
-                  <Input required value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                  <Input required type="tel" inputMode="tel" autoComplete="tel" value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: sanitizePhoneInput(e.target.value) }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
                   <span className="text-xs font-normal leading-relaxed text-muted-foreground">
                     For urgent event or hosting contact. It is not shown on your public profile.
                   </span>
