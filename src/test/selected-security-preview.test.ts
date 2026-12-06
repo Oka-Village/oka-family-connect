@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ row: vi.fn(), rpc: vi.fn(), signed: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (config: unknown) => config }));
@@ -44,6 +44,68 @@ describe("event preview outbound requests", () => {
     expect((await invoke()).headers.get("location")).toBe("https://app.example/og/default-gathering.jpg");
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+});
+
+describe("event preview cover serving", () => {
+  const STORAGE = "https://test.supabase.co";
+  let previousStorageUrl: string | undefined;
+
+  beforeEach(() => {
+    previousStorageUrl = process.env["SUPABASE_URL"];
+    process.env["SUPABASE_URL"] = STORAGE;
+    mocks.row.mockResolvedValue({ data: { photo_url: "events/cover.jpg" } });
+    mocks.rpc.mockResolvedValue({ data: ["events/cover.jpg"], error: null });
+    mocks.signed.mockResolvedValue({
+      data: { signedUrl: `${STORAGE}/storage/v1/object/sign/avatars/events/cover.jpg?token=abc` },
+    });
+  });
+
+  afterEach(() => {
+    if (previousStorageUrl === undefined) delete process.env["SUPABASE_URL"];
+    else process.env["SUPABASE_URL"] = previousStorageUrl;
+  });
+
+  const okImage = () =>
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "image/jpeg" } }),
+    );
+
+  it("serves the real cover photo instead of the generic banner", async () => {
+    const fetchSpy = okImage();
+    const response = await invoke();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/jpeg");
+    expect(await response.arrayBuffer()).toEqual(new Uint8Array([1, 2, 3]).buffer);
+    fetchSpy.mockRestore();
+  });
+
+  it("only passes a fetch redirect mode the server runtime accepts", async () => {
+    const fetchSpy = okImage();
+    await invoke();
+    expect(fetchSpy).toHaveBeenCalled();
+    const init = fetchSpy.mock.calls[0]?.[1] as RequestInit | undefined;
+    expect(["follow", "manual"]).toContain(init?.redirect);
+    fetchSpy.mockRestore();
+  });
+
+  it("falls back to the banner when storage answers with a redirect", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 302, headers: { location: `${STORAGE}/elsewhere.jpg` } }),
+    );
+    const response = await invoke();
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("https://app.example/og/default-gathering.jpg");
+    fetchSpy.mockRestore();
+  });
+
+  it("falls back to the banner when storage answers with something that is not an image", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("not an image", { status: 200, headers: { "content-type": "text/plain" } }),
+    );
+    const response = await invoke();
+    expect(response.headers.get("location")).toBe("https://app.example/og/default-gathering.jpg");
     fetchSpy.mockRestore();
   });
 });

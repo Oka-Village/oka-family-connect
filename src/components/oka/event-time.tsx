@@ -12,7 +12,7 @@ export function EventTime({ start, end, timezone }: { start: string; end?: strin
       {display.local ? (
         <>
           <span className="block font-semibold">{display.local}</span>
-          <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{display.primary}</span>
+          <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{display.host}</span>
         </>
       ) : (
         <span className="block">{display.primary}</span>
