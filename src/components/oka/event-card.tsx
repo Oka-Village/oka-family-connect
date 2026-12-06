@@ -171,7 +171,13 @@ export function FeaturedEvent({ event, rsvp }: { event: EventRow; rsvp?: string 
   const FormatIcon = event.format === "virtual" ? Video : MapPin;
   const live = isEventLive(event);
   return (
-    <article className={cn("overflow-hidden rounded-[1.75rem] bg-brown text-cream shadow-soft", live && "ring-2 ring-terracotta/60")}>
+    <article className={cn("relative cursor-pointer overflow-hidden rounded-[1.75rem] bg-brown text-cream shadow-soft", live && "ring-2 ring-terracotta/60")}>
+      <Link
+        to="/events/$eventId"
+        params={{ eventId: event.id }}
+        className="absolute inset-0 z-0 rounded-[inherit]"
+        aria-label={event.title}
+      />
       <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <div className="order-2 flex flex-col justify-center gap-5 p-6 sm:p-8 lg:order-1 lg:p-10">
           <div className="flex flex-wrap items-center gap-2">
@@ -196,7 +202,7 @@ export function FeaturedEvent({ event, rsvp }: { event: EventRow; rsvp?: string 
             </span>
             <RsvpBadge status={rsvp} />
           </div>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="relative z-10 flex flex-wrap items-center gap-3 pt-1">
             <Button asChild className="min-h-10 rounded-full bg-golden px-6 text-brown hover:bg-golden/90">
               <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp, live)}</Link>
             </Button>
@@ -222,7 +228,13 @@ export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; 
   const dates = eventDateParts(event.starts_at, event.timezone);
   const live = isEventLive(event);
   return (
-    <article className={cn("flex h-full flex-col overflow-hidden rounded-3xl border bg-card shadow-soft", live ? "border-terracotta/45" : "border-border/70")}>
+    <article className={cn("relative flex h-full cursor-pointer flex-col overflow-hidden rounded-3xl border bg-card shadow-soft", live ? "border-terracotta/45" : "border-border/70")}>
+      <Link
+        to="/events/$eventId"
+        params={{ eventId: event.id }}
+        className="absolute inset-0 z-0 rounded-[inherit]"
+        aria-label={event.title}
+      />
       <PhotoBlock path={event.photo_url} eventType={event.event_type} rounded="rounded-none" className="aspect-[16/10] w-full" />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -234,11 +246,7 @@ export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; 
           </span>
           {live && <LiveNowBadge />}
         </div>
-        <h3 className="font-serif text-2xl leading-tight text-foreground">
-          <Link to="/events/$eventId" params={{ eventId: event.id }} className="hover:underline">
-            {event.title}
-          </Link>
-        </h3>
+        <h3 className="font-serif text-2xl leading-tight text-foreground">{event.title}</h3>
         {seriesLabel && <p className="text-xs text-muted-foreground">{seriesLabel}</p>}
         <p className="text-sm text-muted-foreground">
           with {hostName(event.host)}
@@ -248,7 +256,7 @@ export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; 
           <EventTime start={event.starts_at} timezone={event.timezone} />
         </div>
         {live && <p className="text-xs text-terracotta-ink">{LIVE_WELCOME}</p>}
-        <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
+        <div className="relative z-10 mt-auto flex flex-wrap items-center gap-2 pt-3">
           <p className="mr-auto text-xs text-muted-foreground">{spotsText(event)}</p>
           <EventInviteChip event={event} />
           <Button asChild className="min-h-10 rounded-full bg-sage-deep px-5 text-cream hover:bg-sage-dark">
@@ -265,7 +273,13 @@ export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
   const dates = eventDateParts(event.starts_at, event.timezone);
   const live = isEventLive(event);
   return (
-    <article className={cn("rounded-2xl border bg-card p-4 shadow-soft md:px-5 md:py-4", live ? "border-terracotta/45" : "border-border/60")}>
+    <article className={cn("relative cursor-pointer rounded-2xl border bg-card p-4 shadow-soft md:px-5 md:py-4", live ? "border-terracotta/45" : "border-border/60")}>
+      <Link
+        to="/events/$eventId"
+        params={{ eventId: event.id }}
+        className="absolute inset-0 z-0 rounded-[inherit]"
+        aria-label={event.title}
+      />
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-5">
         <PhotoBlock
           path={event.photo_url}
@@ -283,11 +297,7 @@ export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
             {live && <div className="mt-2"><LiveNowBadge /></div>}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-serif text-xl leading-tight text-foreground md:text-2xl">
-              <Link to="/events/$eventId" params={{ eventId: event.id }} className="hover:underline">
-                {event.title}
-              </Link>
-            </h3>
+            <h3 className="font-serif text-xl leading-tight text-foreground md:text-2xl">{event.title}</h3>
             <p className="mt-1 text-sm text-muted-foreground">
               {FORMAT_LABELS[event.format]} · with {hostName(event.host)}
             </p>
@@ -297,7 +307,7 @@ export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
           <div className="min-w-0 text-sm text-muted-foreground md:w-40 md:shrink-0">
             <EventTime start={event.starts_at} timezone={event.timezone} />
           </div>
-          <div className="flex flex-wrap items-center gap-2 md:ml-auto md:justify-end">
+          <div className="relative z-10 flex flex-wrap items-center gap-2 md:ml-auto md:justify-end">
             <p className="mr-auto text-xs text-muted-foreground md:mr-2">{spotsText(event)}</p>
             <RsvpBadge status={rsvp} />
             <EventInviteChip event={event} />
@@ -316,7 +326,13 @@ export function PastEventRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
   const dates = eventDateParts(event.starts_at, event.timezone);
   const cancelled = event.status === "cancelled";
   return (
-    <article className={cn("rounded-2xl border border-border/60 bg-card p-4 shadow-soft md:px-5 md:py-4", cancelled && "opacity-75")}>
+    <article className={cn("relative cursor-pointer rounded-2xl border border-border/60 bg-card p-4 shadow-soft md:px-5 md:py-4", cancelled && "opacity-75")}>
+      <Link
+        to="/events/$eventId"
+        params={{ eventId: event.id }}
+        className="absolute inset-0 z-0 rounded-[inherit]"
+        aria-label={event.title}
+      />
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-5">
         <PhotoBlock
           path={event.photo_url}
@@ -334,9 +350,7 @@ export function PastEventRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
           </div>
           <div className="min-w-0 flex-1">
             <h3 className={cn("font-serif text-xl leading-tight text-foreground md:text-2xl", cancelled && "line-through")}>
-              <Link to="/events/$eventId" params={{ eventId: event.id }} className="hover:underline">
-                {event.title}
-              </Link>
+              {event.title}
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               {FORMAT_LABELS[event.format]} · with {hostName(event.host)}
@@ -347,7 +361,7 @@ export function PastEventRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
           <div className="min-w-0 text-sm text-muted-foreground md:w-40 md:shrink-0">
             <EventTime start={event.starts_at} timezone={event.timezone} />
           </div>
-          <div className="flex flex-wrap items-center gap-2 md:ml-auto md:justify-end">
+          <div className="relative z-10 flex flex-wrap items-center gap-2 md:ml-auto md:justify-end">
             <RsvpBadge status={rsvp} />
             <Button asChild variant="outline" className="min-h-10 rounded-full px-5">
               <Link to="/events/$eventId" params={{ eventId: event.id }}>View</Link>
