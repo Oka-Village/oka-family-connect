@@ -64,7 +64,22 @@ type Draft = {
   gift_excited_to_give: string;
 };
 
-const STEPS = ["welcome", "profile"] as const;
+const STEPS = ["welcome", "profile", "draws", "gift"] as const;
+
+const PROFILE_COPY = {
+  profile: {
+    title: "What should the family call you?",
+    helper: "Only members see your profile. You can add the rest whenever you like.",
+  },
+  draws: {
+    title: "What draws you here?",
+    helper: "Optional — choose any, or add your own.",
+  },
+  gift: {
+    title: "What would you love to give?",
+    helper: "Optional — a skill, presence, or small gift.",
+  },
+} as const;
 
 const VALUES = [
   { title: "Generosity", line: "We give freely.", mark: "(´︶`)っ✿", pill: "bg-golden-tint text-golden-ink", label: "Here's a gift" },
@@ -191,16 +206,37 @@ function Onboarding() {
     toast.success("Photo received.");
   }
 
+  function validateCore() {
+    const displayName = draft.display_name.trim();
+    if (!displayName) {
+      toast.error("Please add your name.");
+      return false;
+    }
+    const contact = requiredProfileContactSchema.safeParse(draft.contact);
+    if (!contact.success) {
+      toast.error(contact.error.issues[0]?.message ?? "Please check your contact information.");
+      return false;
+    }
+    return true;
+  }
+
+  function goToDraws() {
+    if (!validateCore()) return;
+    setStep(2);
+  }
+
   async function finish() {
     if (membership.isPending || roles.isPending || membership.isError || roles.isError) return;
     const displayName = draft.display_name.trim();
     if (!displayName) {
       toast.error("Please add your name.");
+      setStep(1);
       return;
     }
     const contact = requiredProfileContactSchema.safeParse(draft.contact);
     if (!contact.success) {
       toast.error(contact.error.issues[0]?.message ?? "Please check your contact information.");
+      setStep(1);
       return;
     }
     setSaving(true);
@@ -248,6 +284,11 @@ function Onboarding() {
   );
   const photoSrc = localPreview ?? signedPreview;
   const lastStepBusy = membership.isPending || roles.isPending || membership.isError || roles.isError;
+  const stepId = STEPS[step] ?? "welcome";
+  const onProfileFamily = stepId === "profile" || stepId === "draws" || stepId === "gift";
+  const profileCopy = stepId === "draws" || stepId === "gift" || stepId === "profile"
+    ? PROFILE_COPY[stepId]
+    : PROFILE_COPY.profile;
 
   if (isLoading) {
     return (
@@ -257,14 +298,17 @@ function Onboarding() {
     );
   }
 
-  const onProfile = step === STEPS.length - 1;
-
   return (
-    <div className={onProfile ? "min-h-dvh w-full min-w-0 overflow-x-hidden bg-background text-foreground md:min-h-screen" : "min-h-dvh w-full min-w-0 overflow-x-hidden bg-sage-deep text-cream md:min-h-screen md:bg-gradient-to-b md:from-sage-deep md:to-sage-dark"}>
-      {onProfile ? (
+    <div className={onProfileFamily ? "min-h-dvh w-full min-w-0 overflow-x-hidden bg-background text-foreground md:min-h-screen" : "min-h-dvh w-full min-w-0 overflow-x-hidden bg-sage-deep text-cream md:min-h-screen md:bg-gradient-to-b md:from-sage-deep md:to-sage-dark"}>
+      {onProfileFamily ? (
         <div className="mx-auto flex min-h-dvh w-full max-w-[1240px] flex-col px-5 pb-[26px] pt-11 md:min-h-0 md:px-10 md:py-8">
           <div className="flex items-center gap-3">
-            <button type="button" aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center" onClick={() => setStep(0)}>
+            <button
+              type="button"
+              aria-label="Back"
+              className="-ml-2.5 flex size-11 items-center justify-center"
+              onClick={() => setStep(stepId === "gift" ? 2 : stepId === "draws" ? 1 : 0)}
+            >
               <ChevronLeft className="size-5" strokeWidth={1.6} />
             </button>
             <StepProgress filled={2} label="2 / 3" />
@@ -302,63 +346,88 @@ function Onboarding() {
                 <span className="font-kaomoji text-[13px] text-terracotta">(´︶`)ノ</span>
                 <span>I&apos;m here</span>
               </p>
-              <h1 className="mt-0.5 font-serif text-[32px] font-medium leading-[1.1] md:mt-4 md:text-5xl">What should the family call you?</h1>
-              <p className="mt-4 hidden max-w-sm text-sm leading-relaxed text-muted-foreground md:block">Only members see your profile. You can add the rest whenever you like.</p>
+              <h1 className="mt-0.5 font-serif text-[32px] font-medium leading-[1.1] md:mt-4 md:text-5xl">{profileCopy.title}</h1>
+              <p className="mt-4 hidden max-w-sm text-sm leading-relaxed text-muted-foreground md:block">{profileCopy.helper}</p>
               <div className="mt-8 hidden w-full max-w-sm md:block">
                 <PresenceMeter presence={presence} />
               </div>
             </div>
-            <form
-              className="flex flex-1 flex-col gap-7 md:gap-6"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void finish();
-              }}
-            >
-              <div className="grid grid-cols-2 gap-3 md:gap-4">
-                <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                  Name
-                  <Input required value={draft.display_name} onChange={(e) => setDraft((d) => ({ ...d, display_name: e.target.value }))} placeholder="Your name" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
-                </label>
-                <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                  Location
-                  <Input value={draft.location} onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))} placeholder="City, country" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
-                </label>
-              </div>
-              <div>
-                <p className="text-[15px] font-semibold">Which season of life are you in?</p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {AGE_RANGES.map((range) => (
-                    <button
-                      key={range}
-                      type="button"
-                      onClick={() => setDraft((d) => ({ ...d, age_range: range }))}
-                      className={cn(
-                        "min-h-9 rounded-full border px-3.5 py-2 text-[13px] transition-colors md:text-sm",
-                        draft.age_range === range ? "border-sage bg-sage text-cream" : "border-transparent bg-card text-muted-foreground hover:bg-accent",
-                      )}
-                    >
-                      {range}
-                    </button>
-                  ))}
+
+            {stepId === "profile" && (
+              <form
+                className="flex flex-1 flex-col gap-7 md:gap-6"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  goToDraws();
+                }}
+              >
+                <div className="grid grid-cols-2 gap-3 md:gap-4">
+                  <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
+                    Name
+                    <Input required value={draft.display_name} onChange={(e) => setDraft((d) => ({ ...d, display_name: e.target.value }))} placeholder="Your name" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                  </label>
+                  <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
+                    Location
+                    <Input value={draft.location} onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))} placeholder="City, country" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                  </label>
                 </div>
-              </div>
-              <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                What do you spend your days doing?
-                <Input value={draft.profession} onChange={(e) => setDraft((d) => ({ ...d, profession: e.target.value }))} placeholder="Gardener, midwife, builder, teacher…" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
-              </label>
-              <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                Phone number + area code/WhatsApp
-                <Input required value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
-                <span className="text-xs font-normal leading-relaxed text-muted-foreground">
-                  For urgent event or hosting contact. It is not shown on your public profile.
-                </span>
-              </label>
-              <div className="space-y-3">
                 <div>
-                  <p className="text-[15px] font-semibold">What draws you here?</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Optional — choose any, or add your own.</p>
-                  <div className="mt-2.5">
+                  <p className="text-[15px] font-semibold">Which season of life are you in?</p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {AGE_RANGES.map((range) => (
+                      <button
+                        key={range}
+                        type="button"
+                        onClick={() => setDraft((d) => ({ ...d, age_range: range }))}
+                        className={cn(
+                          "min-h-9 rounded-full border px-3.5 py-2 text-[13px] transition-colors md:text-sm",
+                          draft.age_range === range ? "border-sage bg-sage text-cream" : "border-transparent bg-card text-muted-foreground hover:bg-accent",
+                        )}
+                      >
+                        {range}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
+                  What do you spend your days doing?
+                  <Input value={draft.profession} onChange={(e) => setDraft((d) => ({ ...d, profession: e.target.value }))} placeholder="Gardener, midwife, builder, teacher…" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                </label>
+                <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
+                  Phone number + area code/WhatsApp
+                  <Input required value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                  <span className="text-xs font-normal leading-relaxed text-muted-foreground">
+                    For urgent event or hosting contact. It is not shown on your public profile.
+                  </span>
+                </label>
+                <div className="mt-auto flex flex-col gap-4 md:mt-0">
+                  <div className="md:hidden">
+                    <PresenceMeter presence={presence} />
+                  </div>
+                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-12 rounded-full text-[15px] text-muted-foreground hover:text-foreground md:order-1"
+                      disabled={uploading}
+                      onClick={() => goToDraws()}
+                    >
+                      Skip for now
+                    </Button>
+                    <Button type="submit" className="h-[54px] w-full rounded-full bg-sage text-[17px] font-semibold text-cream hover:bg-sage/90 md:order-2 md:h-14 md:w-auto md:px-8 md:text-base" disabled={uploading}>
+                      Continue
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            )}
+
+            {stepId === "draws" && (
+              <div className="flex flex-1 flex-col gap-7 md:gap-6">
+                <div>
+                  <p className="text-[15px] font-semibold md:hidden">What draws you here?</p>
+                  <p className="mt-1 text-xs text-muted-foreground md:hidden">Optional — choose any, or add your own.</p>
+                  <div className="mt-2.5 md:mt-0">
                     <TagInput
                       value={draft.intentions}
                       onChange={(intentions) => setDraft((d) => ({ ...d, intentions }))}
@@ -366,44 +435,76 @@ function Onboarding() {
                     />
                   </div>
                 </div>
+                <div className="mt-auto flex flex-col gap-4 md:mt-0">
+                  <div className="md:hidden">
+                    <PresenceMeter presence={presence} />
+                  </div>
+                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-12 rounded-full text-[15px] text-muted-foreground hover:text-foreground md:order-1"
+                      onClick={() => setStep(3)}
+                    >
+                      Skip
+                    </Button>
+                    <Button
+                      type="button"
+                      className="h-[54px] w-full rounded-full bg-sage text-[17px] font-semibold text-cream hover:bg-sage/90 md:order-2 md:h-14 md:w-auto md:px-8 md:text-base"
+                      onClick={() => setStep(3)}
+                    >
+                      Continue
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {stepId === "gift" && (
+              <div className="flex flex-1 flex-col gap-7 md:gap-6">
                 <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                  What would you love to give?
-                  <span className="text-xs font-normal text-muted-foreground">Optional — a skill, presence, or small gift.</span>
+                  <span className="md:hidden">What would you love to give?</span>
+                  <span className="text-xs font-normal text-muted-foreground md:hidden">Optional — a skill, presence, or small gift.</span>
                   <Textarea
                     value={draft.gift_excited_to_give}
                     onChange={(e) => setDraft((d) => ({ ...d, gift_excited_to_give: e.target.value }))}
                     placeholder="Professional expertise, physical gifts, acts of service…"
                     maxLength={1000}
-                    rows={3}
+                    rows={5}
                     className="rounded-[14px] border-0 bg-card text-[15px] md:rounded-2xl"
                   />
                 </label>
-              </div>
-              <div className="mt-auto flex flex-col gap-4 md:mt-0">
-                <div className="md:hidden">
-                  <PresenceMeter presence={presence} />
+                <div className="mt-auto flex flex-col gap-4 md:mt-0">
+                  <div className="md:hidden">
+                    <PresenceMeter presence={presence} />
+                  </div>
+                  {(membership.isError || roles.isError) && (
+                    <p role="alert" className="text-sm text-destructive">
+                      We couldn’t check your membership. <Button type="button" variant="ghost" onClick={() => { void membership.refetch(); void roles.refetch(); }}>Try again</Button>
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-12 rounded-full text-[15px] text-muted-foreground hover:text-foreground md:order-1"
+                      disabled={saving || uploading || lastStepBusy}
+                      onClick={() => void finish()}
+                    >
+                      Skip
+                    </Button>
+                    <Button
+                      type="button"
+                      className="h-[54px] w-full rounded-full bg-sage text-[17px] font-semibold text-cream hover:bg-sage/90 md:order-2 md:h-14 md:w-auto md:px-8 md:text-base"
+                      disabled={saving || uploading || lastStepBusy}
+                      onClick={() => void finish()}
+                    >
+                      {saving ? "Saving…" : "Continue"}
+                    </Button>
+                  </div>
                 </div>
-                {(membership.isError || roles.isError) && (
-                  <p role="alert" className="text-sm text-destructive">
-                    We couldn’t check your membership. <Button type="button" variant="ghost" onClick={() => { void membership.refetch(); void roles.refetch(); }}>Try again</Button>
-                  </p>
-                )}
-                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-12 rounded-full text-[15px] text-muted-foreground hover:text-foreground md:order-1"
-                    disabled={saving || uploading || lastStepBusy}
-                    onClick={() => void finish()}
-                  >
-                    Skip for now
-                  </Button>
-                  <Button type="submit" className="h-[54px] w-full rounded-full bg-sage text-[17px] font-semibold text-cream hover:bg-sage/90 md:order-2 md:h-14 md:w-auto md:px-8 md:text-base" disabled={saving || uploading || lastStepBusy}>
-                    {saving ? "Saving…" : "Continue"}
-                  </Button>
-                </div>
               </div>
-            </form>
+            )}
           </div>
         </div>
       ) : (
