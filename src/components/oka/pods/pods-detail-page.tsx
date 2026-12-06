@@ -71,7 +71,7 @@ export function PodsDetailPage({ podId }: Props) {
                   Next · Encounter <span className="pods-num">{next.session_index}</span>
                 </p>
                 <p className="pods-num my-2 text-[40px] font-extralight leading-[44px] tracking-wide">
-                  <PodTime startsAt={next.starts_at} timezone={next.timezone} />
+                  <PodTime startsAt={next.starts_at} timezone={next.timezone} showHost={false} />
                 </p>
                 <p className="text-sm text-[color:var(--pods-ink-secondary)]">
                   {new Date(next.starts_at).toLocaleString(undefined, {

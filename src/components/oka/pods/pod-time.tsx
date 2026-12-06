@@ -11,7 +11,6 @@ function fmt(iso: string, zone: string, withDate: boolean) {
     ...(withDate ? { weekday: "short", month: "short", day: "numeric" } : {}),
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
   } as Intl.DateTimeFormatOptions).format(new Date(iso));
 }
 
@@ -21,17 +20,26 @@ function useViewerZone() {
   return zone;
 }
 
-/** Encounter time in the viewer's own zone (with zone label); host zone until hydrated. */
-export function PodTime({ startsAt, timezone, withDate = false }: { startsAt: string; timezone?: string | null | undefined; withDate?: boolean }) {
-  const viewer = useViewerZone();
-  const zone = validZone(viewer) ?? validZone(timezone) ?? "UTC";
-  return <span suppressHydrationWarning>{fmt(startsAt, zone, withDate)}</span>;
+/**
+ * Viewer's time labelled "your time"; with showHost, a second line "11:00 AM · Host time"
+ * when the host zone differs. Host zone until hydrated.
+ */
+export function PodTime({ startsAt, timezone, withDate = false, showHost = true }: { startsAt: string; timezone?: string | null | undefined; withDate?: boolean; showHost?: boolean }) {
+  const viewer = validZone(useViewerZone());
+  const host = validZone(timezone) ?? "UTC";
+  if (!viewer) return <span suppressHydrationWarning>{fmt(startsAt, host, withDate)}</span>;
+  return (
+    <span suppressHydrationWarning>
+      {fmt(startsAt, viewer, withDate)} · your time
+      {showHost && viewer !== host ? <span className="block">{fmt(startsAt, host, false)} · Host time</span> : null}
+    </span>
+  );
 }
 
-/** "Host time: 7:00 AM MST (America/Phoenix)", shown only when it differs from the viewer's zone. */
+/** "11:00 AM · Host time", only when it differs from the viewer's zone. */
 export function PodHostTime({ startsAt, timezone }: { startsAt: string; timezone?: string | null | undefined }) {
-  const viewer = useViewerZone();
+  const viewer = validZone(useViewerZone());
   const host = validZone(timezone) ?? "UTC";
-  if (!viewer || viewer === host) return <span>Shown in {host.replace(/_/g, " ")} time</span>;
-  return <span>Your time · Host time: {fmt(startsAt, host, false)} ({host.replace(/_/g, " ")})</span>;
+  if (!viewer || viewer === host) return null;
+  return <span>{fmt(startsAt, host, false)} · Host time</span>;
 }
