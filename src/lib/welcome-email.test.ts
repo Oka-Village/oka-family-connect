@@ -5,7 +5,7 @@ import {
   WELCOME_EMAIL_REPLY_TO,
   WELCOME_EVENTS_URL,
   WELCOME_GUY_EMAIL,
-  WELCOME_WEBINAR_URL,
+  WELCOME_TALK_URL,
   buildWelcomeEmail,
   welcomeEmailAutomationEnabled,
   welcomeEmailDeliveryMarker,
@@ -17,7 +17,8 @@ const memberId = "52b9ec09-6a9e-4172-a1c1-c66135373a0d";
 describe("welcome email", () => {
   it("personalizes the subject and greeting with the member's first name", () => {
     const message = buildWelcomeEmail("Liran Jakob Rosenfeld");
-    expect(message.subject).toBe("Welcome to the One World Family, Liran ♡");
+    expect(message.subject).toBe("Welcome to the One World Family, Liran");
+    expect(message.subject).not.toContain("♡");
     expect(message.text).toContain("Hi Liran,");
     expect(message.html).toContain("Hi Liran,");
   });
@@ -28,24 +29,37 @@ describe("welcome email", () => {
     expect(WELCOME_GUY_EMAIL).toBe("guy@okavillage.com");
   });
 
-  it("keeps the webinar and events links clickable in HTML and present in plain text", () => {
+  it("keeps the events and Guy Cal links clickable in HTML and present in plain text without a webinar CTA", () => {
     const message = buildWelcomeEmail("Fabia");
-    for (const url of [WELCOME_WEBINAR_URL, WELCOME_EVENTS_URL]) {
-      expect(message.html).toContain(`href="${url}"`);
-      expect(message.text).toContain(url);
-    }
+    expect(message.html).toContain(`href="${WELCOME_EVENTS_URL}"`);
+    expect(message.text).toContain(WELCOME_EVENTS_URL);
+    expect(message.html).toContain(`href="${WELCOME_TALK_URL}"`);
+    expect(message.text).toContain(WELCOME_TALK_URL);
+    expect(message.text).not.toContain("luma.com");
+    expect(message.html).not.toContain("luma.com");
     expect(message.text).not.toContain("/pods");
     expect(message.html).not.toContain("/pods");
   });
 
-  it("uses Liran's shorter welcome copy with Guy's one-on-one contact", () => {
+  it("uses Liran's personal welcome letter with Guy's Cal booking link", () => {
     const message = buildWelcomeEmail("Fabia");
+    expect(message.text).toContain("Welcome home!");
     expect(message.text).toContain("I'm Liran, co-founder of Oka, One World Family.");
-    expect(message.text).toContain("Just write to guy@okavillage.com.");
+    expect(message.text).toContain("Book a time:");
+    expect(message.text).toContain(WELCOME_TALK_URL);
+    expect(message.text).not.toContain("Just write to guy@okavillage.com.");
+    expect(message.text).toContain("Co-Founder | Oka – One World Family");
+    expect(message.text).toContain("PS: Feel free to reply to this email with any questions you may have.");
     expect(message.text).toContain("With appreciation,");
+    expect(message.html).toContain("Welcome home!");
     expect(message.html).toContain("I'm Liran, co-founder of Oka, One World Family.");
-    expect(message.html).toContain("guy@okavillage.com");
+    expect(message.html).toContain("Book a time:");
+    expect(message.html).toContain(WELCOME_TALK_URL);
+    expect(message.html).toContain("Co-Founder | Oka – One World Family");
+    expect(message.html).toContain("PS: Feel free to reply to this email with any questions you may have.");
     expect(message.html).toContain("With appreciation,");
+    expect(message.html).not.toContain("border:1px solid");
+    expect(message.html).not.toContain("text-transform:uppercase");
   });
 
   it("escapes a supplied name without changing the email template", () => {
