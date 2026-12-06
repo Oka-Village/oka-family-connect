@@ -9,7 +9,7 @@ import { beginSignupFlow } from "@/lib/signup-flow.functions";
 import { saveReturnTo } from "@/lib/join-link";
 import { useCurrentUserId } from "@/hooks/use-is-admin";
 
-export function EventSignIn({ label = "Sign in / Sign up", description = "Sign in or create an account to RSVP.", className = "rounded-full" }: { label?: string; description?: string; className?: string }) {
+export function EventSignIn({ label = "Sign in / Sign up", description = "You're on your way to RSVP — sign in or create an account first, then you'll return here to save your spot.", className = "rounded-full" }: { label?: string; description?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const uid = useCurrentUserId();

@@ -1,5 +1,32 @@
-import { describe, expect, it } from "vitest";
-import { canShareEventLink, joinPath, joinUrl } from "./join-link";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  canShareEventLink,
+  isEventReturnPath,
+  joinPath,
+  joinUrl,
+  peekReturnTo,
+  saveReturnTo,
+  takeReturnTo,
+} from "./join-link";
+
+function installMemoryStorage() {
+  const store = new Map<string, string>();
+  const memory = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => { store.set(key, String(value)); },
+    removeItem: (key: string) => { store.delete(key); },
+    clear: () => { store.clear(); },
+  };
+  Object.defineProperty(globalThis, "localStorage", { value: memory, configurable: true });
+}
+
+beforeAll(() => {
+  installMemoryStorage();
+});
+
+afterEach(() => {
+  localStorage.clear();
+});
 
 describe("joinUrl", () => {
   it("always uses the production origin for tagged event links", () => {
@@ -40,5 +67,34 @@ describe("canShareEventLink", () => {
   it("keeps the event constant while changing the referral to the member sharing", () => {
     expect(joinUrl("micheline-session", "AMIT1234")).toBe("https://www.oneworldfamily.app/join/micheline-session?ref=AMIT1234");
     expect(joinUrl("micheline-session", "MICHELINE")).toBe("https://www.oneworldfamily.app/join/micheline-session?ref=MICHELINE");
+  });
+});
+
+describe("isEventReturnPath", () => {
+  it("recognizes event detail and join paths", () => {
+    expect(isEventReturnPath("/events/abc?via=link")).toBe(true);
+    expect(isEventReturnPath("/join/my-slug")).toBe(true);
+  });
+  it("rejects unrelated paths", () => {
+    expect(isEventReturnPath("/home")).toBe(false);
+    expect(isEventReturnPath("/membership")).toBe(false);
+    expect(isEventReturnPath("/events")).toBe(false);
+  });
+});
+
+describe("return-to memory", () => {
+  it("lets peek read without clearing, then take consumes", () => {
+    saveReturnTo("/events/evt-1?via=link");
+    expect(peekReturnTo()).toBe("/events/evt-1?via=link");
+    expect(peekReturnTo()).toBe("/events/evt-1?via=link");
+    expect(takeReturnTo()).toBe("/events/evt-1?via=link");
+    expect(peekReturnTo()).toBeNull();
+    expect(takeReturnTo()).toBeNull();
+  });
+  it("rejects expired or unsafe paths", () => {
+    localStorage.setItem("oka:return-to", JSON.stringify({ path: "/events/old", at: Date.now() - 31 * 60_000 }));
+    expect(peekReturnTo()).toBeNull();
+    saveReturnTo("//evil.example");
+    expect(peekReturnTo()).toBeNull();
   });
 });
