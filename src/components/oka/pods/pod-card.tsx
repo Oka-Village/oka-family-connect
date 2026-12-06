@@ -73,6 +73,8 @@ export function PodCard({ pod, featured = false, onWaitlist, className }: Props)
             weekday: e.weekday,
             month: e.month,
             day: e.day,
+            starts_at: e.starts_at,
+            timezone: e.timezone,
           }))}
           mix={featured}
         />

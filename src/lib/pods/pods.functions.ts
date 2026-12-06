@@ -126,7 +126,7 @@ function encounterDisplay(startsAt: string, timezone: string) {
   const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: timezone }).format(d);
   const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: timezone }).format(d);
   const day = Number(new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone: timezone }).format(d));
-  return { weekday, month, day, starts_at: startsAt };
+  return { weekday, month, day, starts_at: startsAt, timezone };
 }
 
 export const listPublishedPods = createServerFn({ method: "GET" })
@@ -181,6 +181,7 @@ export const listPublishedPods = createServerFn({ method: "GET" })
         weekday: disp.weekday,
         month: disp.month,
         day: disp.day,
+        timezone: disp.timezone,
       });
       encountersByPod.set(ev.pod_id, arr);
     }
