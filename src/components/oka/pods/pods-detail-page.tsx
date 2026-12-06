@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Pencil } from "lucide-react";
 
+import { PodTime, PodHostTime } from "@/components/oka/pods/pod-time";
 import { EncounterTrio } from "@/components/oka/pods/encounter-trio";
 import { HeaderBand } from "@/components/oka/pods/header-band";
 import { PodsButton } from "@/components/oka/pods/pods-button";
@@ -70,11 +71,7 @@ export function PodsDetailPage({ podId }: Props) {
                   Next · Encounter <span className="pods-num">{next.session_index}</span>
                 </p>
                 <p className="pods-num my-2 text-[40px] font-extralight leading-[44px] tracking-wide">
-                  {new Date(next.starts_at).toLocaleTimeString(undefined, {
-                    hour: "numeric",
-                    minute: "2-digit",
-                    timeZone: next.timezone || undefined,
-                  })}
+                  <PodTime startsAt={next.starts_at} timezone={next.timezone} />
                 </p>
                 <p className="text-sm text-[color:var(--pods-ink-secondary)]">
                   {new Date(next.starts_at).toLocaleString(undefined, {
@@ -84,6 +81,9 @@ export function PodsDetailPage({ podId }: Props) {
                     timeZone: next.timezone || undefined,
                   })}
                   {pod.meet_url && (isMember || isHost) ? " · Google Meet" : null}
+                </p>
+                <p className="mt-1 text-xs text-[color:var(--pods-ink-muted)]">
+                  <PodHostTime startsAt={next.starts_at} timezone={next.timezone} />
                 </p>
               </div>
               {pod.meet_url && (isMember || isHost) ? (
@@ -106,6 +106,8 @@ export function PodsDetailPage({ podId }: Props) {
                 weekday: new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz }).format(d),
                 month: new Intl.DateTimeFormat("en-US", { month: "short", timeZone: tz }).format(d),
                 day: Number(new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone: tz }).format(d)),
+                starts_at: e.starts_at,
+                timezone: e.timezone,
               };
             })}
             mix
