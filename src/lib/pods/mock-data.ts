@@ -4,6 +4,9 @@ export type PodEncounter = {
   weekday: string;
   month: string;
   day: number;
+  /** Real start instant; when present the trio shows the time in the viewer's zone. */
+  starts_at?: string;
+  timezone?: string | null | undefined;
 };
 
 export type PodFacilitator = {

@@ -39,6 +39,7 @@ export type PodListItem = PodRow & {
   encounters: Array<{
     session_index: number;
     starts_at: string;
+    timezone: string;
     weekday: string;
     month: string;
     day: number;

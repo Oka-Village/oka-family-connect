@@ -1,1 +1,1 @@
-- Books and Pod use AccountingPinnedRange to place scrolled date filters in the shared accounting tab bar; never give their filters independent top-sticky positioning. Why: separate sticky rows cover the section tabs.
+- Books and Pod use AccountingPinnedRange to place scrolled date filters in the shared accounting tab bar; never give their filters independent top-sticky positioning. Why: separate sticky rows cover the section tabs.- Pod encounter times render through pod-time.tsx (viewer zone + labelled host zone); never hardcode a display time. Why: members span timezones.

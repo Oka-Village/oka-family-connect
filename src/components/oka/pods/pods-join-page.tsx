@@ -1,3 +1,4 @@
+import { PodTime } from "@/components/oka/pods/pod-time";
 import { useId, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Calendar, Clock, CreditCard, Heart, Info, Leaf, Lock } from "lucide-react";
@@ -140,14 +141,7 @@ export function PodsJoinPage({ detail }: Props) {
                     Encounter <span className="pods-num">{enc.session_index}</span>
                     <br />
                     <span className="text-xs text-[color:var(--pods-ink-muted)]">
-                      {new Date(enc.starts_at).toLocaleString(undefined, {
-                        weekday: "short",
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                        timeZone: enc.timezone || undefined,
-                      })}
+                      <PodTime startsAt={enc.starts_at} timezone={enc.timezone} withDate />
                     </span>
                   </span>
                 </li>
