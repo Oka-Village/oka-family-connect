@@ -1,5 +1,54 @@
-import { describe, expect, it } from "vitest";
-import { isMissingInviteFunction, pickInviteCard, type InviteCardEvent } from "./event-invite";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { saveReturnTo } from "./join-link";
+
+const rpc = vi.fn();
+function chain(result: { data: unknown; error: unknown } = { data: null, error: null }) {
+  const query: {
+    select: () => typeof query;
+    eq: () => typeof query;
+    maybeSingle: () => Promise<{ data: unknown; error: unknown }>;
+  } = {
+    select: () => query,
+    eq: () => query,
+    maybeSingle: async () => result,
+  };
+  return query;
+}
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    rpc: (...args: unknown[]) => rpc(...args),
+    from: () => chain(),
+  },
+}));
+
+import {
+  hasPendingEventReturn,
+  isMissingInviteFunction,
+  pickInviteCard,
+  resolveEventReturnDestination,
+  saveEventJoinSlug,
+  type InviteCardEvent,
+} from "./event-invite";
+
+function installMemoryStorage() {
+  const store = new Map<string, string>();
+  const memory = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => { store.set(key, String(value)); },
+    removeItem: (key: string) => { store.delete(key); },
+    clear: () => { store.clear(); },
+  };
+  Object.defineProperty(globalThis, "localStorage", { value: memory, configurable: true });
+}
+
+beforeAll(() => {
+  installMemoryStorage();
+});
+
+afterEach(() => {
+  localStorage.clear();
+  rpc.mockReset();
+});
 
 const gathering = (overrides: Partial<InviteCardEvent> = {}): InviteCardEvent => ({
   id: "event-1",
@@ -9,6 +58,39 @@ const gathering = (overrides: Partial<InviteCardEvent> = {}): InviteCardEvent =>
   timezone: "UTC",
   status: "published",
   ...overrides,
+});
+
+describe("hasPendingEventReturn", () => {
+  it("is true when return-to points at an event or a join slug is stored", () => {
+    expect(hasPendingEventReturn()).toBe(false);
+    saveReturnTo("/events/evt-1?via=link");
+    expect(hasPendingEventReturn()).toBe(true);
+    localStorage.clear();
+    saveEventJoinSlug("gathering-slug");
+    expect(hasPendingEventReturn()).toBe(true);
+  });
+  it("ignores non-event return paths without a join slug", () => {
+    saveReturnTo("/membership");
+    expect(hasPendingEventReturn()).toBe(false);
+  });
+});
+
+describe("resolveEventReturnDestination", () => {
+  it("prefers the saved return-to path over the join slug", async () => {
+    saveReturnTo("/events/preferred?via=link");
+    saveEventJoinSlug("gathering-slug");
+    await expect(resolveEventReturnDestination("user-1")).resolves.toBe("/events/preferred?via=link");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("falls back to claiming the stored join slug", async () => {
+    saveEventJoinSlug("gathering-slug");
+    rpc.mockResolvedValue({ data: "evt-claimed", error: null });
+    await expect(resolveEventReturnDestination("user-1")).resolves.toBe("/events/evt-claimed?via=link");
+    expect(rpc).toHaveBeenCalledWith("remember_event_invite", { _slug: "gathering-slug" });
+  });
+  it("returns null when nothing is pending", async () => {
+    await expect(resolveEventReturnDestination("user-1")).resolves.toBeNull();
+  });
 });
 
 describe("isMissingInviteFunction", () => {

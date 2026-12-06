@@ -209,6 +209,7 @@ function RsvpCta({ busy, liveLink, isLive, onSignIn }: { busy: boolean; liveLink
           <Button asChild size="lg" className="rounded-full px-10"><a href={liveLink} target="_blank" rel="noreferrer">Join the call now</a></Button>
           <p className="text-sm text-muted-foreground">It's live — anyone can join.</p>
           <Button variant="ghost" className="rounded-full" disabled={busy} onClick={onSignIn}>Sign in or sign up to RSVP</Button>
+          <p className="max-w-sm text-center text-sm text-muted-foreground">You&apos;re on your way to RSVP — a short signup first, then you&apos;ll return here to save your spot.</p>
         </>
       ) : (
         <>
@@ -216,6 +217,7 @@ function RsvpCta({ busy, liveLink, isLive, onSignIn }: { busy: boolean; liveLink
             {busy && <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />}Sign in or sign up to RSVP
           </Button>
           {isLive ? <p className="text-sm text-muted-foreground">It's live now — sign in to join the room.</p> : null}
+          <p className="max-w-sm text-center text-sm text-muted-foreground">You&apos;re on your way to RSVP — a short signup first, then you&apos;ll return here to save your spot.</p>
         </>
       )}
     </div>

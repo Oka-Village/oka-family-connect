@@ -19,6 +19,7 @@ import { EmailAuthDialog } from "@/components/oka/email-auth";
 import { signInWithGoogle } from "@/lib/google-sign-in";
 import { supabase } from "@/integrations/supabase/client";
 import { saveReturnTo } from "@/lib/join-link";
+import { hasPendingEventReturn, resolveEventReturnDestination } from "@/lib/event-invite";
 import { beginSignupFlow } from "@/lib/signup-flow.functions";
 import { clearIntent, readIntent, resolveIntent, saveIntent } from "@/lib/membership-intent";
 import { chosenPlanToStart, planClickAction, termsPromptText } from "@/lib/membership-flow";
@@ -61,14 +62,24 @@ function MembershipPage() {
   const trial = useServerFn(startTrial);
   const full = roles.data?.isStaff === true || isFullMember(profile.data, new Date(), hasPaidMembership(membership.data));
   const exempt = isPaymentExempt(profile.data, roles.data?.isStaff === true);
+  async function leaveAfterMembership(preferWelcome: boolean) {
+    const userId = profile.data?.id;
+    const dest = userId ? await resolveEventReturnDestination(userId) : null;
+    if (dest) {
+      window.location.replace(dest);
+      return;
+    }
+    const next = afterMembershipPayment(full);
+    void navigate({ to: preferWelcome && next === "/home" ? "/welcome" : next, replace: true });
+  }
   async function finish() {
     await qc.invalidateQueries({ queryKey: ["membership"] });
     await qc.invalidateQueries({ queryKey: ["profile"] });
-    const next = afterMembershipPayment(full);
-    void navigate({ to: next === "/home" ? "/welcome" : next, replace: true });
+    await leaveAfterMembership(true);
   }
   useEffect(() => {
-    if (profile.data && !session_id && (exempt || hasPaidMembership(membership.data))) void navigate({ to: afterMembershipPayment(full), replace: true });
+    if (!profile.data || session_id || !(exempt || hasPaidMembership(membership.data))) return;
+    void leaveAfterMembership(false);
   }, [profile.data, membership.data, session_id, full, exempt, navigate]);
   useEffect(() => {
     if (!profile.data || !session_id) return;
@@ -87,9 +98,11 @@ function MembershipPage() {
   // Resume a plan chosen before the Google sign-in round-trip.
   const [selected, setSelected] = useState<MembershipKind | null>(kind);
   const [showOnboardingBack, setShowOnboardingBack] = useState(false);
+  const [rsvpJourney, setRsvpJourney] = useState(false);
   const resumed = useRef(false);
   useEffect(() => {
     setShowOnboardingBack(membershipCameFromOnboarding());
+    setRsvpJourney(hasPendingEventReturn());
   }, []);
   useEffect(() => {
     const intent = resolveIntent(kindParam, readIntent());
@@ -159,7 +172,7 @@ function MembershipPage() {
       qc.setQueryData<OkaProfile | null>(["profile"], (current) =>
         current && trial_started_at ? { ...current, trial_started_at } : current,
       );
-      void navigate({ to: "/welcome", replace: true });
+      await leaveAfterMembership(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Your trial could not be started. Please try again.");
     } finally { setBusy(null); }
@@ -188,6 +201,11 @@ function MembershipPage() {
         <div>
           <p className="section-label">Membership</p>
           <h1 className="mt-4 max-w-md font-serif text-4xl leading-tight sm:text-5xl">Choose how you&apos;d like to <span className="italic text-sage">join.</span></h1>
+          {rsvpJourney ? (
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
+              You&apos;re on your way to RSVP — after this, we&apos;ll take you back to the gathering to save your spot.
+            </p>
+          ) : null}
           <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">Your membership keeps the family growing. Not ready yet? Start with 7 days free, no card needed.</p>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">Full access opens on December 1, 2026. Until then, you can share your skills, offer your home, add events and invite friends.</p>
           <div className="mt-8 flex max-w-md items-center gap-4 rounded-3xl bg-sage-light/50 p-5">

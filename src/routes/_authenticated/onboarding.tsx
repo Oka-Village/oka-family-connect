@@ -30,6 +30,7 @@ import {
   showSupportOffer,
   writeStoredOnboardingStep,
 } from "@/lib/onboarding-rules";
+import { hasPendingEventReturn, resolveEventReturnDestination } from "@/lib/event-invite";
 import { trackPlatformRegistration } from "@/lib/meta-pixel";
 import { requiredProfileContactSchema } from "@/lib/profile-contact";
 
@@ -95,6 +96,7 @@ function Onboarding() {
   const roles = useRoles();
   const [sacredOpen, setSacredOpen] = useState(false);
   const ensureInviteClaimed = useClaimInvite(Boolean(profile));
+  const [rsvpJourney] = useState(() => hasPendingEventReturn());
   const [step, setStep] = useState(() => readStoredOnboardingStep() ?? 0);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -276,7 +278,9 @@ function Onboarding() {
       void navigate({ to: "/membership", replace: true, search: { session_id: undefined, kind: undefined } });
     } else {
       clearStoredOnboardingStep();
-      void navigate({ to: "/home", replace: true });
+      const dest = await resolveEventReturnDestination(auth.user.id);
+      if (dest) window.location.replace(dest);
+      else void navigate({ to: "/home", replace: true });
     }
   }
   const presence = Math.round(
@@ -313,6 +317,11 @@ function Onboarding() {
             </button>
             <StepProgress filled={2} label="2 / 3" />
           </div>
+          {rsvpJourney ? (
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              You&apos;re on your way to RSVP — finish these welcome steps first, then we&apos;ll take you back to the gathering.
+            </p>
+          ) : null}
           <div className="mt-[18px] grid flex-1 items-start gap-7 md:mt-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-[72px]">
             <div className="flex flex-col items-center gap-2.5 text-center md:items-start md:gap-0 md:text-left">
               <button
@@ -499,7 +508,7 @@ function Onboarding() {
                       disabled={saving || uploading || lastStepBusy}
                       onClick={() => void finish()}
                     >
-                      {saving ? "Saving…" : "Continue"}
+                      {saving ? "Saving…" : rsvpJourney ? "Continue to your gathering" : "Continue"}
                     </Button>
                   </div>
                 </div>
@@ -525,6 +534,11 @@ function Onboarding() {
             <h1 className="max-w-3xl font-serif text-[32px] font-medium leading-[1.12] text-golden md:text-5xl md:text-cream">
               Generosity, kindness and reciprocity are the currency here.
             </h1>
+            {rsvpJourney ? (
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-cream/80 md:mt-5">
+                You&apos;re on your way to RSVP — a few welcome steps first, then we&apos;ll take you back to the gathering.
+              </p>
+            ) : null}
             <div className="mt-7 grid w-full min-w-0 gap-3.5 md:mt-12 md:grid-cols-3 md:gap-6">
               {VALUES.map((value) => (
                 <article key={value.title} className="flex min-w-0 items-center gap-4 rounded-[20px] bg-card p-[18px] text-foreground md:flex-col md:items-start md:gap-5 md:rounded-3xl md:bg-background md:p-8">
