@@ -30,8 +30,11 @@ export function formatEventTimeDual(start: string, end: string | null | undefine
     const last = dateKey(start, zone) !== dateKey(end, zone) ? datedTime(end, zone) : time(end, zone);
     return `${first} – ${last}`;
   };
+  const primary = range(hostZone, false);
+  const hostLabel = hostTimezone && validZone(hostTimezone) ? hostTimezone : "UTC";
   return {
-    primary: range(hostZone, false),
+    primary,
+    host: `${primary} · host time (${hostLabel})`,
     local: viewerZone && viewerZone !== hostZone
       ? `${range(viewerZone, dateKey(start, hostZone) !== dateKey(start, viewerZone))} · your time`
       : null,

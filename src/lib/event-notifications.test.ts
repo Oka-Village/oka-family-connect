@@ -13,6 +13,7 @@ import {
   exceptionTimezoneLines,
   exceptionWeekdayDate,
   firstNameFromDisplayName,
+  formatEventWhenFor,
   hostRsvpNotice,
   noticeText,
   reconfirmTransition,
@@ -76,6 +77,26 @@ describe("event notification copy", () => {
     expect(html).toContain(KUMOJI_JOY);
     expect(html).toContain(KUMOJI);
     expect(html).toContain("Made with care for our family");
+  });
+});
+
+describe("recipient and host email times", () => {
+  it("shows the Jerusalem recipient time and Kolkata host time with both zones", () => {
+    expect(formatEventWhenFor("2026-12-03T12:40:00Z", "2026-12-03T13:00:00Z", "Asia/Kolkata", "Asia/Jerusalem")).toBe(
+      "Thu, Dec 3, 2:40 PM – 3:00 PM (your time · Asia/Jerusalem)\nThu, Dec 3, 6:10 PM – 6:30 PM (host time · Asia/Kolkata)",
+    );
+  });
+
+  it("shows one labelled host time when the recipient zone matches", () => {
+    expect(formatEventWhenFor("2026-12-03T12:40:00Z", "2026-12-03T13:00:00Z", "Asia/Kolkata", "Asia/Kolkata")).toBe(
+      "Thu, Dec 3, 6:10 PM – 6:30 PM (host time · Asia/Kolkata)",
+    );
+  });
+
+  it("keeps the host zone explicit when the recipient zone is missing", () => {
+    expect(formatEventWhenFor("2026-12-03T12:40:00Z", "2026-12-03T13:00:00Z", "Asia/Kolkata", null)).toBe(
+      "Thu, Dec 3, 6:10 PM – 6:30 PM (host time · Asia/Kolkata)",
+    );
   });
 });
 
