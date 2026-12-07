@@ -15,7 +15,12 @@ import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { WelcomeDialog } from "@/components/oka/welcome-dialog";
-import { completeWelcome, hasCompletedWelcome } from "@/lib/welcome-progress";
+import {
+  completeWelcome,
+  hasCompletedWelcome,
+  recordHomeVisit,
+  shouldOfferWelcome,
+} from "@/lib/welcome-progress";
 
 const spaceSchema = z.object({
   welcome: fallback(z.boolean().optional(), undefined),
@@ -58,19 +63,39 @@ function HomePage() {
   const { welcome } = Route.useSearch();
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const navigate = useNavigate();
+  const ownSkills = useQuery({
+    queryKey: ["welcome-own-skills", profile?.id ?? null],
+    enabled: Boolean(profile?.id),
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("skills")
+        .select("id", { count: "exact", head: true })
+        .eq("owner_id", profile!.id);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
   useEffect(() => {
-    if (!welcome || !profile?.id) return;
-    if (hasCompletedWelcome(window.localStorage, profile.id)) {
-      void navigate({ to: "/home", replace: true });
+    if (!profile?.id || ownSkills.isLoading || ownSkills.isError) return;
+    const completed = hasCompletedWelcome(window.localStorage, profile.id);
+    if (welcome) {
+      if (completed) {
+        void navigate({ to: "/home", replace: true });
+        return;
+      }
+      setWelcomeOpen(true);
       return;
     }
-    setWelcomeOpen(true);
-  }, [welcome, profile?.id, navigate]);
+    const visitCount = recordHomeVisit(window.localStorage, window.sessionStorage, profile.id);
+    if (shouldOfferWelcome({ visitCount, completed, hasSkills: (ownSkills.data ?? 0) > 0 })) {
+      setWelcomeOpen(true);
+    }
+  }, [welcome, profile?.id, ownSkills.isLoading, ownSkills.isError, ownSkills.data, navigate]);
   function closeWelcome(discover = false) {
     if (profile?.id) completeWelcome(window.localStorage, profile.id);
     setWelcomeOpen(false);
     // Discovery links keep their own destination; dismissals remove the trigger.
-    if (!discover) {
+    if (!discover && welcome) {
       void navigate({ to: "/home", replace: true });
     }
   }

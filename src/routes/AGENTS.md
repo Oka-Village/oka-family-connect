@@ -1,2 +1,2 @@
 - Pods share card is served from __root head() (_authenticated is ssr:false).
-- /welcome redirects to /home?welcome=true; Home renders the optional welcome dialog with per-account browser completion, leaving trial/payment authorization unchanged.
+- /welcome redirects to /home?welcome=true (manual/legacy). Home auto-opens the optional welcome dialog on the 2nd browser session for members with no skills listing and no local completion flag; trial/payment goes straight to /home.
