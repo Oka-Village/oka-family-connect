@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** Two optional, skippable slides shown after a trial starts or a payment completes, before Home. */
+/** Legacy entry: redirects to Home with ?welcome=true for the optional welcome dialog. */
 export const Route = createFileRoute("/_authenticated/welcome")({
   head: () => ({ meta: [
     { title: "Welcome · One World Family" },
