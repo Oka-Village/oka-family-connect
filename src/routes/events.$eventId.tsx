@@ -19,6 +19,7 @@ import { useCurrentUserId, useIsStaff, useRoles } from "@/hooks/use-is-admin";
 import { resolvePhotoUrl } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { notifyEventStatus, notifyRsvpConfirmed } from "@/lib/event-notifications.functions";
+import { syncProfileTimezone } from "@/lib/profile-timezone";
 import { getVideoConfigured } from "@/lib/video.functions";
 import { VideoRoom } from "@/components/oka/video-room";
 import { useServerFn } from "@tanstack/react-start";
@@ -141,12 +142,19 @@ function EventDetail() {
 
   const rsvp = useMutation({
     mutationFn: async (action: "join" | "leave") => {
+      let timezone: string | null = null;
+      if (action === "join" && uid) {
+        timezone = await syncProfileTimezone({ userId: uid });
+      }
       const { data, error } = await supabase.rpc(action === "join" ? "rsvp_event" : "cancel_rsvp", { _event_id: eventId });
       if (error) throw error;
-      return data as string;
+      const status = data as string;
+      if (status === "going") {
+        await confirmRsvp({ data: { eventId, ...(timezone ? { timezone } : {}) } }).catch(() => undefined);
+      }
+      return status;
     },
     onSuccess: (status) => {
-      if (status === "going") void confirmRsvp({ data: { eventId } }).catch(() => undefined);
       if (status === "going" || status === "waitlist") {
         let ref: string | null = null;
         try { ref = sessionStorage.getItem("oka_event_ref"); } catch { /* storage blocked */ }

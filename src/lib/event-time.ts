@@ -1,5 +1,5 @@
 /** Pure, browser-safe formatting; viewer timezone is supplied only after hydration. */
-function validZone(zone?: string | null): string | null {
+export function validZone(zone?: string | null): string | null {
   if (!zone) return null;
   try {
     return new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions().timeZone;
@@ -19,6 +19,17 @@ function time(iso: string, zone: string) {
 function datedTime(iso: string, zone: string) {
   const date = new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "short", month: "short", day: "numeric" }).format(new Date(iso));
   return `${date}, ${time(iso, zone)}`;
+}
+
+/**
+ * Prefer a stored profile zone; fall back to a same-request device override.
+ * Both values are validated so invalid IANA names never reach email copy.
+ */
+export function resolveEmailTimezone(
+  profileZone: string | null | undefined,
+  overrideZone: string | null | undefined,
+): string | null {
+  return validZone(profileZone) ?? validZone(overrideZone);
 }
 
 export function formatEventTimeDual(start: string, end: string | null | undefined, hostTimezone: string | null | undefined, viewerTimezone?: string | null) {

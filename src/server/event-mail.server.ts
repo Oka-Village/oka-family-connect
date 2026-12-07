@@ -35,6 +35,7 @@ import {
   type EventNotice,
   type ScheduleStamp,
 } from "@/lib/event-notifications";
+import { resolveEmailTimezone } from "@/lib/event-time";
 import { joinUrl } from "@/lib/join-link";
 import { sendResendEmail, resendConfigured } from "@/server/email.server";
 import { sendSlackEventAlert } from "@/server/slack.server";
@@ -380,7 +381,7 @@ export async function dispatchEventStatus(input: { eventId: string; status: "pub
   return { ok: true as const, skipped: false as const };
 }
 
-export async function dispatchRsvpConfirmed(input: { eventId: string; userId: string }) {
+export async function dispatchRsvpConfirmed(input: { eventId: string; userId: string; timezone?: string | null }) {
   const event = await loadEvent(input.eventId);
   if (!event || event.status !== "published" || event.event_type === "pod_session") return { ok: true as const, skipped: true as const };
   const { data: rsvp } = await db().from("event_rsvps").select("status").eq("event_id", event.id).eq("user_id", input.userId).maybeSingle();
@@ -388,7 +389,10 @@ export async function dispatchRsvpConfirmed(input: { eventId: string; userId: st
   const place = await meetingLink(event.id);
   const sequence = await inviteSequence(event.id);
   const { data: profile } = await db().from("profiles").select("timezone").eq("id", input.userId).maybeSingle();
-  const zone = (profile as { timezone: string | null } | null)?.timezone ?? null;
+  const zone = resolveEmailTimezone(
+    (profile as { timezone: string | null } | null)?.timezone,
+    input.timezone,
+  );
   const when = formatEventWhenFor(event.starts_at, event.ends_at, event.timezone, zone);
   const host = await displayName(event.host_id ?? event.created_by);
   const guest = await displayName(input.userId);
