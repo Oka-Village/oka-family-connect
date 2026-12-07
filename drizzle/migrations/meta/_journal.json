@@ -428,6 +428,13 @@
       "when": 1796631348426,
       "tag": "0060_quarterly_contribution_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796641594848,
+      "tag": "0061_restore_monthly_contribution_payouts",
+      "breakpoints": true
     }
   ]
 }
