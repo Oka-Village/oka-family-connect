@@ -3,3 +3,4 @@
 - Host phones: owner-only member_contact_settings, shared only via host_contact_info() RPC. Why: keep numbers out of profile/listing reads.
 - Skills feed cards: '+N more offerings' opens a dialog listing that member's other loaded skills (others from onePerOwner). Why: hidden skills stay reachable.
 - Event/Pod search is client-side over already-loaded lists via src/lib/search-match.ts (Events keeps q in the URL). Why: search never changes visibility rules.
+- Contribution (Event points) payouts are quarterly: monthly rows stay provisional progress; quarter dates come from src/lib/open-accounting/quarters.ts and schedule_member_payouts only pays contributions after their quarter closes. Referral payouts stay monthly. Why: owner chose monthly progress with quarterly lock.

@@ -421,6 +421,13 @@
       "when": 1796271377109,
       "tag": "0059_event_points_reviews_without_checkin",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796631348426,
+      "tag": "0060_quarterly_contribution_payouts",
+      "breakpoints": true
     }
   ]
 }

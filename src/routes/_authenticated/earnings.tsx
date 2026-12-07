@@ -19,6 +19,7 @@ import { formatCents } from "@/lib/affiliates";
 import { EVENT_POINTS_RULES } from "@/lib/open-accounting/event-points";
 import { monthLabel } from "@/lib/open-accounting/allocate";
 import { formatShare } from "@/lib/open-accounting/format";
+import { currentQuarter, daysUntilQuarterLock, groupByQuarter } from "@/lib/open-accounting/quarters";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
   head: () => ({
@@ -359,8 +360,13 @@ function EarningsPage() {
             <p className="section-label">Payout schedule</p>
             <div className="surface-card mt-4 p-6">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                On the 20th of every month, eligible earnings from the previous calendar month are scheduled.
+                Referral earnings are scheduled on the 20th of every month for the previous month. Contribution
+                (Event points) earnings lock every 3 months and are paid on the 20th after the quarter ends.
               </p>
+              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Stat label="Current contribution quarter" value={currentQuarter().label} />
+                <Stat label="Next quarterly payout" value={currentQuarter().payoutLabel} />
+              </dl>
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Stat label="Current earnings period" value={data.nextPayout.coversLabel} />
                 <Stat label="Next scheduled payout" value={data.nextPayout.label} />
@@ -404,9 +410,63 @@ function EarningsPage() {
 
 function EventPointsMonthsSection({ account }: { account: MemberEarningsAccount }) {
   const months = account.eventPointsMonths;
+  const nowQuarter = currentQuarter();
+  const quarters = groupByQuarter(months);
+  const thisQuarter = quarters.find((q) => q.id === nowQuarter.id);
+  const daysLeft = daysUntilQuarterLock(nowQuarter);
   return (
     <section className="mt-12">
-      <p className="section-label">Event points</p>
+      <p className="section-label">This quarter&apos;s progress</p>
+      <div className="surface-card mt-4 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="font-serif text-2xl text-foreground">{nowQuarter.label}</h3>
+            <p className="mt-1 text-xs tracking-widest text-muted-foreground uppercase">
+              Provisional · {daysLeft} {daysLeft === 1 ? "day" : "days"} until lock
+            </p>
+          </div>
+          <p className="font-serif text-3xl tabular-nums text-foreground">
+            ~{formatCents(thisQuarter?.allocatedCents ?? 0)}
+          </p>
+        </div>
+        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {nowQuarter.months.map((id) => {
+            const row = thisQuarter?.monthsInData.find((m) => m.periodMonth === id);
+            return (
+              <div key={id}>
+                <dt className="text-xs text-muted-foreground">{monthLabel(id)}</dt>
+                <dd className="mt-0.5 tabular-nums text-foreground">{row ? `${row.points} points` : "—"}</dd>
+              </div>
+            );
+          })}
+          <div>
+            <dt className="text-xs text-muted-foreground">Quarter total</dt>
+            <dd className="mt-0.5 tabular-nums text-foreground">{thisQuarter?.points ?? 0} points</dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Estimated until the quarter ends. Finalized on {nowQuarter.lockLabel} · paid on {nowQuarter.payoutLabel}.
+        </p>
+      </div>
+      {quarters.filter((q) => q.id !== nowQuarter.id).length > 0 && (
+        <ul className="mt-3 flex flex-col gap-3">
+          {quarters
+            .filter((q) => q.id !== nowQuarter.id)
+            .map((q) => (
+              <li key={q.id} className="surface-card grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-5">
+                <div className="min-w-0">
+                  <p className="font-serif text-xl text-foreground">{q.label}</p>
+                  <p className="mt-1 text-xs tracking-widest text-muted-foreground uppercase">
+                    {q.locked ? `Finalized · paid ${q.payoutLabel}` : "Provisional"} · {q.points} points
+                  </p>
+                </div>
+                <p className="font-serif text-2xl tabular-nums text-foreground">{formatCents(q.allocatedCents)}</p>
+              </li>
+            ))}
+        </ul>
+      )}
+
+      <p className="section-label mt-10">Event points by month</p>
       <p className="mt-2 text-sm text-muted-foreground">
         Your share of the facilitator pool by accounting month
         {!EVENT_POINTS_RULES.adopted ? " · v1 preview until adoption" : ""}.
