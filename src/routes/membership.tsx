@@ -62,7 +62,7 @@ function MembershipPage() {
   const trial = useServerFn(startTrial);
   const full = roles.data?.isStaff === true || isFullMember(profile.data, new Date(), hasPaidMembership(membership.data));
   const exempt = isPaymentExempt(profile.data, roles.data?.isStaff === true);
-  async function leaveAfterMembership(preferWelcome: boolean, fullAccess = full) {
+  async function leaveAfterMembership(fullAccess = full) {
     clearStoredOnboardingStep();
     const userId = profile.data?.id;
     const dest = userId ? await resolveEventReturnDestination(userId) : null;
@@ -70,17 +70,16 @@ function MembershipPage() {
       window.location.replace(dest);
       return;
     }
-    const next = afterMembershipPayment(fullAccess);
-    void navigate({ to: preferWelcome && next === "/home" ? "/welcome" : next, replace: true });
+    void navigate({ to: afterMembershipPayment(fullAccess), replace: true });
   }
   async function finish() {
     await qc.invalidateQueries({ queryKey: ["membership"] });
     await qc.invalidateQueries({ queryKey: ["profile"] });
-    await leaveAfterMembership(true);
+    await leaveAfterMembership();
   }
   useEffect(() => {
     if (!profile.data || session_id || !(exempt || hasPaidMembership(membership.data))) return;
-    void leaveAfterMembership(false);
+    void leaveAfterMembership();
   }, [profile.data, membership.data, session_id, full, exempt, navigate]);
   useEffect(() => {
     if (!profile.data || !session_id) return;
@@ -177,7 +176,7 @@ function MembershipPage() {
       const nowFull =
         roles.data?.isStaff === true
         || isFullMember(nextProfile, new Date(), hasPaidMembership(membership.data));
-      await leaveAfterMembership(true, nowFull);
+      await leaveAfterMembership(nowFull);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Your trial could not be started. Please try again.");
     } finally { setBusy(null); }
