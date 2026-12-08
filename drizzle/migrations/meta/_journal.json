@@ -456,6 +456,13 @@
       "when": 1796900000000,
       "tag": "0064_event_series_rsvp",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796900000001,
+      "tag": "0065_apply_pending_event_series",
+      "breakpoints": true
     }
   ]
 }
