@@ -7,6 +7,7 @@ import { trackEventRegistration, trackEventView } from "@/lib/meta-pixel";
 
 import { EventPageShell } from "@/components/oka/event-page-shell";
 import { EventSignIn } from "@/components/oka/event-sign-in";
+import { SeriesLeaveDialog } from "@/components/oka/series-leave-dialog";
 import { publicEventsOptions } from "@/lib/public-events.functions";
 import { LIVE_WELCOME, LiveNowBadge, RsvpBadge, useEventPhoto } from "@/components/oka/event-card";
 import { isEventLive, isEventPast } from "@/lib/event-live";
@@ -140,27 +141,43 @@ function EventDetail() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const [leaveOpen, setLeaveOpen] = useState(false);
+
   const rsvp = useMutation({
-    mutationFn: async (action: "join" | "leave") => {
+    mutationFn: async (action: "join" | "leave" | "leave-series") => {
       let timezone: string | null = null;
       if (action === "join" && uid) {
         timezone = await syncProfileTimezone({ userId: uid });
       }
-      const { data, error } = await supabase.rpc(action === "join" ? "rsvp_event" : "cancel_rsvp", { _event_id: eventId });
+      const rpc =
+        action === "join" ? "rsvp_event" : action === "leave-series" ? "cancel_series_rsvp" : "cancel_rsvp";
+      const { data, error } = await supabase.rpc(rpc, { _event_id: eventId });
       if (error) throw error;
       const status = data as string;
       if (status === "going") {
         await confirmRsvp({ data: { eventId, ...(timezone ? { timezone } : {}) } }).catch(() => undefined);
       }
-      return status;
+      return { status, action };
     },
-    onSuccess: (status) => {
+    onSuccess: ({ status, action }) => {
+      setLeaveOpen(false);
       if (status === "going" || status === "waitlist") {
         let ref: string | null = null;
         try { ref = sessionStorage.getItem("oka_event_ref"); } catch { /* storage blocked */ }
         if (ref) void import("@/lib/community-alerts.functions").then(({ announceReferralRsvpFn }) => announceReferralRsvpFn({ data: { eventId, code: ref } })).catch(() => undefined);
       }
-      toast.success(status === "going" ? "You're going — see you there" : status === "waitlist" ? "It's full, so you're on the waitlist" : "Your RSVP is cancelled");
+      const seriesJoin = action === "join" && Boolean(q.data?.event?.series_id);
+      toast.success(
+        status === "going"
+          ? seriesJoin
+            ? "You're going to this series — each open date is saved"
+            : "You're going — see you there"
+          : status === "waitlist"
+            ? "It's full, so you're on the waitlist"
+            : action === "leave-series"
+              ? "You're out of the upcoming dates in this series"
+              : "Your RSVP is cancelled",
+      );
       if (status === "going" || status === "waitlist") {
         const evRow = q.data?.event;
         if (evRow) {
@@ -182,6 +199,11 @@ function EventDetail() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const requestLeave = () => {
+    if (q.data?.event?.series_id) setLeaveOpen(true);
+    else rsvp.mutate("leave");
+  };
 
   useEffect(() => {
     const evRow = q.data?.event;
@@ -393,12 +415,12 @@ function EventDetail() {
                     description: ev.description, url: joinUrl(ev.join_slug),
                     location: meetingLink || loc?.venue_address || null,
                   }} />
-                  <Button variant="link" className="h-auto whitespace-normal p-0 text-sm text-muted-foreground" disabled={rsvp.isPending} onClick={() => rsvp.mutate("leave")}>
+                  <Button variant="link" className="h-auto whitespace-normal p-0 text-sm text-muted-foreground" disabled={rsvp.isPending} onClick={requestLeave}>
                     {rsvp.isPending ? "Cancelling…" : "Can't make it"}
                   </Button>
                 </div>
               ) : status === "waitlist" ? (
-                <Button variant="outline" className="mt-6 w-full rounded-full" disabled={rsvp.isPending} onClick={() => rsvp.mutate("leave")}>
+                <Button variant="outline" className="mt-6 w-full rounded-full" disabled={rsvp.isPending} onClick={requestLeave}>
                   Leave the waitlist
                 </Button>
               ) : status === "awaiting_reconfirmation" ? (
@@ -466,6 +488,14 @@ function EventDetail() {
           {past && (isManager || isAdmin) && <AttendanceCheckIn eventId={ev.id} />}
         </aside>
       </div>
+
+      <SeriesLeaveDialog
+        open={leaveOpen}
+        pending={rsvp.isPending}
+        onLeaveThisDate={() => rsvp.mutate("leave")}
+        onLeaveEveryUpcoming={() => rsvp.mutate("leave-series")}
+        onStay={() => setLeaveOpen(false)}
+      />
     </div>
   );
 }
