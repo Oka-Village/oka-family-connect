@@ -67,7 +67,7 @@ export const notifyRsvpConfirmed = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data, context }) => {
     const { dispatchRsvpConfirmed } = await import("@/server/event-mail.server");
-    return dispatchRsvpConfirmed({ eventId: data.eventId, userId: context.userId, timezone: data.timezone });
+    return dispatchRsvpConfirmed({ eventId: data.eventId, userId: context.userId, timezone: data.timezone ?? null });
   });
 
 const detailsSchema = z.object({

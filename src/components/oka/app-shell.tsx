@@ -133,7 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!profile?.id) return;
     void syncProfileTimezone({
       userId: profile.id,
-      stored: (profile as { timezone?: string | null }).timezone,
+      stored: (profile as { timezone?: string | null }).timezone ?? null,
     });
   }, [profile]);
   // Existing unpaid members get the same payment/trial offer as new ones, on each app entry.
