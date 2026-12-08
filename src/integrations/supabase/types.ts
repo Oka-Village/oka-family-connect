@@ -849,6 +849,7 @@ export type Database = {
           photo_owner_id: string | null
           photo_url: string | null
           pod_id: string | null
+          series_id: string | null
           session_index: number | null
           starts_at: string
           status: string
@@ -876,6 +877,7 @@ export type Database = {
           photo_owner_id?: string | null
           photo_url?: string | null
           pod_id?: string | null
+          series_id?: string | null
           session_index?: number | null
           starts_at: string
           status?: string
@@ -902,6 +904,7 @@ export type Database = {
           photo_owner_id?: string | null
           photo_url?: string | null
           pod_id?: string | null
+          series_id?: string | null
           session_index?: number | null
           starts_at?: string
           status?: string
@@ -2164,6 +2167,7 @@ export type Database = {
         Returns: boolean
       }
       cancel_rsvp: { Args: { _event_id: string }; Returns: string }
+      cancel_series_rsvp: { Args: { _event_id: string }; Returns: string }
       claim_referral: { Args: { _code: string }; Returns: string }
       confirm_my_event_attendance: {
         Args: { _event_id: string }
