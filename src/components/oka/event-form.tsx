@@ -304,7 +304,9 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     if (mode === "create") {
       if (repeat !== "none" && (!until || until < f.starts.slice(0, 10))) { setSaving(false); return toast.error("Please choose when the repeating ends."); }
       const durMs = ends_at ? new Date(ends_at).getTime() - new Date(starts_at).getTime() : null;
-      const rows = occurrenceStarts(f.starts, repeat, until).map((local) => {
+      const starts = occurrenceStarts(f.starts, repeat, until);
+      const seriesId = starts.length > 1 ? crypto.randomUUID() : null;
+      const rows = starts.map((local) => {
         const s = zonedInputToUtc(local, f.timezone);
         return {
           ...payload,
@@ -312,6 +314,7 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
           ends_at: durMs != null ? new Date(new Date(s).getTime() + durMs).toISOString() : null,
           created_by: userId,
           status: isAdmin ? "published" : "pending_approval",
+          ...(seriesId ? { series_id: seriesId } : {}),
         };
       });
       const { data, error } = await supabase.from("events").insert(rows).select("id,starts_at").order("starts_at");

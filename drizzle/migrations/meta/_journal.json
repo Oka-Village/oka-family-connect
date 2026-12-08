@@ -435,6 +435,41 @@
       "when": 1796641594848,
       "tag": "0061_restore_monthly_contribution_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796800000000,
+      "tag": "0062_newsletter_subscribers",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796800000001,
+      "tag": "0063_apply_pending_newsletter",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796900000000,
+      "tag": "0064_event_series_rsvp",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796900000001,
+      "tag": "0065_apply_pending_event_series",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796900000002,
+      "tag": "0066_riverside_virtual_studios",
+      "breakpoints": true
     }
   ]
 }

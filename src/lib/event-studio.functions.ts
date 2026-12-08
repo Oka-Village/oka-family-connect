@@ -51,8 +51,8 @@ export const checkStudioAvailability = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: available, error } = await context.supabase.rpc("studio_slot_available", {
       p_starts: data.startsAt,
-      p_ends: data.endsAt ?? null,
-      p_exclude_event_id: data.excludeEventId ?? null,
+      ...(data.endsAt ? { p_ends: data.endsAt } : {}),
+      ...(data.excludeEventId ? { p_exclude_event_id: data.excludeEventId } : {}),
     });
     if (error) throw new Error(studioErrorMessage(error));
     return { available: available === true };

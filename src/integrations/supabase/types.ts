@@ -895,6 +895,7 @@ export type Database = {
           photo_owner_id: string | null
           photo_url: string | null
           pod_id: string | null
+          series_id: string | null
           session_index: number | null
           starts_at: string
           status: string
@@ -922,6 +923,7 @@ export type Database = {
           photo_owner_id?: string | null
           photo_url?: string | null
           pod_id?: string | null
+          series_id?: string | null
           session_index?: number | null
           starts_at: string
           status?: string
@@ -948,6 +950,7 @@ export type Database = {
           photo_owner_id?: string | null
           photo_url?: string | null
           pod_id?: string | null
+          series_id?: string | null
           session_index?: number | null
           starts_at?: string
           status?: string
@@ -1452,6 +1455,57 @@ export type Database = {
             foreignKeyName: "memberships_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_subscribers: {
+        Row: {
+          consent_version: string
+          created_at: string
+          email: string
+          exported_at: string | null
+          id: string
+          member_id: string | null
+          opted_in: boolean
+          opted_in_at: string | null
+          opted_out_at: string | null
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_version: string
+          created_at?: string
+          email: string
+          exported_at?: string | null
+          id?: string
+          member_id?: string | null
+          opted_in: boolean
+          opted_in_at?: string | null
+          opted_out_at?: string | null
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          consent_version?: string
+          created_at?: string
+          email?: string
+          exported_at?: string | null
+          id?: string
+          member_id?: string | null
+          opted_in?: boolean
+          opted_in_at?: string | null
+          opted_out_at?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_subscribers_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2172,12 +2226,23 @@ export type Database = {
         Args: { p_amount_cents?: number; p_payment_id: string }
         Returns: undefined
       }
+      assign_event_studio: {
+        Args: { p_event_id: string }
+        Returns: {
+          studio_id: string
+          studio_name: string
+        }[]
+      }
       authorized_public_avatar_paths: {
         Args: { _paths: string[] }
         Returns: string[]
       }
       caller_is_not_suspended: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      caller_manages_event_studio: {
+        Args: { p_event_id: string }
         Returns: boolean
       }
       can_read_member_image: {
@@ -2189,18 +2254,8 @@ export type Database = {
         Args: { _name: string; _owner: string }
         Returns: boolean
       }
-      assign_event_studio: {
-        Args: { p_event_id: string }
-        Returns: {
-          studio_id: string
-          studio_name: string
-        }[]
-      }
-      caller_manages_event_studio: {
-        Args: { p_event_id: string }
-        Returns: boolean
-      }
       cancel_rsvp: { Args: { _event_id: string }; Returns: string }
+      cancel_series_rsvp: { Args: { _event_id: string }; Returns: string }
       claim_referral: { Args: { _code: string }; Returns: string }
       confirm_my_event_attendance: {
         Args: { _event_id: string }
@@ -2386,10 +2441,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      release_event_studio: {
-        Args: { p_event_id: string }
-        Returns: undefined
-      }
+      release_event_studio: { Args: { p_event_id: string }; Returns: undefined }
       remember_event_invite: { Args: { _slug: string }; Returns: string }
       request_booking: {
         Args: {
@@ -2411,11 +2463,7 @@ export type Database = {
       }
       schedule_member_payouts: { Args: { p_for?: string }; Returns: number }
       studio_slot_available: {
-        Args: {
-          p_ends?: string | null
-          p_exclude_event_id?: string | null
-          p_starts: string
-        }
+        Args: { p_ends?: string; p_exclude_event_id?: string; p_starts: string }
         Returns: boolean
       }
       sync_event_contributions: {

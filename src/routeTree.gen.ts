@@ -62,6 +62,7 @@ import { Route as AuthenticatedPodsPodIdJoinRouteImport } from './routes/_authen
 import { Route as AuthenticatedSkillsEditSkillIdRouteImport } from './routes/_authenticated/skills.edit.$skillId'
 import { Route as ApiPublicCronEventPointsRouteImport } from './routes/api/public/cron/event-points'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron/reminders'
+import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/public/newsletter/subscribe'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -340,6 +341,12 @@ const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
   path: '/api/public/cron/reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicNewsletterSubscribeRoute =
+  ApiPublicNewsletterSubscribeRouteImport.update({
+    id: '/api/public/newsletter/subscribe',
+    path: '/api/public/newsletter/subscribe',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -394,6 +401,7 @@ export interface FileRoutesByFullPath {
   '/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/event-points': typeof ApiPublicCronEventPointsRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -448,6 +456,7 @@ export interface FileRoutesByTo {
   '/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/event-points': typeof ApiPublicCronEventPointsRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -504,6 +513,7 @@ export interface FileRoutesById {
   '/_authenticated/skills/edit/$skillId': typeof AuthenticatedSkillsEditSkillIdRoute
   '/api/public/cron/event-points': typeof ApiPublicCronEventPointsRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -560,6 +570,7 @@ export interface FileRouteTypes {
     | '/skills/edit/$skillId'
     | '/api/public/cron/event-points'
     | '/api/public/cron/reminders'
+    | '/api/public/newsletter/subscribe'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -614,6 +625,7 @@ export interface FileRouteTypes {
     | '/skills/edit/$skillId'
     | '/api/public/cron/event-points'
     | '/api/public/cron/reminders'
+    | '/api/public/newsletter/subscribe'
   id:
     | '__root__'
     | '/'
@@ -669,6 +681,7 @@ export interface FileRouteTypes {
     | '/_authenticated/skills/edit/$skillId'
     | '/api/public/cron/event-points'
     | '/api/public/cron/reminders'
+    | '/api/public/newsletter/subscribe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -696,6 +709,7 @@ export interface RootRouteChildren {
   OgEventSlugRoute: typeof OgEventSlugRoute
   ApiPublicCronEventPointsRoute: typeof ApiPublicCronEventPointsRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
+  ApiPublicNewsletterSubscribeRoute: typeof ApiPublicNewsletterSubscribeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1071,6 +1085,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/newsletter/subscribe': {
+      id: '/api/public/newsletter/subscribe'
+      path: '/api/public/newsletter/subscribe'
+      fullPath: '/api/public/newsletter/subscribe'
+      preLoaderRoute: typeof ApiPublicNewsletterSubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1166,6 +1187,7 @@ const rootRouteChildren: RootRouteChildren = {
   OgEventSlugRoute: OgEventSlugRoute,
   ApiPublicCronEventPointsRoute: ApiPublicCronEventPointsRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
+  ApiPublicNewsletterSubscribeRoute: ApiPublicNewsletterSubscribeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
