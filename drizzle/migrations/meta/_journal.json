@@ -435,6 +435,13 @@
       "when": 1796641594848,
       "tag": "0061_restore_monthly_contribution_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796800000000,
+      "tag": "0062_newsletter_subscribers",
+      "breakpoints": true
     }
   ]
 }
