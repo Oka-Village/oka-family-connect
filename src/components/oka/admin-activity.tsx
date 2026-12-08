@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 
 type Activity = { occurred_at: string; actor_id: string | null; actor_name: string | null; action: string; detail: string | null };
-const PAGE = 100;
+const PAGE = 1000;
 
 /** Admin-only feed of every member's activity, read through the admin_activity_log function. */
 export function ActivitySection() {
