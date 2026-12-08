@@ -23,6 +23,7 @@ import { SupportOkaDialog } from "@/components/oka/support-oka-dialog";
 import { useMembership } from "@/hooks/use-membership";
 import { hasPaidMembership, isPaymentExempt } from "@/lib/membership";
 import { showSupportOffer } from "@/lib/onboarding-rules";
+import { syncProfileTimezone } from "@/lib/profile-timezone";
 
 const SUPPORT_EMAIL = "daniel@zoe.garden";
 
@@ -130,9 +131,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Remember the member's device timezone so time-change emails can show "Your time".
   useEffect(() => {
     if (!profile?.id) return;
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (!zone || (profile as { timezone?: string | null }).timezone === zone) return;
-    void supabase.from("profiles").update({ timezone: zone }).eq("id", profile.id);
+    void syncProfileTimezone({
+      userId: profile.id,
+      stored: (profile as { timezone?: string | null }).timezone ?? null,
+    });
   }, [profile]);
   // Existing unpaid members get the same payment/trial offer as new ones, on each app entry.
   useEffect(() => {

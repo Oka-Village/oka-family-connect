@@ -12,7 +12,6 @@ import { hasPaidMembership } from "@/lib/membership";
 import { inviteUrl } from "@/lib/affiliate-share";
 import { claimEventInvite, peekEventJoinSlug, pickInviteCard } from "@/lib/event-invite";
 import { formatEventDate } from "@/lib/events";
-import { yourStartCoreDone, type OkaProfile } from "@/lib/profile";
 import { WELCOME_TALK_URL } from "@/lib/welcome-email";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -126,21 +125,6 @@ export function HomeForYouToday() {
   );
 }
 
-function StartPill({ done, label, to }: { done: boolean; label: string; to: "/profile" | "/events" }) {
-  return (
-    <Link
-      to={to}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm transition-colors",
-        done ? "bg-sage text-cream" : "border border-border bg-card text-foreground hover:bg-card/80",
-      )}
-    >
-      {done ? <Check className="size-3.5 shrink-0" strokeWidth={2} /> : null}
-      {label}
-    </Link>
-  );
-}
-
 /** Soft line illustration for the Your start card (person, tree, suns). */
 function YourStartIllustration({ className }: { className?: string }) {
   return (
@@ -158,55 +142,25 @@ function YourStartIllustration({ className }: { className?: string }) {
   );
 }
 
-/** Gentle start panel — parent owns dismiss/visibility. */
-function HomeYourStartPanel({ profile, onDismiss }: { profile: OkaProfile; onDismiss: () => void }) {
-  const uid = profile.id;
-  const rsvp = useQuery({
-    queryKey: ["your-start-rsvp", uid],
-    enabled: Boolean(uid),
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from("event_rsvps")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", uid);
-      if (error) throw error;
-      return (count ?? 0) > 0;
-    },
-  });
-
-  const photoDone = Boolean(profile.photo_url?.trim());
-  const seekAndGiveDone =
-    (profile.intentions?.length ?? 0) > 0 &&
-    Boolean(profile.gift_excited_to_give?.trim() || profile.gift_loved_gestures?.trim());
-  const eventDone = rsvp.data === true;
-
-  const pills = (
-    <div className="flex flex-wrap gap-2">
-      <StartPill done={photoDone} label="Add your photo" to="/profile" />
-      <StartPill done={seekAndGiveDone} label="What you seek and give" to="/profile" />
-      <StartPill done={eventDone} label="Your first event" to="/events" />
-      <a
-        href={WELCOME_TALK_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center rounded-full border border-border bg-card px-3.5 py-2 text-sm text-foreground hover:bg-card/80"
-      >
-        A Welcome Call · optional
-      </a>
-    </div>
+/** Gentle Welcome Call panel — parent owns dismiss/visibility. */
+function HomeYourStartPanel({ onDismiss }: { onDismiss: () => void }) {
+  const welcomePill = (
+    <a
+      href={WELCOME_TALK_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center rounded-full border border-border bg-card px-3.5 py-2 text-sm text-foreground hover:bg-card/80"
+    >
+      A Welcome Call · optional
+    </a>
   );
 
-  const actions = (
-    <div className="flex w-full flex-col gap-3 md:w-auto md:min-w-[11.5rem] md:shrink-0">
-      <Button asChild className="h-11 w-full rounded-full bg-sage text-cream hover:bg-sage/90">
-        <Link to="/profile">Complete my profile</Link>
-      </Button>
-      <Button asChild variant="outline" className="h-11 w-full rounded-full border-sage text-sage hover:bg-sage-light/60 hover:text-sage">
-        <a href={WELCOME_TALK_URL} target="_blank" rel="noopener noreferrer">
-          Book a Welcome Call
-        </a>
-      </Button>
-    </div>
+  const bookCall = (
+    <Button asChild className="h-11 w-full rounded-full bg-sage text-cream hover:bg-sage/90 md:w-auto md:min-w-[11.5rem] md:shrink-0">
+      <a href={WELCOME_TALK_URL} target="_blank" rel="noopener noreferrer">
+        Book a Welcome Call
+      </a>
+    </Button>
   );
 
   return (
@@ -224,45 +178,43 @@ function HomeYourStartPanel({ profile, onDismiss }: { profile: OkaProfile; onDis
       <div className="flex flex-col gap-5 pr-8 md:hidden">
         <div>
           <h2 className="font-serif text-2xl leading-tight text-foreground">
-            Your start{" "}
-            <span className="block text-base italic text-sage sm:inline sm:text-lg">no rush, any order</span>
+            Your start <span className="block text-base italic text-sage sm:inline sm:text-lg">no rush</span>
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            A fuller profile helps people find you, and helps us point you to what fits.
+            A short optional call to get to know each other and find your way.
           </p>
         </div>
-        {pills}
-        {actions}
+        {welcomePill}
+        {bookCall}
       </div>
 
-      {/* Desktop: illustration | copy+pills | CTAs */}
+      {/* Desktop: illustration | copy+pill | CTA */}
       <div className="hidden items-center gap-6 pr-8 md:flex lg:gap-8">
         <YourStartIllustration className="size-[7.5rem] lg:size-[8.5rem]" />
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-3xl leading-tight text-foreground">
-            Your start <span className="text-lg italic text-sage">no rush, any order</span>
+            Your start <span className="text-lg italic text-sage">no rush</span>
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            A fuller profile helps people find you, and helps us point you to what fits.
+            A short optional call to get to know each other and find your way.
           </p>
-          <div className="mt-5">{pills}</div>
+          <div className="mt-5">{welcomePill}</div>
         </div>
-        {actions}
+        {bookCall}
       </div>
     </section>
   );
 }
 
-/** Shows Your start while relevant; otherwise the contribution checklist. */
+/** Shows Your start until dismissed; otherwise the contribution checklist. */
 export function HomeBeginSection() {
   const profile = useProfile().data;
   const [dismissed, setDismissed] = useState(readYourStartDismissed);
 
-  const showYourStart = Boolean(profile) && !dismissed && !yourStartCoreDone(profile);
-  if (showYourStart && profile) {
+  const showYourStart = Boolean(profile) && !dismissed;
+  if (showYourStart) {
     return (
       <HomeYourStartPanel
-        profile={profile}
         onDismiss={() => {
           writeYourStartDismissed();
           setDismissed(true);

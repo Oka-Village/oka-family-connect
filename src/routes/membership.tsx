@@ -23,7 +23,7 @@ import { hasPendingEventReturn, resolveEventReturnDestination } from "@/lib/even
 import { beginSignupFlow } from "@/lib/signup-flow.functions";
 import { clearIntent, readIntent, resolveIntent, saveIntent } from "@/lib/membership-intent";
 import { chosenPlanToStart, planClickAction, termsPromptText } from "@/lib/membership-flow";
-import { membershipCameFromOnboarding } from "@/lib/onboarding-rules";
+import { clearStoredOnboardingStep, membershipCameFromOnboarding } from "@/lib/onboarding-rules";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/meta-pixel";
 
 export const Route = createFileRoute("/membership")({
@@ -62,24 +62,24 @@ function MembershipPage() {
   const trial = useServerFn(startTrial);
   const full = roles.data?.isStaff === true || isFullMember(profile.data, new Date(), hasPaidMembership(membership.data));
   const exempt = isPaymentExempt(profile.data, roles.data?.isStaff === true);
-  async function leaveAfterMembership(preferWelcome: boolean) {
+  async function leaveAfterMembership(fullAccess = full) {
+    clearStoredOnboardingStep();
     const userId = profile.data?.id;
     const dest = userId ? await resolveEventReturnDestination(userId) : null;
     if (dest) {
       window.location.replace(dest);
       return;
     }
-    const next = afterMembershipPayment(full);
-    void navigate({ to: preferWelcome && next === "/home" ? "/welcome" : next, replace: true });
+    void navigate({ to: afterMembershipPayment(fullAccess), replace: true });
   }
   async function finish() {
     await qc.invalidateQueries({ queryKey: ["membership"] });
     await qc.invalidateQueries({ queryKey: ["profile"] });
-    await leaveAfterMembership(true);
+    await leaveAfterMembership();
   }
   useEffect(() => {
     if (!profile.data || session_id || !(exempt || hasPaidMembership(membership.data))) return;
-    void leaveAfterMembership(false);
+    void leaveAfterMembership();
   }, [profile.data, membership.data, session_id, full, exempt, navigate]);
   useEffect(() => {
     if (!profile.data || !session_id) return;
@@ -169,10 +169,14 @@ function MembershipPage() {
     setError(null); setBusy("trial");
     try {
       const { trial_started_at } = await trial();
-      qc.setQueryData<OkaProfile | null>(["profile"], (current) =>
-        current && trial_started_at ? { ...current, trial_started_at } : current,
-      );
-      await leaveAfterMembership(true);
+      const nextProfile = profile.data && trial_started_at
+        ? { ...profile.data, trial_started_at }
+        : profile.data;
+      qc.setQueryData<OkaProfile | null>(["profile"], nextProfile ?? null);
+      const nowFull =
+        roles.data?.isStaff === true
+        || isFullMember(nextProfile, new Date(), hasPaidMembership(membership.data));
+      await leaveAfterMembership(nowFull);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Your trial could not be started. Please try again.");
     } finally { setBusy(null); }

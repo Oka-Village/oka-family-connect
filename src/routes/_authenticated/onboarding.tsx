@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { resolvePhotoUrl, useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { announceSignupOnce, useClaimInvite } from "@/lib/affiliates";
-import { AGE_RANGES, INTENTIONS } from "@/lib/profile";
+import { INTENTIONS } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { useMembership } from "@/hooks/use-membership";
 import { hasPaidMembership, isPaymentExempt } from "@/lib/membership";
@@ -32,7 +32,7 @@ import {
 } from "@/lib/onboarding-rules";
 import { hasPendingEventReturn, resolveEventReturnDestination } from "@/lib/event-invite";
 import { trackPlatformRegistration } from "@/lib/meta-pixel";
-import { requiredProfileContactSchema } from "@/lib/profile-contact";
+import { requiredProfileContactSchema, sanitizePhoneInput } from "@/lib/profile-contact";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({
@@ -57,9 +57,6 @@ export const Route = createFileRoute("/_authenticated/onboarding")({
 type Draft = {
   display_name: string;
   photo_url: string | null;
-  location: string;
-  age_range: string;
-  profession: string;
   contact: string;
   intentions: string[];
   gift_excited_to_give: string;
@@ -103,9 +100,6 @@ function Onboarding() {
   const [draft, setDraft] = useState<Draft>({
     display_name: "",
     photo_url: null,
-    location: "",
-    age_range: "",
-    profession: "",
     contact: "",
     intentions: [],
     gift_excited_to_give: "",
@@ -132,9 +126,6 @@ function Onboarding() {
       setDraft({
         display_name: profile.display_name ?? "",
         photo_url: needsOnboardingPhoto(profile.photo_url) ? null : profile.photo_url,
-        location: profile.location ?? "",
-        age_range: profile.age_range ?? "",
-        profession: profile.profession ?? "",
         contact: profile.contact ?? "",
         intentions: profile.intentions ?? [],
         gift_excited_to_give: profile.gift_excited_to_give ?? "",
@@ -250,9 +241,6 @@ function Onboarding() {
       .from("profiles")
       .update({
         display_name: displayName,
-        location: draft.location.trim() || null,
-        age_range: draft.age_range || null,
-        profession: draft.profession.trim() || null,
         contact: contact.data,
         intentions: draft.intentions,
         gift_excited_to_give: gift,
@@ -284,7 +272,7 @@ function Onboarding() {
     }
   }
   const presence = Math.round(
-    ([draft.display_name.trim(), draft.location.trim(), draft.photo_url, draft.age_range, draft.profession.trim(), draft.contact.trim()].filter(Boolean).length / 6) * 100,
+    ([draft.display_name.trim(), draft.photo_url, draft.contact.trim()].filter(Boolean).length / 3) * 100,
   );
   const photoSrc = localPreview ?? signedPreview;
   const lastStepBusy = membership.isPending || roles.isPending || membership.isError || roles.isError;
@@ -370,41 +358,13 @@ function Onboarding() {
                   goToDraws();
                 }}
               >
-                <div className="grid grid-cols-2 gap-3 md:gap-4">
-                  <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                    Name
-                    <Input required value={draft.display_name} onChange={(e) => setDraft((d) => ({ ...d, display_name: e.target.value }))} placeholder="Your name" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
-                  </label>
-                  <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                    Location
-                    <Input value={draft.location} onChange={(e) => setDraft((d) => ({ ...d, location: e.target.value }))} placeholder="City, country" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
-                  </label>
-                </div>
-                <div>
-                  <p className="text-[15px] font-semibold">Which season of life are you in?</p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    {AGE_RANGES.map((range) => (
-                      <button
-                        key={range}
-                        type="button"
-                        onClick={() => setDraft((d) => ({ ...d, age_range: range }))}
-                        className={cn(
-                          "min-h-9 rounded-full border px-3.5 py-2 text-[13px] transition-colors md:text-sm",
-                          draft.age_range === range ? "border-sage bg-sage text-cream" : "border-transparent bg-card text-muted-foreground hover:bg-accent",
-                        )}
-                      >
-                        {range}
-                      </button>
-                    ))}
-                  </div>
-                </div>
                 <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
-                  What do you spend your days doing?
-                  <Input value={draft.profession} onChange={(e) => setDraft((d) => ({ ...d, profession: e.target.value }))} placeholder="Gardener, midwife, builder, teacher…" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                  Name
+                  <Input required value={draft.display_name} onChange={(e) => setDraft((d) => ({ ...d, display_name: e.target.value }))} placeholder="Your name" className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
                 </label>
                 <label className="flex flex-col gap-2.5 text-[15px] font-semibold">
                   Phone number + area code/WhatsApp
-                  <Input required value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
+                  <Input required type="tel" inputMode="tel" autoComplete="tel" value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: sanitizePhoneInput(e.target.value) }))} placeholder="+880 1700000000" maxLength={200} className="h-12 rounded-[14px] border-0 bg-card text-[15px] md:h-[52px] md:rounded-2xl" />
                   <span className="text-xs font-normal leading-relaxed text-muted-foreground">
                     For urgent event or hosting contact. It is not shown on your public profile.
                   </span>

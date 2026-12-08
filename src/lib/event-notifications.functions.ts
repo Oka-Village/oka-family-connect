@@ -61,10 +61,13 @@ export const notifyEventStatus = createServerFn({ method: "POST" })
 
 export const notifyRsvpConfirmed = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => eventIdSchema.parse(input))
+  .inputValidator((input: unknown) => z.object({
+    eventId: z.string().uuid(),
+    timezone: z.string().trim().min(1).max(80).optional(),
+  }).parse(input))
   .handler(async ({ data, context }) => {
     const { dispatchRsvpConfirmed } = await import("@/server/event-mail.server");
-    return dispatchRsvpConfirmed({ eventId: data.eventId, userId: context.userId });
+    return dispatchRsvpConfirmed({ eventId: data.eventId, userId: context.userId, timezone: data.timezone ?? null });
   });
 
 const detailsSchema = z.object({

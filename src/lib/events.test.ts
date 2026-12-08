@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { formatEventTimeDual } from "./event-time";
+import { formatEventTimeDual, resolveEmailTimezone, validZone } from "./event-time";
+
+describe("resolveEmailTimezone for RSVP confirmation copy", () => {
+  it("prefers the stored profile zone over a device override", () => {
+    expect(resolveEmailTimezone("Asia/Dhaka", "Asia/Bangkok")).toBe("Asia/Dhaka");
+  });
+  it("falls back to a valid device override when the profile zone is missing", () => {
+    expect(resolveEmailTimezone(null, "Asia/Dhaka")).toBe("Asia/Dhaka");
+    expect(resolveEmailTimezone(undefined, "Asia/Jerusalem")).toBe("Asia/Jerusalem");
+  });
+  it("rejects invalid override zones so host-only copy remains", () => {
+    expect(resolveEmailTimezone(null, "Not/AZone")).toBeNull();
+    expect(validZone("Not/AZone")).toBeNull();
+  });
+});
 
 describe("host-primary and viewer-local event times", () => {
   const start = "2026-11-20T00:00:00Z";

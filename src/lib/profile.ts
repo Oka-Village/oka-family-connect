@@ -124,15 +124,6 @@ export function sectionHasEmptyFields(
   return SECTION_COMPLETENESS_FIELDS[section].some((field) => !hasValue(profile[field]));
 }
 
-/** Photo + seek/give used by the Home “Your start” panel (welcome talk stays optional). */
-export function yourStartCoreDone(profile: Partial<OkaProfile> | null | undefined): boolean {
-  if (!profile) return false;
-  const seekAndGive =
-    hasValue(profile.intentions) &&
-    (hasValue(profile.gift_excited_to_give) || hasValue(profile.gift_loved_gestures));
-  return hasValue(profile.photo_url) && seekAndGive;
-}
-
 export const AGE_RANGES = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
 
 export const RELATIONSHIP_STATUSES = [
