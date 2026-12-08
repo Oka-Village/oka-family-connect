@@ -2226,12 +2226,23 @@ export type Database = {
         Args: { p_amount_cents?: number; p_payment_id: string }
         Returns: undefined
       }
+      assign_event_studio: {
+        Args: { p_event_id: string }
+        Returns: {
+          studio_id: string
+          studio_name: string
+        }[]
+      }
       authorized_public_avatar_paths: {
         Args: { _paths: string[] }
         Returns: string[]
       }
       caller_is_not_suspended: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      caller_manages_event_studio: {
+        Args: { p_event_id: string }
         Returns: boolean
       }
       can_read_member_image: {
@@ -2241,17 +2252,6 @@ export type Database = {
       can_read_public_event_image: { Args: { _name: string }; Returns: boolean }
       can_read_theme_image: {
         Args: { _name: string; _owner: string }
-        Returns: boolean
-      }
-      assign_event_studio: {
-        Args: { p_event_id: string }
-        Returns: {
-          studio_id: string
-          studio_name: string
-        }[]
-      }
-      caller_manages_event_studio: {
-        Args: { p_event_id: string }
         Returns: boolean
       }
       cancel_rsvp: { Args: { _event_id: string }; Returns: string }
@@ -2441,10 +2441,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      release_event_studio: {
-        Args: { p_event_id: string }
-        Returns: undefined
-      }
+      release_event_studio: { Args: { p_event_id: string }; Returns: undefined }
       remember_event_invite: { Args: { _slug: string }; Returns: string }
       request_booking: {
         Args: {
@@ -2466,11 +2463,7 @@ export type Database = {
       }
       schedule_member_payouts: { Args: { p_for?: string }; Returns: number }
       studio_slot_available: {
-        Args: {
-          p_ends?: string | null
-          p_exclude_event_id?: string | null
-          p_starts: string
-        }
+        Args: { p_ends?: string; p_exclude_event_id?: string; p_starts: string }
         Returns: boolean
       }
       sync_event_contributions: {
