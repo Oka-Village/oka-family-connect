@@ -29,24 +29,44 @@ import {
 import { MAX_OCCURRENCES, REPEAT_LABELS, occurrenceStarts, type Repeat } from "@/lib/recurrence";
 import { canEditEvent } from "@/lib/event-edit";
 import { notifyEventCreated, saveEventDetails } from "@/lib/event-notifications.functions";
+import { assignStudio, checkStudioAvailability, releaseStudio } from "@/lib/event-studio.functions";
+import { detectMeetingPlatform, isRiversideGuestLink } from "@/lib/event-studio";
 import { eventMeetingLink, youtubeVideoId } from "@/lib/event-video";
+
+type MeetingMode = "riverside" | "custom";
+
+type LocationFields = {
+  venue_address: string | null;
+  video_link: string | null;
+  meeting_link: string | null;
+  meeting_platform: string | null;
+};
 
 type Props = {
   mode: "create" | "edit";
   isAdmin: boolean;
   userId: string;
   initial?: EventRow;
-  initialLocation?: { venue_address: string | null; video_link: string | null; meeting_link: string | null } | null;
+  initialLocation?: LocationFields | null;
 };
 
 const selectCls =
   "h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
+
+function resolveMeetingMode(location: LocationFields | null | undefined): MeetingMode {
+  if (location?.meeting_platform === "riverside" || isRiversideGuestLink(location?.meeting_link)) return "riverside";
+  if (location?.meeting_link || (location?.meeting_platform && location.meeting_platform !== "riverside")) return "custom";
+  return "riverside";
+}
 
 export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const notifyCreated = useServerFn(notifyEventCreated);
   const saveDetails = useServerFn(saveEventDetails);
+  const assignStudioFn = useServerFn(assignStudio);
+  const releaseStudioFn = useServerFn(releaseStudio);
+  const checkAvailabilityFn = useServerFn(checkStudioAvailability);
   const tz0 = initial?.timezone || defaultTimezone();
   const [f, setF] = useState({
     title: initial?.title ?? "",
@@ -58,10 +78,17 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     capacity: initial?.capacity?.toString() ?? "",
     venue: initialLocation?.venue_address ?? "",
     video: initial?.video_url ?? (youtubeVideoId(initialLocation?.video_link) ? initialLocation?.video_link ?? "" : ""),
-    meeting: eventMeetingLink(initialLocation) ?? "",
+    meeting: resolveMeetingMode(initialLocation) === "custom" ? (eventMeetingLink(initialLocation) ?? "") : "",
     description: initial?.description ?? "",
     photo_url: initial?.photo_url ?? null as string | null,
   });
+  const [meetingMode, setMeetingMode] = useState<MeetingMode>(() => resolveMeetingMode(initialLocation));
+  const [studioWarning, setStudioWarning] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [repeat, setRepeat] = useState<Repeat>("none");
+  const [until, setUntil] = useState("");
+  const [pods, setPods] = useState(() => [1, 2, 3].map(() => ({ topic: "", starts: "", ends: "" })));
+  const isPod = mode === "create" && f.event_type === "pod_session";
   // Create-mode drafts survive tab switches, reloads and accidental navigation.
   const DRAFT_KEY = `oka:event-draft:${userId}`;
   const draftReady = useRef(false);
@@ -69,14 +96,19 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     if (mode !== "create") return;
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
-      if (raw) setF((s) => ({ ...s, ...JSON.parse(raw) }));
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<typeof f> & { meetingMode?: MeetingMode };
+        const { meetingMode: draftMode, ...fields } = parsed;
+        setF((s) => ({ ...s, ...fields }));
+        if (draftMode === "riverside" || draftMode === "custom") setMeetingMode(draftMode);
+      }
     } catch { /* ignore */ }
     draftReady.current = true;
   }, [mode, DRAFT_KEY]);
   useEffect(() => {
     if (mode !== "create" || !draftReady.current) return;
-    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch { /* ignore */ }
-  }, [f, mode, DRAFT_KEY]);
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...f, meetingMode })); } catch { /* ignore */ }
+  }, [f, meetingMode, mode, DRAFT_KEY]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState(false);
@@ -87,6 +119,54 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     void signPaths([f.photo_url]).then((sign) => alive && setPreview(sign(f.photo_url) ?? null));
     return () => { alive = false; };
   }, [f.photo_url]);
+
+  useEffect(() => {
+    if (f.format !== "virtual" || meetingMode !== "riverside") {
+      setStudioWarning(false);
+      return;
+    }
+    const slots = isPod
+      ? pods.filter((p) => p.starts).map((p) => ({
+          startsAt: zonedInputToUtc(p.starts, f.timezone),
+          endsAt: p.ends ? zonedInputToUtc(p.ends, f.timezone) : null,
+        }))
+      : f.starts
+        ? [{ startsAt: zonedInputToUtc(f.starts, f.timezone), endsAt: f.ends ? zonedInputToUtc(f.ends, f.timezone) : null }]
+        : [];
+    if (!slots.length) {
+      setStudioWarning(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          for (const slot of slots) {
+            const result = await checkAvailabilityFn({
+              data: {
+                startsAt: slot.startsAt,
+                endsAt: slot.endsAt,
+                excludeEventId: mode === "edit" ? initial?.id : undefined,
+              },
+            });
+            if (cancelled) return;
+            if (!result.available) {
+              setStudioWarning(true);
+              return;
+            }
+          }
+          if (!cancelled) setStudioWarning(false);
+        } catch {
+          if (!cancelled) setStudioWarning(false);
+        }
+      })();
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [f.format, f.starts, f.ends, f.timezone, meetingMode, mode, initial?.id, checkAvailabilityFn, pods, isPod]);
+
   async function upload(file: File) {
     file = await toWebImage(file);
     if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) return void toast.error("Please choose an image under 5 MB.");
@@ -98,14 +178,36 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     setF((x) => ({ ...x, photo_url: path }));
     setPhotoError(false);
   }
-  const [saving, setSaving] = useState(false);
-  const [repeat, setRepeat] = useState<Repeat>("none");
-  const [until, setUntil] = useState("");
-  const [pods, setPods] = useState(() => [1, 2, 3].map(() => ({ topic: "", starts: "", ends: "" })));
-  const isPod = mode === "create" && f.event_type === "pod_session";
   const upPod = (i: number, k: "topic" | "starts" | "ends") => (e: { target: { value: string } }) =>
     setPods((p) => p.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)));
   const up = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
+
+  function virtualLocationFields(): Pick<LocationFields, "meeting_link" | "meeting_platform"> {
+    if (f.format !== "virtual") return { meeting_link: null, meeting_platform: null };
+    if (meetingMode === "riverside") return { meeting_link: null, meeting_platform: "riverside" };
+    const link = f.meeting.trim();
+    return { meeting_link: link || null, meeting_platform: link ? detectMeetingPlatform(link) : null };
+  }
+
+  async function assignStudiosFor(
+    rows: { id: string; starts_at: string }[],
+  ): Promise<{ id: string; starts_at: string }[]> {
+    const failed: { id: string; starts_at: string }[] = [];
+    for (const row of rows) {
+      try {
+        await assignStudioFn({ data: { eventId: row.id } });
+      } catch {
+        failed.push(row);
+      }
+    }
+    return failed;
+  }
+
+  function toastAssignFailures(failed: { starts_at: string }[]) {
+    if (!failed.length) return;
+    const dates = failed.map((row) => new Date(row.starts_at).toLocaleString()).join("; ");
+    toast.error(`Couldn't assign an Oka studio for: ${dates}. Edit those dates or switch them to a custom link.`);
+  }
 
   async function submitPods(): Promise<unknown> {
     if (!f.title.trim()) return toast.error("Please add a title.");
@@ -114,7 +216,13 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
       if (!p.topic.trim() || !p.starts) return toast.error(`Please add a topic and start time for Session ${i + 1}.`);
       if (p.ends && p.ends < p.starts) return toast.error(`Session ${i + 1} must end after it starts.`);
     }
-    if (f.meeting && !/^https?:\/\//.test(f.meeting) && f.format === "virtual") return toast.error("The meeting link should start with https://");
+    if (f.format === "virtual" && meetingMode === "custom") {
+      if (!f.meeting.trim()) return toast.error("Please add a meeting link, or choose an Oka Riverside studio.");
+      if (!/^https?:\/\//.test(f.meeting)) return toast.error("The meeting link should start with https://");
+      if (isRiversideGuestLink(f.meeting)) {
+        return toast.error("Use Oka Riverside studio mode for Oka guest links so the slot stays booked.");
+      }
+    }
     if (f.video.trim() && !youtubeVideoId(f.video)) return toast.error("Please enter a valid YouTube video link.");
     const capacity = f.capacity ? Number(f.capacity) : null;
     if (capacity != null && (!Number.isInteger(capacity) || capacity < 1)) return toast.error("Capacity must be a whole number above zero.");
@@ -138,14 +246,16 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     const location = {
       venue_address: f.format === "in_person" ? f.venue.trim() || null : null,
       video_link: null,
-      meeting_link: f.format === "virtual" ? f.meeting.trim() || null : null,
+      ...virtualLocationFields(),
     };
     const { error: locErr } = await supabase.from("event_locations").upsert(data.map((r) => ({ event_id: r.id, ...location })));
+    if (locErr) { setSaving(false); return toast.error(locErr.message); }
+    const failed = f.format === "virtual" && meetingMode === "riverside" ? await assignStudiosFor(data) : [];
     setSaving(false);
-    if (locErr) return toast.error(locErr.message);
     await queryClient.invalidateQueries();
     try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
     toast.success((isAdmin ? "Pod published" : "Pod sent for review") + " (3 sessions)");
+    toastAssignFailures(failed);
     const first = data[0];
     if (!first) return;
     return navigate({ to: "/events/$eventId", params: { eventId: first.id } });
@@ -160,7 +270,13 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     if (!f.title.trim() || !f.starts) return toast.error("Please add a title and a start time.");
     if (!f.photo_url) { setPhotoError(true); return toast.error("Please add a photo for your event."); }
     if (f.video.trim() && !youtubeVideoId(f.video)) return toast.error("Please enter a valid YouTube video link.");
-    if (f.format === "virtual" && f.meeting && !/^https?:\/\//.test(f.meeting)) return toast.error("The meeting link should start with https://");
+    if (f.format === "virtual" && meetingMode === "custom") {
+      if (!f.meeting.trim()) return toast.error("Please add a meeting link, or choose an Oka Riverside studio.");
+      if (!/^https?:\/\//.test(f.meeting)) return toast.error("The meeting link should start with https://");
+      if (isRiversideGuestLink(f.meeting)) {
+        return toast.error("Use Oka Riverside studio mode for Oka guest links so the slot stays booked.");
+      }
+    }
     const starts_at = zonedInputToUtc(f.starts, f.timezone);
     const ends_at = f.ends ? zonedInputToUtc(f.ends, f.timezone) : null;
     if (ends_at && ends_at < starts_at) return toast.error("The end time must be after the start.");
@@ -183,7 +299,7 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     const location = {
       venue_address: f.format === "in_person" ? f.venue.trim() || null : null,
       video_link: null,
-      meeting_link: f.format === "virtual" ? f.meeting.trim() || null : null,
+      ...virtualLocationFields(),
     };
     if (mode === "create") {
       if (repeat !== "none" && (!until || until < f.starts.slice(0, 10))) { setSaving(false); return toast.error("Please choose when the repeating ends."); }
@@ -207,21 +323,23 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
       if (!first) { setSaving(false); return; }
       const firstId = first.id;
       const { error: locErr } = await supabase.from("event_locations").upsert(data.map((r) => ({ event_id: r.id, ...location })));
-      if (!locErr) {
-        for (const row of data) {
-          try { await notifyCreated({ data: { eventId: row.id } }); } catch { /* the event is saved even when mail cannot be sent */ }
-        }
+      if (locErr) { setSaving(false); return toast.error(locErr.message); }
+      const failed = f.format === "virtual" && meetingMode === "riverside" ? await assignStudiosFor(data) : [];
+      for (const row of data) {
+        try { await notifyCreated({ data: { eventId: row.id } }); } catch { /* the event is saved even when mail cannot be sent */ }
       }
       setSaving(false);
-      if (locErr) return toast.error(locErr.message);
       await queryClient.invalidateQueries();
       const n = data.length > 1 ? ` (${data.length} dates)` : "";
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       toast.success((isAdmin ? "Event published" : "Proposal sent for review") + n);
+      toastAssignFailures(failed);
       return navigate({ to: "/events/$eventId", params: { eventId: firstId } });
     }
     if (!initial) { setSaving(false); return; }
     const eventId = initial.id;
+    const previousMode = resolveMeetingMode(initialLocation);
+    const timesChanged = starts_at !== initial.starts_at || (ends_at ?? null) !== (initial.ends_at ?? null);
     let updated: { status: string };
     try {
       updated = await saveDetails({ data: { eventId, ...payload } });
@@ -230,8 +348,20 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
       return toast.error(error instanceof Error ? error.message : "Couldn't save the event.");
     }
     const { error: locErr } = await supabase.from("event_locations").upsert({ event_id: eventId, ...location });
+    if (locErr) { setSaving(false); return toast.error(locErr.message); }
+
+    try {
+      if (f.format !== "virtual" || meetingMode === "custom") {
+        if (previousMode === "riverside") await releaseStudioFn({ data: { eventId } });
+      } else if (meetingMode === "riverside" && (previousMode !== "riverside" || timesChanged)) {
+        await assignStudioFn({ data: { eventId } });
+      }
+    } catch (error) {
+      setSaving(false);
+      return toast.error(error instanceof Error ? error.message : "Couldn't update the studio booking.");
+    }
+
     setSaving(false);
-    if (locErr) return toast.error(locErr.message);
     await queryClient.invalidateQueries();
     toast.success(updated.status === "pending_approval" ? "Proposal updated — awaiting admin review" : updated.status === "published" ? "Event updated — live on the schedule" : "Event updated");
     return navigate({ to: "/events/$eventId", params: { eventId } });
@@ -335,13 +465,44 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
           <p className="text-xs text-muted-foreground">Only shown to confirmed guests.</p>
         </div>
       ) : (
-        <>
-          <div className="grid gap-2">
-            <Label htmlFor="meeting">Zoom/Google Meet/Riverside link</Label>
-            <Input id="meeting" value={f.meeting} onChange={up("meeting")} placeholder="https://" />
-            <p className="text-xs text-muted-foreground">Only shown to confirmed guests.</p>
-          </div>
-        </>
+        <div className="grid gap-4">
+          <fieldset className="grid gap-3">
+            <legend className="text-sm font-medium text-foreground">Meeting link</legend>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background p-4">
+              <input
+                type="radio"
+                name="meeting-mode"
+                className="mt-1"
+                checked={meetingMode === "riverside"}
+                onChange={() => setMeetingMode("riverside")}
+              />
+              <span>
+                <span className="block text-sm text-foreground">Oka Riverside Studio (Recommended)</span>
+                <span className="mt-1 block text-xs text-muted-foreground">An Oka Riverside studio will be assigned to your gathering automatically.</span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background p-4">
+              <input
+                type="radio"
+                name="meeting-mode"
+                className="mt-1"
+                checked={meetingMode === "custom"}
+                onChange={() => setMeetingMode("custom")}
+              />
+              <span className="block text-sm text-foreground">Custom link (Zoom / Google Meet / other)</span>
+            </label>
+          </fieldset>
+          {meetingMode === "riverside" && studioWarning && (
+            <p className="text-sm text-destructive">All Oka studios are booked at this time. Pick another time or use your own link.</p>
+          )}
+          {meetingMode === "custom" && (
+            <div className="grid gap-2">
+              <Label htmlFor="meeting">Meeting URL</Label>
+              <Input id="meeting" value={f.meeting} onChange={up("meeting")} placeholder="https://" />
+              <p className="text-xs text-muted-foreground">Only shown to confirmed guests.</p>
+            </div>
+          )}
+        </div>
       )}
       <div className="grid gap-2">
         <Label htmlFor="video">YouTube video (teaser or recording)</Label>

@@ -277,7 +277,7 @@ describe("review response helpers", () => {
     ).toMatch(/star rating/i);
   });
 
-  it("scores completion only after verified attendance", () => {
+  it("scores attend/complete only after verified attendance; rating from self-report", () => {
     const response = {
       eventId: "evt-1",
       memberId: member,
@@ -288,8 +288,9 @@ describe("review response helpers", () => {
       shared: false,
       rsvp: true,
     };
+    // RSVP (1) + rating 5→4 + written (1) without host check-in
     const unverified = scoreReviewResponse(response, { verifiedAttended: false, creditedFacilitatorIds: [host] });
-    expect(unverified.totalPoints).toBe(1); // RSVP only until verified
+    expect(unverified.totalPoints).toBe(6);
     const verified = scoreReviewResponse(response, { verifiedAttended: true, creditedFacilitatorIds: [host] });
     expect(verified.totalPoints).toBe(14);
   });

@@ -31,6 +31,8 @@ import { PRODUCTION_ORIGIN } from "@/lib/affiliate-share";
 import { eventCallAction } from "@/lib/event-call-entry";
 import { canEditEvent } from "@/lib/event-edit";
 import { eventMeetingLink } from "@/lib/event-video";
+import { meetingPlatformLabel } from "@/lib/event-studio";
+import { getHostStudioLink } from "@/lib/event-studio.functions";
 import { EventAttendees } from "@/components/oka/event-attendees";
 import { ConfirmEventAttendance } from "@/components/oka/confirm-event-attendance";
 import { EventReviewLink } from "@/components/oka/event-review-link";
@@ -100,6 +102,7 @@ function EventDetail() {
   const fetchVideoCfg = useServerFn(getVideoConfigured);
   const confirmRsvp = useServerFn(notifyRsvpConfirmed);
   const changeStatus = useServerFn(notifyEventStatus);
+  const fetchHostStudio = useServerFn(getHostStudioLink);
   const videoCfg = useQuery({ queryKey: ["video-configured"], queryFn: () => fetchVideoCfg(), staleTime: 5 * 60_000, enabled: Boolean(uid) });
 
   const q = useQuery({
@@ -112,7 +115,7 @@ function EventDetail() {
       const [ev, loc, mine] = await Promise.all([
         supabase.from("events").select(EVENT_SELECT).eq("id", eventId).maybeSingle(),
         // RLS returns nothing unless you're confirmed, the host, or an admin.
-        supabase.from("event_locations").select("venue_address,video_link,meeting_link").eq("event_id", eventId).maybeSingle(),
+        supabase.from("event_locations").select("venue_address,video_link,meeting_link,meeting_platform").eq("event_id", eventId).maybeSingle(),
         supabase.from("event_rsvps").select("status").eq("event_id", eventId).eq("user_id", callerId).maybeSingle(),
       ]);
       if (ev.error) throw ev.error;
@@ -245,6 +248,8 @@ function EventDetail() {
   const LocIcon = ev.format === "virtual" ? Video : MapPin;
   const loc = q.data?.location;
   const meetingLink = eventMeetingLink(loc);
+  const platformLabel = meetingPlatformLabel(loc?.meeting_platform);
+  const showHostStudio = Boolean((isManager || isAdmin) && loc?.meeting_platform === "riverside" && !past);
   const useRoom = ev.format === "virtual" && videoCfg.data?.configured === true && !past && ev.status !== "cancelled";
   const callAction = eventCallAction({
     via,
@@ -349,10 +354,33 @@ function EventDetail() {
           <div className="mt-8 rounded-2xl bg-secondary/50 p-5">
             <p className="section-label">{past ? "Gathering" : ev.format === "virtual" ? (useRoom && !meetingLink ? "Event room" : "Join meeting") : "Location"}</p>
             {meetingLink && (
-              <p className="mt-3 flex items-start gap-2 break-all">
+              <p className="mt-3 flex flex-wrap items-start gap-2 break-all">
                 <Video className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.5} />
-                <a href={meetingLink} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">{meetingLink}</a>
+                <span className="min-w-0">
+                  {platformLabel && <span className="mr-2 text-sm text-muted-foreground">{platformLabel}</span>}
+                  <a href={meetingLink} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">{meetingLink}</a>
+                </span>
               </p>
+            )}
+            {showHostStudio && (
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-3 rounded-full"
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      const host = await fetchHostStudio({ data: { eventId: ev.id } });
+                      if (!host?.hostLink) return void toast.error("No host studio link is available for this event.");
+                      window.open(host.hostLink, "_blank", "noopener,noreferrer");
+                    } catch (error) {
+                      toast.error(error instanceof Error ? error.message : "Couldn't open the host studio.");
+                    }
+                  })();
+                }}
+              >
+                Open host studio
+              </Button>
             )}
             {callAction === "room_button" ? (
               <VideoRoom eventId={ev.id} startsAt={ev.starts_at} bypassTiming={!!isAdmin} />

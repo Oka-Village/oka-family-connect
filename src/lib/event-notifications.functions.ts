@@ -42,6 +42,19 @@ export const notifyEventStatus = createServerFn({ method: "POST" })
     if (!canChangeEventStatus(current, context.userId, staff, data.status)) throw new Error("You can't make this publication change.");
     const { data: updated, error } = await context.supabase.from("events").update({ status: data.status }).eq("id", data.eventId).eq("status", current.status).select("id,title,event_type,status,starts_at,ends_at,timezone,host_id,created_by,join_slug,description,format").maybeSingle();
     if (error || !updated) throw new Error(error?.message ?? "Couldn't update this event.");
+
+    if (data.status === "cancelled" || data.status === "unpublished" || data.status === "rejected") {
+      const { error: releaseError } = await context.supabase.rpc("release_event_studio", { p_event_id: data.eventId });
+      if (releaseError) throw new Error(releaseError.message || "Couldn't release the Riverside studio booking.");
+    } else if (data.status === "published") {
+      const { data: location } = await context.supabase.from("event_locations")
+        .select("meeting_platform").eq("event_id", data.eventId).maybeSingle();
+      if (location?.meeting_platform === "riverside") {
+        const { error: assignError } = await context.supabase.rpc("assign_event_studio", { p_event_id: data.eventId });
+        if (assignError) throw new Error(assignError.message || "Couldn't assign an Oka Riverside studio.");
+      }
+    }
+
     if (data.status === "unpublished") return { ok: true, skipped: true };
     if (current.status === "unpublished" && data.status === "published") {
       const previous = current.unpublished_schedule;

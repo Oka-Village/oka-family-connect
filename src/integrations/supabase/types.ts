@@ -577,6 +577,7 @@ export type Database = {
           created_at: string
           event_id: string
           meeting_link: string | null
+          meeting_platform: string | null
           updated_at: string
           venue_address: string | null
           video_link: string | null
@@ -586,6 +587,7 @@ export type Database = {
           created_at?: string
           event_id: string
           meeting_link?: string | null
+          meeting_platform?: string | null
           updated_at?: string
           venue_address?: string | null
           video_link?: string | null
@@ -594,6 +596,7 @@ export type Database = {
           created_at?: string
           event_id?: string
           meeting_link?: string | null
+          meeting_platform?: string | null
           updated_at?: string
           venue_address?: string | null
           video_link?: string | null
@@ -828,6 +831,49 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_studio_bookings: {
+        Row: {
+          created_at: string
+          ends_at: string
+          event_id: string
+          id: string
+          starts_at: string
+          studio_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at: string
+          event_id: string
+          id?: string
+          starts_at: string
+          studio_id: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          event_id?: string
+          id?: string
+          starts_at?: string
+          studio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_studio_bookings_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_studio_bookings_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "virtual_studios"
             referencedColumns: ["id"]
           },
         ]
@@ -2094,6 +2140,37 @@ export type Database = {
         }
         Relationships: []
       }
+      virtual_studios: {
+        Row: {
+          created_at: string
+          display_order: number
+          guest_link: string
+          host_link: string
+          id: string
+          is_active: boolean
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_order: number
+          guest_link: string
+          host_link: string
+          id?: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          guest_link?: string
+          host_link?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       credit_balances: {
@@ -2166,6 +2243,17 @@ export type Database = {
         Args: { _name: string; _owner: string }
         Returns: boolean
       }
+      assign_event_studio: {
+        Args: { p_event_id: string }
+        Returns: {
+          studio_id: string
+          studio_name: string
+        }[]
+      }
+      caller_manages_event_studio: {
+        Args: { p_event_id: string }
+        Returns: boolean
+      }
       cancel_rsvp: { Args: { _event_id: string }; Returns: string }
       cancel_series_rsvp: { Args: { _event_id: string }; Returns: string }
       claim_referral: { Args: { _code: string }; Returns: string }
@@ -2208,6 +2296,13 @@ export type Database = {
       generate_invite_code: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      get_event_host_studio_link: {
+        Args: { p_event_id: string }
+        Returns: {
+          host_link: string
+          studio_name: string
+        }[]
       }
       has_event_rsvp: {
         Args: { _event_id: string; _going_only: boolean }
@@ -2346,6 +2441,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      release_event_studio: {
+        Args: { p_event_id: string }
+        Returns: undefined
+      }
       remember_event_invite: { Args: { _slug: string }; Returns: string }
       request_booking: {
         Args: {
@@ -2366,6 +2465,14 @@ export type Database = {
         Returns: undefined
       }
       schedule_member_payouts: { Args: { p_for?: string }; Returns: number }
+      studio_slot_available: {
+        Args: {
+          p_ends?: string | null
+          p_exclude_event_id?: string | null
+          p_starts: string
+        }
+        Returns: boolean
+      }
       sync_event_contributions: {
         Args: Record<PropertyKey, never>
         Returns: undefined
