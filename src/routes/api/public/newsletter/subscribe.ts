@@ -35,7 +35,7 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
             source: parsed.data.source,
             optedIn: parsed.data.optedIn,
             memberId: parsed.data.memberId ?? null,
-            consentVersion: parsed.data.consentVersion,
+            ...(parsed.data.consentVersion === undefined ? {} : { consentVersion: parsed.data.consentVersion }),
           });
         } catch {
           return Response.json({ ok: false }, { status: 500, headers: cors });

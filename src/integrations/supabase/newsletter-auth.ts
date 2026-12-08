@@ -2,7 +2,7 @@
 export async function authenticateNewsletterSubscribeRequest(
   request: Request,
 ): Promise<Response | null> {
-  const currentSecret = process.env.NEWSLETTER_SUBSCRIBE_SECRET;
+  const currentSecret = process.env['NEWSLETTER_SUBSCRIBE_SECRET'];
   if (!currentSecret) {
     return new Response("Server configuration error", { status: 500 });
   }
@@ -29,7 +29,7 @@ export async function authenticateNewsletterSubscribeRequest(
 
 /** CORS allowlist for browser calls from OWF / Okavillage. */
 export function newsletterCorsHeaders(request: Request): HeadersInit {
-  const raw = process.env.NEWSLETTER_CORS_ORIGINS ?? "https://www.oneworldfamily.app,https://oneworldfamily.app";
+  const raw = process.env['NEWSLETTER_CORS_ORIGINS'] ?? "https://www.oneworldfamily.app,https://oneworldfamily.app";
   const allowed = raw.split(",").map((s) => s.trim()).filter(Boolean);
   const origin = request.headers.get("origin") ?? "";
   const headers: Record<string, string> = {
