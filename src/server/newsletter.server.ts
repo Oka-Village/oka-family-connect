@@ -41,7 +41,7 @@ export async function upsertNewsletterSubscriber(
     email,
     source: input.source,
     optedIn: input.optedIn,
-    memberId: input.memberId,
+    ...(input.memberId === undefined ? {} : { memberId: input.memberId }),
     consentVersion: input.consentVersion ?? NEWSLETTER_CONSENT_VERSION,
   });
 
@@ -59,7 +59,7 @@ export async function upsertNewsletterSubscriber(
   if (!existing) {
     const { error } = await admin.from("newsletter_subscribers").insert({
       ...payload,
-      created_at: merged.created_at,
+      ...(merged.created_at === undefined ? {} : { created_at: merged.created_at }),
     });
     if (error) throw new Error("We couldn't save that newsletter preference. Please try again.");
   } else {
