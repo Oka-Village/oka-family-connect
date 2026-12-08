@@ -102,7 +102,7 @@ function Landing() {
           <p className="mt-6 hidden max-w-[480px] text-lg leading-relaxed text-muted-foreground md:block">
             Generosity, kindness and reciprocity are the currency here. We gather live, share our skills and open our homes to each other.
           </p>
-          <div className="mt-auto flex flex-col items-start gap-4 pt-10 md:mt-11 md:pt-0">
+            <div className="mt-auto flex flex-col items-start gap-4 pt-10 md:mt-11 md:pt-0">
             <div className="flex flex-col gap-4 md:flex-row md:items-center">
               <Button
                 className="h-14 rounded-full bg-golden px-8 text-base font-semibold text-brown hover:bg-golden/90 md:bg-sage md:text-cream md:hover:bg-sage/90"
