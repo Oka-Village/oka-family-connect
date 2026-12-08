@@ -1559,6 +1559,57 @@ export type Database = {
           },
         ]
       }
+      newsletter_subscribers: {
+        Row: {
+          consent_version: string
+          created_at: string
+          email: string
+          exported_at: string | null
+          id: string
+          member_id: string | null
+          opted_in: boolean
+          opted_in_at: string | null
+          opted_out_at: string | null
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_version: string
+          created_at?: string
+          email: string
+          exported_at?: string | null
+          id?: string
+          member_id?: string | null
+          opted_in: boolean
+          opted_in_at?: string | null
+          opted_out_at?: string | null
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          consent_version?: string
+          created_at?: string
+          email?: string
+          exported_at?: string | null
+          id?: string
+          member_id?: string | null
+          opted_in?: boolean
+          opted_in_at?: string | null
+          opted_out_at?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_subscribers_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount_cents: number | null

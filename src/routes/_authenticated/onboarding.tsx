@@ -6,6 +6,7 @@ import { Camera, ChevronLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { MemberAvatar } from "@/components/oka/profile-sections";
+import { NewsletterOptInCheckbox } from "@/components/oka/newsletter-opt-in";
 import { TagInput } from "@/components/oka/tag-input";
 import { GivingCircle } from "@/components/oka/onboarding-visual/giving-circle";
 import { PresencePortrait } from "@/components/oka/onboarding-visual/presence-portrait";
@@ -17,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { resolvePhotoUrl, useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { announceSignupOnce, useClaimInvite } from "@/lib/affiliates";
+import { recordMyNewsletterOptIn } from "@/lib/newsletter.functions";
 import { INTENTIONS } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { useMembership } from "@/hooks/use-membership";
@@ -33,6 +35,7 @@ import {
 import { hasPendingEventReturn, resolveEventReturnDestination } from "@/lib/event-invite";
 import { trackPlatformRegistration } from "@/lib/meta-pixel";
 import { requiredProfileContactSchema, sanitizePhoneInput } from "@/lib/profile-contact";
+import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({
@@ -91,12 +94,14 @@ function Onboarding() {
   const { data: profile, isLoading } = useProfile();
   const membership = useMembership(profile?.id);
   const roles = useRoles();
+  const recordNewsletter = useServerFn(recordMyNewsletterOptIn);
   const [sacredOpen, setSacredOpen] = useState(false);
   const ensureInviteClaimed = useClaimInvite(Boolean(profile));
   const [rsvpJourney] = useState(() => hasPendingEventReturn());
   const [step, setStep] = useState(() => readStoredOnboardingStep() ?? 0);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [newsletterOptIn, setNewsletterOptIn] = useState(true);
   const [draft, setDraft] = useState<Draft>({
     display_name: "",
     photo_url: null,
@@ -255,6 +260,11 @@ function Onboarding() {
       return;
     }
     trackPlatformRegistration();
+    try {
+      await recordNewsletter({ data: { optedIn: newsletterOptIn } });
+    } catch {
+      /* best-effort; admin CSV still covers later re-exports if needed */
+    }
     await queryClient.invalidateQueries({ queryKey: ["profile"] });
     await queryClient.invalidateQueries({ queryKey: ["profile-photo"] });
     await ensureInviteClaimed();
@@ -443,6 +453,11 @@ function Onboarding() {
                     className="rounded-[14px] border-0 bg-card text-[15px] md:rounded-2xl"
                   />
                 </label>
+                <NewsletterOptInCheckbox
+                  id="onboarding-newsletter"
+                  checked={newsletterOptIn}
+                  onCheckedChange={setNewsletterOptIn}
+                />
                 <div className="mt-auto flex flex-col gap-4 md:mt-0">
                   <div className="md:hidden">
                     <PresenceMeter presence={presence} />
