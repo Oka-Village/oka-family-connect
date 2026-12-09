@@ -11,6 +11,7 @@ export function useMembership(userId: string | undefined) {
       if (!userId) return null;
       return getMembership();
     },
-    refetchOnWindowFocus: true,
+    staleTime: 3 * 60_000,
+    refetchOnWindowFocus: false,
   });
 }
