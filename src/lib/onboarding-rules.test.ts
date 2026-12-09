@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { needsOnboardingPhoto, showSupportOffer, TRIAL_DAYS } from "./onboarding-rules";
+import {
+  canEnterArrival,
+  needsArrivalSteps,
+  needsOnboardingPhoto,
+  postWelcomePath,
+  showSupportOffer,
+  TRIAL_DAYS,
+} from "./onboarding-rules";
 import { recordTrialOnce } from "./trial-recording";
 
 describe("free signup requirements", () => {
@@ -42,5 +49,41 @@ describe("free signup requirements", () => {
     expect(await Promise.all([recordTrialOnce(store, first), recordTrialOnce(store, later)]))
       .toEqual([first.toISOString(), first.toISOString()]);
     expect(await recordTrialOnce(store, later)).toBe(first.toISOString());
+  });
+});
+
+describe("arrival handoff", () => {
+  it("requires arrival only after welcome onboarding and before completion", () => {
+    expect(needsArrivalSteps(null)).toBe(false);
+    expect(needsArrivalSteps({ onboarded_at: null, arrival_completed_at: null })).toBe(false);
+    expect(needsArrivalSteps({ onboarded_at: "2026-12-09T00:00:00.000Z", arrival_completed_at: null })).toBe(true);
+    expect(
+      needsArrivalSteps({
+        onboarded_at: "2026-12-09T00:00:00.000Z",
+        arrival_completed_at: "2026-12-09T01:00:00.000Z",
+      }),
+    ).toBe(false);
+  });
+
+  it("lets paid, exempt, or active-trial members enter arrival", () => {
+    expect(canEnterArrival(false, false, false)).toBe(false);
+    expect(canEnterArrival(true, false, false)).toBe(true);
+    expect(canEnterArrival(false, true, false)).toBe(true);
+    expect(canEnterArrival(false, false, true)).toBe(true);
+  });
+
+  it("sends welcome finish to membership, arrival, or home in order", () => {
+    expect(postWelcomePath(true, true)).toBe("/membership");
+    expect(postWelcomePath(false, true)).toBe("/arrival");
+    expect(postWelcomePath(false, false)).toBe("/home");
+  });
+
+  it("treats legacy backfilled members as arrival-complete", () => {
+    expect(
+      needsArrivalSteps({
+        onboarded_at: "2026-01-01T00:00:00.000Z",
+        arrival_completed_at: "2026-01-01T00:00:00.000Z",
+      }),
+    ).toBe(false);
   });
 });

@@ -27,12 +27,14 @@ import { useRoles } from "@/hooks/use-is-admin";
 import { trialState } from "@/lib/trial-access";
 import {
   clearStoredOnboardingStep,
+  needsArrivalSteps,
   needsOnboardingPhoto,
+  postWelcomePath,
   readStoredOnboardingStep,
   showSupportOffer,
   writeStoredOnboardingStep,
 } from "@/lib/onboarding-rules";
-import { hasPendingEventReturn, resolveEventReturnDestination } from "@/lib/event-invite";
+import { hasPendingEventReturn } from "@/lib/event-invite";
 import { trackPlatformRegistration } from "@/lib/meta-pixel";
 import { requiredProfileContactSchema, sanitizePhoneInput } from "@/lib/profile-contact";
 import { useServerFn } from "@tanstack/react-start";
@@ -271,14 +273,14 @@ function Onboarding() {
     announceSignupOnce();
     const offer = showSupportOffer(hasPaidMembership(membership.data), isPaymentExempt(profile, roles.data?.isStaff === true), profile?.trial_started_at)
       && trialState(profile?.trial_started_at, new Date(), profile?.trial_ends_at) !== "active";
-    if (offer) {
+    const next = postWelcomePath(offer, needsArrivalSteps({ onboarded_at: new Date().toISOString(), arrival_completed_at: profile?.arrival_completed_at }));
+    if (next === "/membership") {
       writeStoredOnboardingStep(1);
       void navigate({ to: "/membership", replace: true, search: { session_id: undefined, kind: undefined } });
     } else {
       clearStoredOnboardingStep();
-      const dest = await resolveEventReturnDestination(auth.user.id);
-      if (dest) window.location.replace(dest);
-      else void navigate({ to: "/home", replace: true });
+      // Event return waits until arrival finishes so new members still complete the screens.
+      void navigate({ to: next, replace: true });
     }
   }
   const presence = Math.round(

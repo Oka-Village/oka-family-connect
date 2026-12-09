@@ -57,8 +57,12 @@ export function paymentRedirect(pathname: string, fullAccess: boolean, paid: boo
   return "/home";
 }
 
-export function afterMembershipPayment(fullAccess: boolean): "/home" | "/onboarding" {
-  return fullAccess ? "/home" : "/onboarding";
+export function afterMembershipPayment(
+  fullAccess: boolean,
+  needsArrival = false,
+): "/home" | "/onboarding" | "/arrival" {
+  if (!fullAccess) return "/onboarding";
+  return needsArrival ? "/arrival" : "/home";
 }
 
 export type VerifiedSession = {
