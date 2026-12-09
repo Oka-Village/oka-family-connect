@@ -104,6 +104,8 @@ export function notificationPresentation(type: string | null | undefined, link: 
     case "reminder_24h":
     case "event_reminder":
       return { icon: "reminder", tone: "primary", ctaLabel };
+    case "trial_ending_bell_24h":
+      return { icon: "reminder", tone: "warm", ctaLabel: "View update" };
     case "event_review_request":
       return { icon: "reminder", tone: "warm", ctaLabel: "View update" };
     default:
