@@ -83,3 +83,22 @@ describe("trial reminder identity and copy", () => {
     expect(trialEndInReminderHorizon(new Date("2026-12-17T09:00:00.000Z"), now)).toBe(false);
   });
 });
+
+import { trialEndingStaffNotice, trialEndingStaffRecipientKey } from "./trial-reminders";
+
+describe("trial ending staff alert", () => {
+  it("names the member and links to the admin panel", () => {
+    const notice = trialEndingStaffNotice({
+      memberName: "Ada Lovelace",
+      memberEmail: "ada@example.com",
+      end: new Date("2026-12-20T09:00:00.000Z"),
+    });
+    expect(notice.subject).toBe("Trial ending in 2 days: Ada Lovelace");
+    expect(noticeText(notice)).toContain("ada@example.com");
+    expect(notice.links[0]?.href).toMatch(/\/admin$/);
+  });
+
+  it("keys each staff member separately per member", () => {
+    expect(trialEndingStaffRecipientKey("s1", "m1")).not.toBe(trialEndingStaffRecipientKey("s2", "m1"));
+  });
+});

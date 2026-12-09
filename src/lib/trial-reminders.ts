@@ -103,3 +103,32 @@ export function resolveTrialEndForReminder(
 ) {
   return trialEndDate(trialStartedAt, trialEndsAt);
 }
+
+/** Staff (admin + moderator) email — sent alongside the member's 2-day email. */
+export const TRIAL_ENDING_STAFF_TEMPLATE = "trial_ending_staff_alert_2d";
+
+export function trialEndingStaffRecipientKey(staffId: string, memberId: string) {
+  return `${staffId}:${memberId}`;
+}
+
+export function trialEndingStaffNotice(input: {
+  memberName?: string | null;
+  memberEmail?: string | null;
+  end: Date;
+  adminUrl?: string;
+}): EventNotice {
+  const name = input.memberName?.trim() || "A member";
+  const when = input.end.toUTCString().replace(" GMT", " UTC");
+  const href = input.adminUrl ?? `${PRODUCTION_ORIGIN}/admin`;
+  return {
+    subject: `Trial ending in 2 days: ${name}`,
+    paragraphs: [
+      `${name}${input.memberEmail ? ` (${input.memberEmail})` : ""} has a free trial that ends on ${when}.`,
+      "This could be a good moment to reach out personally and ask whether they would like to continue, or whether their trial should be extended.",
+      "You can extend the trial from the admin panel.",
+    ],
+    links: [{ label: "Open admin panel", href }],
+    kumoji: false,
+    mood: "warm",
+  };
+}
