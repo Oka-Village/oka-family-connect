@@ -32,11 +32,15 @@ import { AppLoading } from "@/components/oka/app-loading";
 export const Route = createFileRoute("/_authenticated/arrival")({
   head: () => ({
     meta: [
-      { title: "Welcome to Oka" },
+      { title: "Your arrival · Oka" },
       {
         name: "description",
         content: "A few gentle questions so the family can know who is arriving.",
       },
+      { property: "og:title", content: "Your arrival · Oka" },
+      { property: "og:description", content: "A few gentle questions so the family can know who is arriving." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Arrival,
@@ -166,7 +170,7 @@ function Arrival() {
       setSaving(false);
       return;
     }
-    const payload: Record<string, unknown> = {
+    const payload = {
       display_name: draft.display_name.trim() || null,
       age_range: draft.age_range,
       location: draft.location.trim() || null,
@@ -175,8 +179,8 @@ function Arrival() {
       enjoy_meeting: mergeOther(draft.enjoy_meeting, draft.enjoy_meeting_other),
       enjoy_together: mergeOther(draft.enjoy_together, draft.enjoy_together_other),
       interest_tags: mergeOther(draft.interest_tags, draft.interest_other),
+      ...(complete ? { arrival_completed_at: new Date().toISOString() } : {}),
     };
-    if (complete) payload.arrival_completed_at = new Date().toISOString();
 
     const { error } = await supabase.from("profiles").update(payload).eq("id", auth.user.id);
     setSaving(false);
@@ -214,8 +218,8 @@ function Arrival() {
       step={step}
       title={copy.title}
       helper={copy.helper}
-      footerNote={step === 0 ? "You can change any of this later in your profile." : undefined}
-      onBack={step > 0 ? () => setStep((s) => s - 1) : undefined}
+      {...(step === 0 ? { footerNote: "You can change any of this later in your profile." } : {})}
+      {...(step > 0 ? { onBack: () => setStep((s) => s - 1) } : {})}
       onSkip={goSkip}
       onContinue={goNext}
       continueLabel={continueLabel}
