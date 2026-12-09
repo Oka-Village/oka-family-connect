@@ -7,6 +7,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { TEMPLATE_VERSION, noticeText } from "@/lib/event-notifications";
 import {
   TRIAL_ENDING_BELL_TEMPLATE,
+  TRIAL_ENDING_STAFF_TEMPLATE,
+  trialEndingStaffNotice,
+  trialEndingStaffRecipientKey,
   dueTrialReminders,
   resolveTrialEndForReminder,
   shouldSendTrialReminder,
@@ -18,7 +21,7 @@ import {
   trialReminderTemplate,
   type TrialReminderKind,
 } from "@/lib/trial-reminders";
-import { emailOf } from "@/server/community-alerts.server";
+import { emailOf, staffIds } from "@/server/community-alerts.server";
 import { resendConfigured, sendResendEmail } from "@/server/email.server";
 
 type DbError = { code?: string; message?: string } | null;
@@ -182,6 +185,73 @@ async function deliverTrialReminder(input: {
   });
 }
 
+const DELIVERY_COLUMNS = "id,template_key,channel,recipient_key,recipient_address,status,attempt_count,payload,event_id";
+
+/** One email per staff member per trial end; the unique delivery key prevents repeats. */
+async function deliverStaffTrialAlert(input: {
+  staffId: string;
+  staffAddress: string;
+  memberId: string;
+  memberName: string | null;
+  memberEmail: string | null;
+  end: Date;
+}) {
+  const recipientKey = trialEndingStaffRecipientKey(input.staffId, input.memberId);
+  const scheduleKey = trialReminderScheduleKey(input.end);
+  const notice = trialEndingStaffNotice({ memberName: input.memberName, memberEmail: input.memberEmail, end: input.end });
+  const insert = await db()
+    .from("notification_deliveries")
+    .insert({
+      template_key: TRIAL_ENDING_STAFF_TEMPLATE,
+      template_version: TEMPLATE_VERSION,
+      channel: "email",
+      recipient_user_id: input.staffId,
+      recipient_address: input.staffAddress,
+      recipient_key: recipientKey,
+      event_id: null,
+      schedule_key: scheduleKey,
+      timezone: null,
+      scheduled_for: new Date().toISOString(),
+      status: "pending",
+      payload: { subject: notice.subject, text: noticeText(notice), html: "" },
+    })
+    .select(DELIVERY_COLUMNS)
+    .maybeSingle();
+  if (missing(insert.error as DbError)) return { ok: false as const, skipped: true as const };
+  let row = insert.data as DeliveryRow | null;
+  if (!row && (insert.error as DbError)?.code === "23505") {
+    const existing = await db()
+      .from("notification_deliveries")
+      .select(DELIVERY_COLUMNS)
+      .eq("template_key", TRIAL_ENDING_STAFF_TEMPLATE)
+      .eq("channel", "email")
+      .eq("recipient_key", recipientKey)
+      .is("event_id", null)
+      .eq("schedule_key", scheduleKey)
+      .maybeSingle();
+    row = existing.data as DeliveryRow | null;
+  } else if (insert.error) {
+    return { ok: false as const, skipped: true as const };
+  }
+  if (!row) return { ok: false as const, skipped: true as const };
+  const delivery = row;
+  return claimAndFinish({ ...delivery, recipient_address: input.staffAddress }, async () => {
+    const sent = await sendResendEmail({ to: input.staffAddress, notice, idempotencyKey: `trial-ending-staff/${delivery.id}` });
+    return sent.ok
+      ? { ok: true }
+      : { ok: false, reason: sent.reason === "not_configured" ? "not_configured" : "failed", error: sent.error };
+  });
+}
+
+let staffCache: { id: string; address: string }[] | null = null;
+async function staffRecipients() {
+  if (staffCache) return staffCache;
+  const ids = await staffIds();
+  const rows = await Promise.all(ids.map(async (id) => ({ id, address: await emailOf(id) })));
+  staffCache = rows.filter((r): r is { id: string; address: string } => Boolean(r.address));
+  return staffCache;
+}
+
 async function loadMemberships(userIds: string[]) {
   if (!userIds.length) return new Map<string, MembershipRow>();
   const { data, error } = await db()
@@ -194,6 +264,7 @@ async function loadMemberships(userIds: string[]) {
 
 /** Scan active trials and send due email (2d) / bell (24h) reminders. */
 export async function runScheduledTrialReminders(now = new Date()) {
+  staffCache = null;
   const deadline = Date.now() + 25_000;
   let processed = 0;
   let sent = 0;
@@ -262,6 +333,24 @@ export async function runScheduledTrialReminders(now = new Date()) {
         // Stay below the default provider's two-email-per-second limit.
         if (kind === "email_2d" && !result.skipped) {
           await new Promise((resolve) => setTimeout(resolve, 550));
+        }
+        if (kind === "email_2d") {
+          for (const staff of await staffRecipients()) {
+            if (Date.now() >= deadline) return { ok: true as const, processed, sent, remaining: true as const };
+            if (staff.id === profile.id) continue;
+            const staffResult = await deliverStaffTrialAlert({
+              staffId: staff.id,
+              staffAddress: staff.address,
+              memberId: profile.id,
+              memberName: profile.display_name,
+              memberEmail: address,
+              end,
+            });
+            if (staffResult.ok && !staffResult.skipped) {
+              sent += 1;
+              await new Promise((resolve) => setTimeout(resolve, 550));
+            }
+          }
         }
       }
     }
