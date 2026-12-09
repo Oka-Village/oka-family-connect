@@ -72,6 +72,13 @@ export const Route = createFileRoute("/events/$eventId")({
   component: () => <EventPageShell><EventDetail /></EventPageShell>,
 });
 
+function scrollToEventRoom() {
+  const section = document.getElementById("room");
+  if (!section) return;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
 /** Prefer history.back so Events filters + scroll restore; fall back to /events for cold entry. */
 function BackToEvents({ className, children }: { className?: string; children: ReactNode }) {
   const router = useRouter();
@@ -219,6 +226,14 @@ function EventDetail() {
     });
   }, [q.data?.event?.id]);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash !== "#room" || !q.data?.event) return;
+    const frame = requestAnimationFrame(() => {
+      scrollToEventRoom();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [q.data?.event?.id]);
+
   const admin = useMutation({
     mutationFn: (status: "published" | "unpublished" | "rejected" | "cancelled") => changeStatus({ data: { eventId, status } }),
     onSuccess: () => { toast.success("Event updated"); qc.invalidateQueries(); },
@@ -271,13 +286,18 @@ function EventDetail() {
       )}
 
       {live && (
-        <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-terracotta/35 bg-terracotta-tint/80 px-5 py-4">
+        <button
+          type="button"
+          aria-label="Go to event room"
+          onClick={scrollToEventRoom}
+          className="mt-6 flex w-full flex-wrap items-center gap-3 rounded-2xl border border-terracotta/35 bg-terracotta-tint/80 px-5 py-4 text-left transition-colors hover:border-terracotta/55 hover:bg-terracotta-tint"
+        >
           <LiveNowBadge />
           <div className="min-w-0">
             <p className="font-medium text-terracotta-ink">Happening now</p>
             <p className="text-sm text-foreground/80">{LIVE_WELCOME}</p>
           </div>
-        </div>
+        </button>
       )}
 
       {status === "awaiting_reconfirmation" && ev.status === "published" && (
@@ -351,7 +371,7 @@ function EventDetail() {
             <Detail icon={Clock}><ViewerTimezone /></Detail>
           </div>
 
-          <div className="mt-8 rounded-2xl bg-secondary/50 p-5">
+          <div id="room" className="mt-8 rounded-2xl bg-secondary/50 p-5">
             <p className="section-label">{past ? "Gathering" : ev.format === "virtual" ? (useRoom && !meetingLink ? "Event room" : "Join meeting") : "Location"}</p>
             {meetingLink && (
               <p className="mt-3 flex flex-wrap items-start gap-2 break-all">
