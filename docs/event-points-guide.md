@@ -13,7 +13,8 @@ Members score each event (max **15**). Each month, facilitators share **25%** of
 | Size bonuses (+2 at 10+, +4 at 100+) | **Not included** |
 | Create / publish bonuses | **Not included** |
 | Accounting timezone | **Asia/Bangkok** (event counts in the month it **ends**) |
-| Review window | **7 days** after the event month ends |
+| Review form window | **48 hours** after the event ends |
+| Month-close review hold | **7 days** after the event month ends (before finalize) |
 
 ---
 
@@ -24,10 +25,10 @@ Members score each event (max **15**). Each month, facilitators share **25%** of
 | Member action | Points | When to award |
 | --- | --- | --- |
 | RSVPs | 1 | One valid RSVP; still active when the event starts |
-| Attends | 4 | Verified attendance (platform or authorized record) |
-| Completes the session | 4 | Verified attendee answers Yes to completing |
-| Rates the event | 0-4 | 1-5 stars; award **stars - 1** |
-| Writes a review | 1 | Written comment **with** a star rating (no host check-in needed) |
+| Attends | 4 | Host check-in **and** participant self-confirm |
+| Completes the session | 4 | Same verified attendance as attend, plus Yes on the review form |
+| Rates the event | 0-4 | 1-5 stars; award **stars - 1** (self-confirm only; no host check-in) |
+| Writes a review | 1 | Written comment **with** a star rating (self-confirm only; no host check-in) |
 | Shares the event | 1 | One recorded signed-in share per member per event |
 | **Maximum** | **15** | Sum of eligible actions above |
 
@@ -58,7 +59,7 @@ After the event ends, send **one** in-app bell and **one** email to each verifie
 | How would you rate the event? | 1-5 stars (optional) | Optional so completion can be reported without a review |
 | What would you like the facilitator to know? | Optional text | Written review **requires** a star rating |
 
-Keep **one response per member per event**. Members can edit while the review window is open; recalculate from the latest valid response so edits never double-award. The window stays open through **seven calendar days** after the event month ends.
+Keep **one response per member per event**. Members can edit while the **48-hour** post-event review form is open; recalculate from the latest valid response so edits never double-award. Month-close still waits **seven calendar days** after the event month ends before finalizing statements.
 
 ---
 
@@ -138,7 +139,7 @@ Sara's facilitator points = 20 + 45 = **65**.
 ### Month close timeline
 
 1. While the month is open, show **provisional** points and earnings (and when the estimate was last updated).
-2. Keep the review window open through **7 days** after month end.
+2. Keep the month-close hold open through **7 days** after month end (separate from the 48-hour per-event form).
 3. After the window, reconcile revenue and attendance, then store a **finalized** statement (retry-safe; no duplicate pay).
 4. Round only at payout: floor shares in the smallest currency unit; assign leftover cents by largest remainder, breaking ties with a stable facilitator ID.
 5. Record later refunds, chargebacks, or points corrections as linked adjustments with a reason; keep the original statement.

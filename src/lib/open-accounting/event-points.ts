@@ -586,7 +586,8 @@ export function validateReviewResponse(response: EventReviewResponse): string | 
 
 /**
  * Score a review response for prototype display.
- * Completion and review points only apply when verified attendance is true.
+ * Attend/complete need verified (host) attendance; rating/written review only need
+ * the member's self-reported attendance (matches rebuild_event_point_actions).
  */
 export function scoreReviewResponse(
   response: EventReviewResponse,
@@ -595,17 +596,18 @@ export function scoreReviewResponse(
     creditedFacilitatorIds?: ReadonlySet<string> | readonly string[];
   },
 ): ScoredMemberEvent {
-  const attended = options.verifiedAttended;
+  const verified = options.verifiedAttended;
+  const selfAttended = response.selfReportedAttended === true;
   const wroteReview = Boolean(response.comment.trim()) && response.rating !== null;
   return scoreMemberEvent(
     {
       eventId: response.eventId,
       memberId: response.memberId,
       rsvp: response.rsvp,
-      attended,
-      completed: attended && response.completed === true,
-      rating: attended ? response.rating : null,
-      writtenReview: attended && wroteReview,
+      attended: verified,
+      completed: verified && response.completed === true,
+      rating: selfAttended ? response.rating : null,
+      writtenReview: selfAttended && wroteReview,
       shared: response.shared,
     },
     { creditedFacilitatorIds: options.creditedFacilitatorIds ?? [] },

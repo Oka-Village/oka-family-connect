@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS appreciation_letters_unread_idx ON public.appreciation_letters (recipient_id) WHERE read_at IS NULL;

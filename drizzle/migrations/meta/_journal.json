@@ -463,6 +463,27 @@
       "when": 1796900000001,
       "tag": "0065_apply_pending_event_series",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796900000002,
+      "tag": "0066_riverside_virtual_studios",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796900000003,
+      "tag": "0067_appreciation_unread_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796900000004,
+      "tag": "0068_add_directory_and_foreign_key_indexes",
+      "breakpoints": true
     }
   ]
 }

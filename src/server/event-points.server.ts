@@ -65,9 +65,9 @@ function reviewNotice(input: { title: string; reviewHref: string }): EventNotice
     subject: `How was ${input.title}?`,
     paragraphs: [
       `Thanks for being part of ${input.title}.`,
-      "Please say whether you attended and completed the session, and optionally leave a rating or note for the facilitator.",
+      "Please take a moment to confirm your attendance, rate the session, and leave a review.",
     ],
-    links: [{ label: "Open the review form", href: input.reviewHref }],
+    links: [{ label: "Leave a Review", href: input.reviewHref }],
     kumoji: true,
     mood: "warm",
   };
