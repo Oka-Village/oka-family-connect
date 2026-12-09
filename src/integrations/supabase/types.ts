@@ -1833,23 +1833,17 @@ export type Database = {
       profiles: {
         Row: {
           age_range: string | null
-          arrival_brought_here: string[]
-          arrival_completed_at: string | null
           complimentary_access: boolean
           contact: string | null
           created_at: string
           display_name: string | null
-          enjoy_meeting: string[]
-          enjoy_together: string[]
           gift_excited_to_give: string | null
           gift_loved_gestures: string | null
           id: string
           intentions: string[]
-          interest_tags: string[]
           location: string | null
           member_status: string
           membership_tier: string
-          moves_around: boolean
           onboarded_at: string | null
           photo_url: string | null
           profession: string | null
@@ -1869,23 +1863,17 @@ export type Database = {
         ComputedFields: "profile_is_complete"
         Insert: {
           age_range?: string | null
-          arrival_brought_here?: string[]
-          arrival_completed_at?: string | null
           complimentary_access?: boolean
           contact?: string | null
           created_at?: string
           display_name?: string | null
-          enjoy_meeting?: string[]
-          enjoy_together?: string[]
           gift_excited_to_give?: string | null
           gift_loved_gestures?: string | null
           id: string
           intentions?: string[]
-          interest_tags?: string[]
           location?: string | null
           member_status?: string
           membership_tier?: string
-          moves_around?: boolean
           onboarded_at?: string | null
           photo_url?: string | null
           profession?: string | null
@@ -1903,23 +1891,17 @@ export type Database = {
         }
         Update: {
           age_range?: string | null
-          arrival_brought_here?: string[]
-          arrival_completed_at?: string | null
           complimentary_access?: boolean
           contact?: string | null
           created_at?: string
           display_name?: string | null
-          enjoy_meeting?: string[]
-          enjoy_together?: string[]
           gift_excited_to_give?: string | null
           gift_loved_gestures?: string | null
           id?: string
           intentions?: string[]
-          interest_tags?: string[]
           location?: string | null
           member_status?: string
           membership_tier?: string
-          moves_around?: boolean
           onboarded_at?: string | null
           photo_url?: string | null
           profession?: string | null
