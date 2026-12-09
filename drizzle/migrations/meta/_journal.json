@@ -491,6 +491,13 @@
       "when": 1796900000005,
       "tag": "0069_arrival_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796900000006,
+      "tag": "0070_arrival_profile",
+      "breakpoints": true
     }
   ]
 }
