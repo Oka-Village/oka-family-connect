@@ -42,3 +42,24 @@ export function clearStoredOnboardingStep() {
 export function membershipCameFromOnboarding() {
   return readStoredOnboardingStep() === 1;
 }
+
+/** Arrival screens run after welcome onboarding for members who have not finished them. */
+export function needsArrivalSteps(
+  profile: { onboarded_at?: string | null; arrival_completed_at?: string | null } | null | undefined,
+): boolean {
+  return Boolean(profile?.onboarded_at) && !profile?.arrival_completed_at;
+}
+
+/** Paid, exempt, or active-trial members may enter the arrival flow. */
+export function canEnterArrival(exempt: boolean, paid: boolean, trialActive: boolean): boolean {
+  return exempt || paid || trialActive;
+}
+
+export type PostWelcomePath = "/membership" | "/arrival" | "/home";
+
+/** Where to send a member after the welcome steps (gift) when event-return is not pending. */
+export function postWelcomePath(offerSupport: boolean, needsArrival: boolean): PostWelcomePath {
+  if (offerSupport) return "/membership";
+  if (needsArrival) return "/arrival";
+  return "/home";
+}

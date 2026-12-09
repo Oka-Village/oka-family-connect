@@ -15,6 +15,7 @@ import { useRoles } from "@/hooks/use-is-admin";
 import { isFullMember } from "@/lib/member-access";
 import { afterMembershipPayment, hasPaidMembership } from "@/lib/membership";
 import { useMembership } from "@/hooks/use-membership";
+import { needsArrivalSteps } from "@/lib/onboarding-rules";
 import { beginSignupFlow } from "@/lib/signup-flow.functions";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/meta-pixel";
 
@@ -81,6 +82,7 @@ function FoundingPage() {
           trackPurchase("founding", session_id);
           await qc.invalidateQueries({ queryKey: ["membership"] });
           if (!full) void navigate({ to: "/onboarding", replace: true });
+          else if (needsArrivalSteps(profile.data)) void navigate({ to: "/arrival", replace: true });
         }
       })
       .catch((e: Error) => setError(e.message));
@@ -147,7 +149,7 @@ function FoundingPage() {
             <Sparkles className="mx-auto size-6 text-primary" strokeWidth={1.5} aria-hidden />
             <h2 className="mt-3 font-serif text-3xl text-foreground">Welcome to the family.</h2>
             <p className="mt-3 text-muted-foreground">Your yearly membership is active.</p>
-            <Button asChild className="mt-6 rounded-full"><Link to={afterMembershipPayment(full)}>{full ? "Go to Home" : "Continue to onboarding"}</Link></Button>
+            <Button asChild className="mt-6 rounded-full"><Link to={afterMembershipPayment(full, needsArrivalSteps(profile.data))}>{full ? "Continue" : "Continue to onboarding"}</Link></Button>
           </div>
         ) : done === "pending" ? (
           <p role="status" className="mt-8 text-muted-foreground">
