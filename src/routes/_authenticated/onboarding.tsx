@@ -273,7 +273,7 @@ function Onboarding() {
     announceSignupOnce();
     const offer = showSupportOffer(hasPaidMembership(membership.data), isPaymentExempt(profile, roles.data?.isStaff === true), profile?.trial_started_at)
       && trialState(profile?.trial_started_at, new Date(), profile?.trial_ends_at) !== "active";
-    const next = postWelcomePath(offer, needsArrivalSteps({ onboarded_at: new Date().toISOString(), arrival_completed_at: profile?.arrival_completed_at }));
+    const next = postWelcomePath(offer, needsArrivalSteps({ onboarded_at: new Date().toISOString(), arrival_completed_at: profile?.arrival_completed_at ?? null }));
     if (next === "/membership") {
       writeStoredOnboardingStep(1);
       void navigate({ to: "/membership", replace: true, search: { session_id: undefined, kind: undefined } });
