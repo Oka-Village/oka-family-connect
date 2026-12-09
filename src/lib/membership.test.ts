@@ -150,9 +150,11 @@ describe("membership payment rules", () => {
     expect(trialState(started, new Date("2026-12-11T09:59:59.999Z"))).toBe("active");
     expect(trialState(started, new Date("2026-12-11T10:00:00.000Z"))).toBe("expired");
   });
-  it("sends paid limited members to onboarding and full members home", () => {
+  it("sends paid limited members to onboarding and full members home or arrival", () => {
     expect(afterMembershipPayment(false)).toBe("/onboarding");
     expect(afterMembershipPayment(true)).toBe("/home");
+    expect(afterMembershipPayment(true, true)).toBe("/arrival");
+    expect(afterMembershipPayment(true, false)).toBe("/home");
   });
   it("keeps founding active without an expiry and monthly active only through its paid period", () => {
     const now = new Date("2026-10-23T08:00:00Z");

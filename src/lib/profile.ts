@@ -24,6 +24,18 @@ export type OkaProfile = {
   profile_completed: boolean;
   /** Welcome steps finished or skipped. */
   onboarded_at: string | null;
+  /** Post-onboarding arrival screens finished or skipped through. */
+  arrival_completed_at?: string | null;
+  /** No fixed base — nomads welcome. */
+  moves_around?: boolean;
+  /** Arrival: what brought you here. */
+  arrival_brought_here?: string[] | null;
+  /** Arrival: who would you enjoy meeting. */
+  enjoy_meeting?: string[] | null;
+  /** Arrival: what would you enjoy doing together. */
+  enjoy_together?: string[] | null;
+  /** Arrival: interest chips from “What lights you up?”. */
+  interest_tags?: string[] | null;
   /** First trial start; counting pauses until the December 1 launch. */
   trial_started_at?: string | null;
   /** Optional admin override for the standard trial end. */

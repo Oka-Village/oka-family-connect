@@ -5,6 +5,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { useRoles } from "@/hooks/use-is-admin";
 import { useMembership } from "@/hooks/use-membership";
 import { hasPaidMembership, isPaymentExempt, isPublicEntryRoute, paymentRedirect, trialState } from "@/lib/membership";
+import { canEnterArrival, needsArrivalSteps } from "@/lib/onboarding-rules";
 import { saveInviteCode, useClaimInvite } from "@/lib/affiliates";
 import { AppLoading } from "@/components/oka/app-loading";
 import { Button } from "@/components/ui/button";
@@ -63,13 +64,19 @@ export function MembershipBoundary({ children }: { children: ReactNode }) {
   const loading = session.isPending || (session.isFetching && session.data === undefined) || profile.isPending || Boolean(session.data && (roles.isPending || (!exempt && profile.data && membership.isPending)));
   const failed = session.isError || profile.isError || Boolean(session.data && (roles.isError || (!exempt && membership.isError) || !profile.isPending && !profile.data));
   // Free profile creation is the sole exception; member content remains gated.
-  const publicEvent = isPublicEventRoute(location.pathname.replace(/\/+$/, ""));
+  const path = location.pathname.replace(/\/+$/, "") || "/";
+  const publicEvent = isPublicEventRoute(path);
+  const trial = trialState(profile.data?.trial_started_at, new Date(), profile.data?.trial_ends_at);
+  const arrivalOpen = canEnterArrival(exempt, paid, trial === "active");
+  const needsArrival = needsArrivalSteps(profile.data);
   const destination = publicEvent ? null : session.data
-    ? location.pathname === "/onboarding" ? null
-      : !profile.data?.onboarded_at && ["/", "/home"].includes(location.pathname) ? "/onboarding"
-      : paymentRedirect(location.pathname, exempt, paid, trialState(profile.data?.trial_started_at, new Date(), profile.data?.trial_ends_at))
-    : isPublicEntryRoute(location.pathname) ? null : "/membership";
-  const inviteCode = /^\/invite\/([^/]+)$/.exec(location.pathname)?.[1];
+    ? path === "/onboarding" ? null
+      : path === "/arrival" ? (needsArrival && arrivalOpen ? null : "/home")
+      : !profile.data?.onboarded_at && ["/", "/home"].includes(path) ? "/onboarding"
+      : paymentRedirect(path, exempt, paid, trial)
+        ?? (needsArrival && arrivalOpen && ["/", "/home"].includes(path) ? "/arrival" : null)
+    : isPublicEntryRoute(path) ? null : "/membership";
+  const inviteCode = /^\/invite\/([^/]+)$/.exec(path)?.[1];
   // Persist attribution before the payment redirect; claim on the membership page.
   useEffect(() => { if (inviteCode) saveInviteCode(decodeURIComponent(inviteCode)); }, [inviteCode]);
   useClaimInvite(Boolean(profile.data && !inviteCode));
@@ -77,11 +84,12 @@ export function MembershipBoundary({ children }: { children: ReactNode }) {
     if (loading || failed || !destination) return;
     if (destination === "/membership") {
       const search = new URLSearchParams(location.searchStr);
-      const session = location.pathname === "/founding" ? search.get("session_id") : null;
-      void navigate({ to: "/membership", replace: true, search: { session_id: session ?? undefined, kind: "founding" } });
-    }     else if (destination === "/onboarding") void navigate({ to: "/onboarding", replace: true });
+      const sessionId = path === "/founding" ? search.get("session_id") : null;
+      void navigate({ to: "/membership", replace: true, search: { session_id: sessionId ?? undefined, kind: "founding" } });
+    } else if (destination === "/onboarding") void navigate({ to: "/onboarding", replace: true });
+    else if (destination === "/arrival") void navigate({ to: "/arrival", replace: true });
     else void navigate({ to: "/home", replace: true });
-  }, [loading, failed, destination, navigate, location.pathname, location.searchStr]);
+  }, [loading, failed, destination, navigate, path, location.searchStr]);
   async function signOut() {
     await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut();
     void navigate({ to: "/", replace: true });

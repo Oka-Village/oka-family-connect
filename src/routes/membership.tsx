@@ -19,11 +19,11 @@ import { EmailAuthDialog } from "@/components/oka/email-auth";
 import { signInWithGoogle } from "@/lib/google-sign-in";
 import { supabase } from "@/integrations/supabase/client";
 import { saveReturnTo } from "@/lib/join-link";
-import { hasPendingEventReturn, resolveEventReturnDestination } from "@/lib/event-invite";
+import { hasPendingEventReturn } from "@/lib/event-invite";
 import { beginSignupFlow } from "@/lib/signup-flow.functions";
 import { clearIntent, readIntent, resolveIntent, saveIntent } from "@/lib/membership-intent";
 import { chosenPlanToStart, planClickAction, termsPromptText } from "@/lib/membership-flow";
-import { clearStoredOnboardingStep, membershipCameFromOnboarding } from "@/lib/onboarding-rules";
+import { clearStoredOnboardingStep, membershipCameFromOnboarding, needsArrivalSteps } from "@/lib/onboarding-rules";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/meta-pixel";
 
 export const Route = createFileRoute("/membership")({
@@ -64,13 +64,11 @@ function MembershipPage() {
   const exempt = isPaymentExempt(profile.data, roles.data?.isStaff === true);
   async function leaveAfterMembership(fullAccess = full) {
     clearStoredOnboardingStep();
-    const userId = profile.data?.id;
-    const dest = userId ? await resolveEventReturnDestination(userId) : null;
-    if (dest) {
-      window.location.replace(dest);
-      return;
-    }
-    void navigate({ to: afterMembershipPayment(fullAccess), replace: true });
+    // Event return waits until arrival finishes so new members still complete the screens.
+    void navigate({
+      to: afterMembershipPayment(fullAccess, needsArrivalSteps(profile.data)),
+      replace: true,
+    });
   }
   async function finish() {
     await qc.invalidateQueries({ queryKey: ["membership"] });

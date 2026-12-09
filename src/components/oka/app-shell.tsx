@@ -181,6 +181,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoading && profile && !profile.onboarded_at && access.fullAccess) {
       navigate({ to: "/onboarding", replace: true });
+      return;
+    }
+    if (!isLoading && profile && profile.onboarded_at && !profile.arrival_completed_at && access.fullAccess) {
+      navigate({ to: "/arrival", replace: true });
     }
   }, [isLoading, profile, navigate, access.fullAccess]);
 

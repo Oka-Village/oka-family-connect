@@ -28,8 +28,8 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthenticatedLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  // Onboarding is a full-bleed experience: no navigation around it.
-  if (pathname.startsWith("/onboarding")) {
+  // Onboarding and arrival are full-bleed experiences: no navigation around them.
+  if (pathname.startsWith("/onboarding") || pathname.startsWith("/arrival")) {
     return <Outlet />;
   }
 
