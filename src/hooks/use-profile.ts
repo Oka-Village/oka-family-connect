@@ -31,9 +31,16 @@ export function useProfile() {
 }
 
 /** Signed avatar URL for a stored photo reference (path or remote URL). */
+const signedCache = new Map<string, { url: string; expires: number }>();
+const CACHE_MS = 45 * 60_000; // signed links last 60 minutes
+
 export async function resolvePhotoUrl(photoUrl: string | null): Promise<string | null> {
   if (!photoUrl) return null;
   if (photoUrl.startsWith("http")) return photoUrl;
+  const hit = signedCache.get(photoUrl);
+  if (hit && hit.expires > Date.now()) return hit.url;
   const { data } = await supabase.storage.from("avatars").createSignedUrl(photoUrl, 60 * 60);
-  return data?.signedUrl ?? null;
+  const url = data?.signedUrl ?? null;
+  if (url) signedCache.set(photoUrl, { url, expires: Date.now() + CACHE_MS });
+  return url;
 }

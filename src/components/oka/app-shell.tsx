@@ -157,7 +157,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return count ?? 0;
     },
     enabled: Boolean(profile),
-    refetchOnWindowFocus: true,
+    staleTime: 2 * 60_000,
+    refetchOnWindowFocus: false,
   });
   const unreadCount = unreadQuery.data ?? 0;
   const { data: suspended } = useQuery({
@@ -168,7 +169,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return Boolean(data);
     },
     enabled: Boolean(profile),
-    refetchOnWindowFocus: true,
+    staleTime: 2 * 60_000,
+    refetchOnWindowFocus: false,
   });
   const items = [
     ...NAV_ITEMS,
