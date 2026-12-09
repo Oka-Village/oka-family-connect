@@ -12,7 +12,7 @@ import { hasPaidMembership } from "@/lib/membership";
 import { inviteUrl } from "@/lib/affiliate-share";
 import { claimEventInvite, peekEventJoinSlug, pickInviteCard } from "@/lib/event-invite";
 import { formatEventDate } from "@/lib/events";
-import { WELCOME_TALK_URL } from "@/lib/welcome-email";
+import { ANNOUNCEMENT_WHATSAPP_URL, WELCOME_TALK_URL } from "@/lib/welcome-email";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -144,23 +144,23 @@ function YourStartIllustration({ className }: { className?: string }) {
 
 /** Gentle Welcome Call panel — parent owns dismiss/visibility. */
 function HomeYourStartPanel({ onDismiss }: { onDismiss: () => void }) {
-  const welcomePill = (
-    <a
-      href={WELCOME_TALK_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center rounded-full border border-border bg-card px-3.5 py-2 text-sm text-foreground hover:bg-card/80"
-    >
-      A Welcome Call · optional
-    </a>
-  );
-
-  const bookCall = (
-    <Button asChild className="h-11 w-full rounded-full bg-sage text-cream hover:bg-sage/90 md:w-auto md:min-w-[11.5rem] md:shrink-0">
-      <a href={WELCOME_TALK_URL} target="_blank" rel="noopener noreferrer">
-        Book a Welcome Call
-      </a>
-    </Button>
+  const ctas = (
+    <div className="flex w-full flex-col gap-2.5 md:w-auto md:min-w-[14rem] md:shrink-0">
+      <Button asChild className="h-11 w-full rounded-full bg-sage text-cream hover:bg-sage/90">
+        <a href={WELCOME_TALK_URL} target="_blank" rel="noopener noreferrer">
+          Book a Welcome Call · optional
+        </a>
+      </Button>
+      <Button
+        asChild
+        variant="outline"
+        className="h-11 w-full rounded-full border-border bg-card text-foreground hover:bg-card/80"
+      >
+        <a href={ANNOUNCEMENT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+          Join our announcement group
+        </a>
+      </Button>
+    </div>
   );
 
   return (
@@ -184,11 +184,10 @@ function HomeYourStartPanel({ onDismiss }: { onDismiss: () => void }) {
             A short optional call to get to know each other and find your way.
           </p>
         </div>
-        {welcomePill}
-        {bookCall}
+        {ctas}
       </div>
 
-      {/* Desktop: illustration | copy+pill | CTA */}
+      {/* Desktop: illustration | copy | CTAs */}
       <div className="hidden items-center gap-6 pr-8 md:flex lg:gap-8">
         <YourStartIllustration className="size-[7.5rem] lg:size-[8.5rem]" />
         <div className="min-w-0 flex-1">
@@ -198,9 +197,8 @@ function HomeYourStartPanel({ onDismiss }: { onDismiss: () => void }) {
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
             A short optional call to get to know each other and find your way.
           </p>
-          <div className="mt-5">{welcomePill}</div>
         </div>
-        {bookCall}
+        {ctas}
       </div>
     </section>
   );
