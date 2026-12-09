@@ -4,3 +4,4 @@
 - Skills feed cards: '+N more offerings' opens a dialog listing that member's other loaded skills (others from onePerOwner). Why: hidden skills stay reachable.
 - Event/Pod search is client-side over already-loaded lists via src/lib/search-match.ts (Events keeps q in the URL). Why: search never changes visibility rules.
 - Contribution (Event points) and referral payouts are monthly: schedule_member_payouts includes all approved contribution and referral earnings in the next payout on the 20th. Why: owner chose one-month Event Points accounting and payouts.
+- Trial-ending staff alerts: every admin/moderator gets one email per member per trial end with the member's 2-day reminder, deduped via notification_deliveries (staffId:memberId key). Why: staff can reach out or extend trials.
