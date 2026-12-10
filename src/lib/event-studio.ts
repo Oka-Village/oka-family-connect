@@ -25,13 +25,13 @@ export function meetingPlatformLabel(platform: string | null | undefined): strin
   return PLATFORM_LABELS[platform as MeetingPlatform] ?? null;
 }
 
-/** True when a guest link looks like an Oka Riverside studio URL. */
+/** True when a guest link looks like a Riverside studio URL. */
 export function isRiversideGuestLink(url: string | null | undefined): boolean {
   if (!url) return false;
   try {
     const parsed = new URL(url.trim());
     const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
-    return host === "riverside.com" && parsed.pathname.toLowerCase().includes("/studio/oka-studio-");
+    return host === "riverside.com" && parsed.pathname.toLowerCase().includes("/studio/");
   } catch {
     return false;
   }
