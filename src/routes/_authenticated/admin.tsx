@@ -616,7 +616,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
           return (
             <Card key={p.id}>
               <div className="flex items-start gap-4">
-              <AdminMemberPhoto photoUrl={p.photo_url} name={p.display_name} badges={badgesById.data?.[p.id]} />
+              <AdminMemberPhoto photoUrl={p.photo_url} name={p.display_name} badges={badgesById.data?.[p.id] ?? null} />
               <div>
                 <p className="font-serif text-xl text-foreground">{p.display_name || "Unnamed member"}{self && <span className="ml-2 text-sm text-muted-foreground">(you)</span>}</p>
                 {p.email && <p className="text-sm text-muted-foreground">{p.email}</p>}
