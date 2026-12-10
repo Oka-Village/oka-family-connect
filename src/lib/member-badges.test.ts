@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import {
+  earnedBadgeIds,
+  parseMemberBadgeSignals,
+  practiceTier,
+  strongestCrest,
+} from "./member-badges";
+
+describe("practiceTier", () => {
+  it("maps attendance counts to 10 / 30 / 108 steps", () => {
+    expect(practiceTier(0)).toBe(0);
+    expect(practiceTier(9)).toBe(0);
+    expect(practiceTier(10)).toBe(10);
+    expect(practiceTier(29)).toBe(10);
+    expect(practiceTier(30)).toBe(30);
+    expect(practiceTier(107)).toBe(30);
+    expect(practiceTier(108)).toBe(108);
+  });
+});
+
+describe("earnedBadgeIds", () => {
+  it("returns trust badges and only public practice pills (30 or 108)", () => {
+    expect(
+      earnedBadgeIds({
+        pod_member: true,
+        lifetime_member: true,
+        vetted_facilitator: false,
+        practice_count: 12,
+      }),
+    ).toEqual(["pod_member", "lifetime_member"]);
+
+    expect(
+      earnedBadgeIds({
+        pod_member: false,
+        lifetime_member: false,
+        vetted_facilitator: true,
+        practice_count: 42,
+      }),
+    ).toEqual(["vetted_facilitator", "practice_30"]);
+
+    expect(
+      earnedBadgeIds({
+        pod_member: false,
+        lifetime_member: false,
+        vetted_facilitator: false,
+        practice_count: 108,
+      }),
+    ).toEqual(["practice_108"]);
+  });
+
+  it("orders pills Vetted → Pod → Lifetime → practice", () => {
+    expect(
+      earnedBadgeIds({
+        pod_member: true,
+        lifetime_member: true,
+        vetted_facilitator: true,
+        practice_count: 30,
+      }),
+    ).toEqual(["vetted_facilitator", "pod_member", "lifetime_member", "practice_30"]);
+  });
+});
+
+describe("strongestCrest", () => {
+  it("prefers vetted, then pod, then lifetime, then practice", () => {
+    expect(
+      strongestCrest({
+        pod_member: true,
+        lifetime_member: true,
+        vetted_facilitator: true,
+        practice_count: 108,
+      }),
+    ).toBe("vetted_facilitator");
+    expect(
+      strongestCrest({
+        pod_member: true,
+        lifetime_member: true,
+        vetted_facilitator: false,
+        practice_count: 108,
+      }),
+    ).toBe("pod_member");
+    expect(
+      strongestCrest({
+        pod_member: false,
+        lifetime_member: true,
+        vetted_facilitator: false,
+        practice_count: 108,
+      }),
+    ).toBe("lifetime_member");
+    expect(
+      strongestCrest({
+        pod_member: false,
+        lifetime_member: false,
+        vetted_facilitator: false,
+        practice_count: 30,
+      }),
+    ).toBe("practice_30");
+    expect(
+      strongestCrest({
+        pod_member: false,
+        lifetime_member: false,
+        vetted_facilitator: false,
+        practice_count: 5,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("parseMemberBadgeSignals", () => {
+  it("accepts RPC-shaped objects and rejects partial payloads", () => {
+    expect(
+      parseMemberBadgeSignals({
+        pod_member: true,
+        lifetime_member: false,
+        vetted_facilitator: false,
+        practice_count: 31.9,
+      }),
+    ).toEqual({
+      pod_member: true,
+      lifetime_member: false,
+      vetted_facilitator: false,
+      practice_count: 31,
+    });
+    expect(parseMemberBadgeSignals(null)).toBeNull();
+    expect(parseMemberBadgeSignals({ pod_member: true })).toBeNull();
+  });
+});
