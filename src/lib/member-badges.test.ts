@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  crestRank,
   earnedBadgeIds,
+  memberHasBadge,
   parseMemberBadgeSignals,
   parseMemberBadgeSignalsMap,
   practiceTier,
@@ -150,5 +152,33 @@ describe("parseMemberBadgeSignalsMap", () => {
     });
     expect(parseMemberBadgeSignalsMap(null)).toEqual({});
     expect(parseMemberBadgeSignalsMap([])).toEqual({});
+  });
+});
+
+describe("crestRank", () => {
+  it("orders vetted → pod → lifetime → 108 → 30 → none", () => {
+    expect(crestRank({ pod_member: false, lifetime_member: false, vetted_facilitator: true, practice_count: 0 })).toBe(0);
+    expect(crestRank({ pod_member: true, lifetime_member: false, vetted_facilitator: false, practice_count: 0 })).toBe(1);
+    expect(crestRank({ pod_member: false, lifetime_member: true, vetted_facilitator: false, practice_count: 0 })).toBe(2);
+    expect(crestRank({ pod_member: false, lifetime_member: false, vetted_facilitator: false, practice_count: 108 })).toBe(3);
+    expect(crestRank({ pod_member: false, lifetime_member: false, vetted_facilitator: false, practice_count: 30 })).toBe(4);
+    expect(crestRank({ pod_member: false, lifetime_member: false, vetted_facilitator: false, practice_count: 0 })).toBe(5);
+    expect(crestRank(null)).toBe(5);
+  });
+});
+
+describe("memberHasBadge", () => {
+  it("matches earned public badges only", () => {
+    const signals = {
+      pod_member: true,
+      lifetime_member: false,
+      vetted_facilitator: false,
+      practice_count: 108,
+    };
+    expect(memberHasBadge(signals, "pod_member")).toBe(true);
+    expect(memberHasBadge(signals, "practice_108")).toBe(true);
+    expect(memberHasBadge(signals, "practice_30")).toBe(false);
+    expect(memberHasBadge(signals, "lifetime_member")).toBe(false);
+    expect(memberHasBadge(null, "pod_member")).toBe(false);
   });
 });

@@ -57,6 +57,29 @@ export function strongestCrest(signals: MemberBadgeSignals): MemberBadgeId | nul
   return CREST_PRIORITY.find((id) => earned.has(id)) ?? null;
 }
 
+/** Sort key matching CREST_PRIORITY: 0 = strongest (vetted), 5 = no public badge. Keep in sync with list_directory_members SQL. */
+export function crestRank(signals: MemberBadgeSignals | null | undefined): number {
+  if (!signals) return CREST_PRIORITY.length;
+  const crest = strongestCrest(signals);
+  if (!crest) return CREST_PRIORITY.length;
+  return CREST_PRIORITY.indexOf(crest);
+}
+
+/** Whether the member earned this public badge (same rules as earnedBadgeIds). */
+export function memberHasBadge(signals: MemberBadgeSignals | null | undefined, badgeId: MemberBadgeId): boolean {
+  if (!signals) return false;
+  return earnedBadgeIds(signals).includes(badgeId);
+}
+
+/** Filter-chip order for Admin and Directory lists. */
+export const BADGE_FILTER_IDS: MemberBadgeId[] = [
+  "vetted_facilitator",
+  "pod_member",
+  "lifetime_member",
+  "practice_30",
+  "practice_108",
+];
+
 export function parseMemberBadgeSignals(value: unknown): MemberBadgeSignals | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
