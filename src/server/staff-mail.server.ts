@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { noticeText, TEMPLATE_VERSION } from "@/lib/event-notifications";
+import { preferNotificationEmail } from "@/lib/notification-email";
 import {
   STAFF_MAIL_FROM,
   STAFF_MAIL_REPLY_TO,
@@ -60,13 +61,24 @@ async function readAuthEmails() {
   }
 }
 
+type ProfileMailRow = { id: string; display_name: string | null; notification_email: string | null };
+
+function deliveryEmailFor(row: ProfileMailRow, authEmails: Map<string, string>) {
+  return preferNotificationEmail(row.notification_email) ?? authEmails.get(row.id) ?? null;
+}
+
 async function readAllProfiles() {
-  const rows: { id: string; display_name: string | null }[] = [];
+  const rows: ProfileMailRow[] = [];
   const pageSize = 1000;
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await db().from("profiles").select("id,display_name").order("created_at").order("id").range(from, from + pageSize - 1);
+    const { data, error } = await db()
+      .from("profiles")
+      .select("id,display_name,notification_email")
+      .order("created_at")
+      .order("id")
+      .range(from, from + pageSize - 1);
     if (error) throw new Error("We couldn't read members.");
-    rows.push(...((data ?? []) as { id: string; display_name: string | null }[]));
+    rows.push(...((data ?? []) as ProfileMailRow[]));
     if ((data?.length ?? 0) < pageSize) return rows;
   }
 }
@@ -76,11 +88,11 @@ export async function loadStaffMailRecipients(input: { mode: StaffMailMode; memb
   if (input.mode === "selected") {
     const ids = [...new Set(input.memberIds ?? [])].slice(0, STAFF_MAIL_SELECTED_CAP);
     if (ids.length === 0) return [];
-    const { data, error } = await db().from("profiles").select("id,display_name").in("id", ids);
+    const { data, error } = await db().from("profiles").select("id,display_name,notification_email").in("id", ids);
     if (error) throw new Error("We couldn't read the selected members.");
     const recipients: StaffRecipient[] = [];
-    for (const row of (data ?? []) as { id: string; display_name: string | null }[]) {
-      const email = emails.get(row.id);
+    for (const row of (data ?? []) as ProfileMailRow[]) {
+      const email = deliveryEmailFor(row, emails);
       if (!email) continue;
       recipients.push({ userId: row.id, email, displayName: row.display_name });
     }
@@ -89,7 +101,7 @@ export async function loadStaffMailRecipients(input: { mode: StaffMailMode; memb
   const profiles = await readAllProfiles();
   const recipients: StaffRecipient[] = [];
   for (const row of profiles) {
-    const email = emails.get(row.id);
+    const email = deliveryEmailFor(row, emails);
     if (!email) continue;
     recipients.push({ userId: row.id, email, displayName: row.display_name });
   }

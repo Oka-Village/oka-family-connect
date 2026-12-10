@@ -504,6 +504,49 @@
       "version": "7",
       "when": 1796900000007,
       "tag": "0076_facilitator_dedicated_studios",
+      "tag": "0071_member_badges",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796900000008,
+      "tag": "0072_member_badges",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796900000009,
+      "tag": "0073_member_badges_batch",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796900000010,
+      "tag": "0074_apply_member_earnings_ledger_admin_insert_grant",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796900000011,
+      "tag": "0075_list_directory_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796900000012,
+      "tag": "0076_list_directory_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796900000013,
+      "tag": "0077_notification_email",
       "breakpoints": true
     }
   ]

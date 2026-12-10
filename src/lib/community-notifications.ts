@@ -115,8 +115,8 @@ export function paymentMemberNotice(p: {
   };
 }
 
-export const FOUNDING_BADGE_TITLE = "Your Founding Member badge is live";
-export const FOUNDING_BADGE_BODY = "Your Founding Member badge is now visible on your profile. Thank you for being part of the foundation of OneWorld Family.";
+export const FOUNDING_BADGE_TITLE = "Your Lifetime member badge is live";
+export const FOUNDING_BADGE_BODY = "Your Lifetime member badge is now visible on your profile. Thank you for being part of the foundation of OneWorld Family.";
 
 export function foundingBadgeNotice(p: { firstName: string; profileUrl: string }): EventNotice {
   return {
