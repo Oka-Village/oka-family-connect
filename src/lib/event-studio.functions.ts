@@ -7,6 +7,9 @@ const eventIdSchema = z.object({ eventId: z.string().uuid() });
 
 function studioErrorMessage(error: { message?: string; code?: string } | null): string {
   const message = error?.message ?? "";
+  if (message.includes("FACILITATOR_STUDIO_BUSY")) {
+    return "Your dedicated studio is already booked for another gathering at this time. Please pick another time or use a custom meeting link.";
+  }
   if (message.includes("ALL_STUDIOS_BOOKED")) {
     return "All Oka studios are booked at this time. Pick another time or use your own link.";
   }
@@ -71,5 +74,18 @@ export const getHostStudioLink = createServerFn({ method: "POST" })
     return {
       studioName: row.studio_name as string,
       hostLink: row.host_link as string,
+    };
+  });
+
+export const getCallerDedicatedStudio = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: rows, error } = await context.supabase.rpc("get_caller_dedicated_studio");
+    if (error) throw new Error(studioErrorMessage(error));
+    const row = Array.isArray(rows) ? rows[0] : rows;
+    if (!row?.studio_id) return null;
+    return {
+      studioId: row.studio_id as string,
+      studioName: row.studio_name as string,
     };
   });

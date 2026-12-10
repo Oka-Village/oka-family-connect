@@ -2162,6 +2162,7 @@ export type Database = {
         Row: {
           created_at: string
           display_order: number
+          facilitator_id: string | null
           guest_link: string
           host_link: string
           id: string
@@ -2172,6 +2173,7 @@ export type Database = {
         Insert: {
           created_at?: string
           display_order: number
+          facilitator_id?: string | null
           guest_link: string
           host_link: string
           id?: string
@@ -2181,13 +2183,22 @@ export type Database = {
         Update: {
           created_at?: string
           display_order?: number
+          facilitator_id?: string | null
           guest_link?: string
           host_link?: string
           id?: string
           is_active?: boolean
           name?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "virtual_studios_facilitator_id_fkey"
+            columns: ["facilitator_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -2314,6 +2325,13 @@ export type Database = {
       generate_invite_code: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      get_caller_dedicated_studio: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          studio_id: string
+          studio_name: string
+        }[]
       }
       get_event_host_studio_link: {
         Args: { p_event_id: string }
