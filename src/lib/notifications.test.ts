@@ -77,6 +77,9 @@ describe("notifications rules", () => {
     expect(notificationPresentation("trial_ending_bell_24h", "/membership")).toEqual({
       icon: "reminder", tone: "warm", ctaLabel: "View update",
     });
+    expect(notificationPresentation("founding_badge", "/profile")).toEqual({
+      icon: "approved", tone: "success", ctaLabel: "View update",
+    });
     expect(notificationPresentation("unknown", null)).toEqual({
       icon: "default", tone: "primary", ctaLabel: "View update",
     });

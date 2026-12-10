@@ -108,6 +108,8 @@ export function notificationPresentation(type: string | null | undefined, link: 
       return { icon: "reminder", tone: "warm", ctaLabel: "View update" };
     case "event_review_request":
       return { icon: "reminder", tone: "warm", ctaLabel: "View update" };
+    case "founding_badge":
+      return { icon: "approved", tone: "success", ctaLabel: "View update" };
     default:
       return { icon: "default", tone: "primary", ctaLabel };
   }

@@ -6,6 +6,7 @@ import { Camera, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { MemberAvatar, ProfileSections } from "@/components/oka/profile-sections";
+import { MemberBadgePills, useMemberBadges } from "@/components/oka/member-badges";
 import { TagInput } from "@/components/oka/tag-input";
 import { MyOfferings } from "@/components/oka/my-offerings";
 import { MyHouses } from "@/components/oka/my-houses";
@@ -65,6 +66,7 @@ const sageButton = "rounded-full bg-sage text-cream hover:bg-sage/90";
 
 function ProfilePage() {
   const { data: profile, isLoading } = useProfile();
+  const badges = useMemberBadges(profile?.id);
   const [editing, setEditing] = useState(false);
   const [focusSection, setFocusSection] = useState<ProfileEditSectionId | null>(null);
   const { data: photo } = useQuery({
@@ -98,11 +100,14 @@ function ProfilePage() {
       <div className="mx-auto max-w-3xl">
         <p className="section-label">My profile</p>
         <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
-          <MemberAvatar src={photo} name={profile.display_name} className="size-24 shrink-0" />
+          <MemberAvatar src={photo} name={profile.display_name} className="size-24 shrink-0" badges={badges.data} />
           <div className="min-w-0 flex-1">
             <h1 className="font-serif text-3xl leading-tight text-foreground sm:text-4xl md:text-5xl">
               {profile.display_name ?? "Welcome"}
             </h1>
+            <div className="mt-2">
+              <MemberBadgePills signals={badges.data} />
+            </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
               <Link to="/members/$memberId" params={{ memberId: profile.id }} className="text-sm text-sage hover:underline">
                 See how others see you
