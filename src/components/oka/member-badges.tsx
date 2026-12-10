@@ -15,6 +15,7 @@ import {
   BADGE_LABEL,
   earnedBadgeIds,
   parseMemberBadgeSignals,
+  parseMemberBadgeSignalsMap,
   strongestCrest,
   type MemberBadgeId,
   type MemberBadgeSignals,
@@ -44,6 +45,26 @@ export function useMemberBadges(memberId: string | null | undefined) {
       const { data, error } = await supabase.rpc("member_badges", { _member_id: memberId! });
       if (error) throw error;
       return parseMemberBadgeSignals(data);
+    },
+    staleTime: 60_000,
+  });
+}
+
+/** Batch badge signals for list pages; chunks at 100 ids to match the RPC cap. */
+export function useMemberBadgesMap(memberIds: string[]) {
+  const sortedIds = [...new Set(memberIds.filter(Boolean))].sort();
+  return useQuery({
+    queryKey: ["member-badges-batch", sortedIds],
+    enabled: sortedIds.length > 0,
+    queryFn: async (): Promise<Record<string, MemberBadgeSignals>> => {
+      const out: Record<string, MemberBadgeSignals> = {};
+      for (let i = 0; i < sortedIds.length; i += 100) {
+        const chunk = sortedIds.slice(i, i + 100);
+        const { data, error } = await supabase.rpc("member_badges_batch", { _member_ids: chunk });
+        if (error) throw error;
+        Object.assign(out, parseMemberBadgeSignalsMap(data));
+      }
+      return out;
     },
     staleTime: 60_000,
   });

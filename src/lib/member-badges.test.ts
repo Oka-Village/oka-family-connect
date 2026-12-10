@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   earnedBadgeIds,
   parseMemberBadgeSignals,
+  parseMemberBadgeSignalsMap,
   practiceTier,
   strongestCrest,
 } from "./member-badges";
@@ -122,5 +123,32 @@ describe("parseMemberBadgeSignals", () => {
     });
     expect(parseMemberBadgeSignals(null)).toBeNull();
     expect(parseMemberBadgeSignals({ pod_member: true })).toBeNull();
+  });
+});
+
+describe("parseMemberBadgeSignalsMap", () => {
+  it("parses id-keyed batch payloads and skips invalid rows", () => {
+    const a = "11111111-1111-1111-1111-111111111111";
+    const b = "22222222-2222-2222-2222-222222222222";
+    expect(
+      parseMemberBadgeSignalsMap({
+        [a]: {
+          pod_member: true,
+          lifetime_member: false,
+          vetted_facilitator: false,
+          practice_count: 30,
+        },
+        [b]: { pod_member: true },
+      }),
+    ).toEqual({
+      [a]: {
+        pod_member: true,
+        lifetime_member: false,
+        vetted_facilitator: false,
+        practice_count: 30,
+      },
+    });
+    expect(parseMemberBadgeSignalsMap(null)).toEqual({});
+    expect(parseMemberBadgeSignalsMap([])).toEqual({});
   });
 });
