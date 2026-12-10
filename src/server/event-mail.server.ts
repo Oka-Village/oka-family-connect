@@ -37,6 +37,7 @@ import {
 } from "@/lib/event-notifications";
 import { resolveEmailTimezone } from "@/lib/event-time";
 import { joinUrl } from "@/lib/join-link";
+import { emailOf } from "@/server/community-alerts.server";
 import { sendResendEmail, resendConfigured } from "@/server/email.server";
 import { sendSlackEventAlert } from "@/server/slack.server";
 
@@ -97,19 +98,13 @@ async function displayName(userId: string | null) {
   return name || "A family member";
 }
 
-async function memberEmail(userId: string) {
-  const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
-  if (error) return null;
-  return data.user?.email ?? null;
-}
-
 async function staffRecipientsForReview(): Promise<{ userId: string; email: string }[]> {
   const { data, error } = await db().from("user_roles").select("user_id").in("role", ["admin", "moderator"]);
   if (error || !data) return [];
   const ids = [...new Set(data.map((row) => row.user_id as string).filter(Boolean))];
   const out: { userId: string; email: string }[] = [];
   for (const userId of ids) {
-    const email = await memberEmail(userId);
+    const email = await emailOf(userId);
     if (email) out.push({ userId, email });
   }
   return out;
@@ -325,7 +320,7 @@ export async function dispatchEventCreated(input: { eventId: string; userId: str
 async function sendApproved(event: EventRecord) {
   const creator = event.created_by;
   if (!creator) return { ok: true as const, skipped: true as const };
-  const email = await memberEmail(creator);
+  const email = await emailOf(creator);
   const notice = approvedNotice({
     title: event.title,
     category: categoryLabel(event.event_type),
@@ -346,7 +341,7 @@ export async function dispatchEventStatus(input: { eventId: string; status: "pub
   if (input.status === "rejected") {
     if (!creator) return { ok: true as const, skipped: true as const };
     return deliver({
-      templateKey: "event_rejected", channel: "email", recipientUserId: creator, recipientAddress: await memberEmail(creator), recipientKey: creator,
+      templateKey: "event_rejected", channel: "email", recipientUserId: creator, recipientAddress: await emailOf(creator), recipientKey: creator,
       eventId: event.id, scheduleKey: "once", timezone: event.timezone, scheduledFor: null,
       notice: rejectedNotice({ title: event.title, category: categoryLabel(event.event_type) }),
     });
@@ -358,7 +353,7 @@ export async function dispatchEventStatus(input: { eventId: string; status: "pub
   const attachment = icsFor(event, "CANCEL", sequence, place.meeting || place.venue);
   if (creator) {
     await deliver({
-      templateKey: "event_cancelled", channel: "email", recipientUserId: creator, recipientAddress: await memberEmail(creator), recipientKey: `creator:${creator}`,
+      templateKey: "event_cancelled", channel: "email", recipientUserId: creator, recipientAddress: await emailOf(creator), recipientKey: `creator:${creator}`,
       eventId: event.id, scheduleKey: "once", timezone: event.timezone, scheduledFor: null,
       notice: cancelledNotice({ title: event.title, category: categoryLabel(event.event_type), forCreator: true }),
     });
@@ -368,7 +363,7 @@ export async function dispatchEventStatus(input: { eventId: string; status: "pub
     const allowed = await inAppPreferenceOn(row.user_id, "event_cancelled");
     const notice = cancelledNotice({ title: event.title, category: categoryLabel(event.event_type), forCreator: false });
     await deliver({
-      templateKey: "event_cancelled", channel: "email", recipientUserId: row.user_id, recipientAddress: await memberEmail(row.user_id), recipientKey: row.user_id,
+      templateKey: "event_cancelled", channel: "email", recipientUserId: row.user_id, recipientAddress: await emailOf(row.user_id), recipientKey: row.user_id,
       eventId: event.id, scheduleKey: "once", timezone: event.timezone, scheduledFor: null, notice, attachment,
     });
     if (allowed) {
@@ -397,7 +392,7 @@ export async function dispatchRsvpConfirmed(input: { eventId: string; userId: st
   const host = await displayName(event.host_id ?? event.created_by);
   const guest = await displayName(input.userId);
   await deliver({
-    templateKey: "rsvp_confirmation", channel: "email", recipientUserId: input.userId, recipientAddress: await memberEmail(input.userId), recipientKey: input.userId,
+    templateKey: "rsvp_confirmation", channel: "email", recipientUserId: input.userId, recipientAddress: await emailOf(input.userId), recipientKey: input.userId,
     eventId: event.id, scheduleKey: reminderScheduleKey(event.starts_at), timezone: zone ?? event.timezone, scheduledFor: null,
     notice: rsvpConfirmationNotice({
       title: event.title, host, when, category: categoryLabel(event.event_type), eventUrl: eventUrl(event.id), meetingUrl: place.meeting,
@@ -407,7 +402,7 @@ export async function dispatchRsvpConfirmed(input: { eventId: string; userId: st
   const hostId = event.host_id ?? event.created_by;
   if (hostId && hostId !== input.userId) {
     await deliver({
-      templateKey: "host_rsvp", channel: "email", recipientUserId: hostId, recipientAddress: await memberEmail(hostId), recipientKey: `${hostId}:${input.userId}`,
+      templateKey: "host_rsvp", channel: "email", recipientUserId: hostId, recipientAddress: await emailOf(hostId), recipientKey: `${hostId}:${input.userId}`,
       eventId: event.id, scheduleKey: reminderScheduleKey(event.starts_at), timezone: event.timezone, scheduledFor: null,
       notice: hostRsvpNotice({ name: guest, title: event.title, count: await goingCount(event.id), eventUrl: eventUrl(event.id) }),
     });
@@ -435,7 +430,7 @@ export async function dispatchScheduleChange(input: { event: EventRecord; previo
       category: categoryLabel(input.event.event_type), eventUrl: eventUrl(input.event.id),
     });
     await deliver({
-      templateKey: "event_rescheduled", channel: "email", recipientUserId: userId, recipientAddress: await memberEmail(userId), recipientKey: userId,
+      templateKey: "event_rescheduled", channel: "email", recipientUserId: userId, recipientAddress: await emailOf(userId), recipientKey: userId,
       eventId: input.event.id, scheduleKey, timezone: input.event.timezone, scheduledFor: null, notice,
     });
     // Schedule edits always bell — preference cannot drop the in-app channel.
@@ -459,7 +454,7 @@ async function sendReminder(event: EventRecord, userId: string, kind: "reminder_
   const start = new Date(event.starts_at).getTime();
   const scheduledFor = new Date(start - (kind === "reminder_7d" ? 7 : 1) * 24 * 60 * 60 * 1000).toISOString();
   await deliver({
-    templateKey: kind, channel: "email", recipientUserId: userId, recipientAddress: await memberEmail(userId), recipientKey: userId,
+    templateKey: kind, channel: "email", recipientUserId: userId, recipientAddress: await emailOf(userId), recipientKey: userId,
     eventId: event.id, scheduleKey: reminderScheduleKey(event.starts_at), timezone: zone ?? event.timezone, scheduledFor, notice,
   });
 }
@@ -705,7 +700,7 @@ export async function dispatchExceptionReminders(now = new Date()) {
         skipped += 1;
         continue;
       }
-      const address = await memberEmail(rsvp.user_id);
+      const address = await emailOf(rsvp.user_id);
       if (!address) {
         skipped += 1;
         continue;

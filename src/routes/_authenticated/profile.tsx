@@ -26,6 +26,7 @@ import {
   type OkaProfile,
   type ProfileEditSectionId,
 } from "@/lib/profile";
+import { isValidNotificationEmail, normalizeNotificationEmail } from "@/lib/notification-email";
 import { CREDIT_VALUE_LINE, PROFILE_COMPLETION_PROMPT } from "@/components/oka/credit-pill";
 import { WELCOME_TALK_URL } from "@/lib/welcome-email";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 type Draft = Pick<
   OkaProfile,
   | "display_name" | "photo_url" | "age_range" | "location" | "relationship_status" | "profession"
+  | "notification_email"
   | "gift_excited_to_give" | "gift_loved_gestures"
 > & { intentions: string[]; skill_tags: string[]; travel_frequent: string[]; travel_desired: string[] };
 
@@ -54,6 +56,7 @@ function toDraft(p: OkaProfile): Draft {
   return {
     display_name: p.display_name, photo_url: p.photo_url, age_range: p.age_range, location: p.location,
     relationship_status: p.relationship_status, profession: p.profession,
+    notification_email: p.notification_email ?? null,
     gift_excited_to_give: p.gift_excited_to_give, gift_loved_gestures: p.gift_loved_gestures,
     intentions: p.intentions ?? [], skill_tags: p.skill_tags ?? [],
     travel_frequent: p.travel_frequent ?? [], travel_desired: p.travel_desired ?? [],
@@ -303,6 +306,10 @@ function ProfileEditor({
   const completeness = profileCompleteness(draft);
 
   async function save() {
+    const notificationEmail = normalizeNotificationEmail(draft.notification_email);
+    if (draft.notification_email?.trim() && !isValidNotificationEmail(draft.notification_email)) {
+      return void toast.error("Please enter a valid notification email, or leave it blank.");
+    }
     setSaving(true);
     const clean = (s: string | null) => (s?.trim() ? s.trim() : null);
     const payload = {
@@ -310,6 +317,7 @@ function ProfileEditor({
       display_name: clean(draft.display_name),
       location: clean(draft.location),
       profession: clean(draft.profession),
+      notification_email: notificationEmail,
       gift_excited_to_give: clean(draft.gift_excited_to_give),
       gift_loved_gestures: clean(draft.gift_loved_gestures),
       // Once every section is shared, mark the profile complete (never unset).
@@ -339,6 +347,20 @@ function ProfileEditor({
           <div><FieldLabel>Name</FieldLabel><Input className={fieldClass} maxLength={80} value={draft.display_name ?? ""} onChange={(e) => set("display_name", e.target.value)} /></div>
           <div><FieldLabel>Location</FieldLabel><Input className={fieldClass} maxLength={120} placeholder="City, country" value={draft.location ?? ""} onChange={(e) => set("location", e.target.value)} /></div>
           <div className="sm:col-span-2"><FieldLabel>Profession</FieldLabel><Input className={fieldClass} maxLength={120} value={draft.profession ?? ""} onChange={(e) => set("profession", e.target.value)} /></div>
+          <div className="sm:col-span-2">
+            <FieldLabel>Notification email (optional)</FieldLabel>
+            <Input
+              className={fieldClass}
+              type="email"
+              maxLength={254}
+              placeholder="Leave blank to use your login email"
+              value={draft.notification_email ?? ""}
+              onChange={(e) => set("notification_email", e.target.value || null)}
+            />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Event alerts, reminders, and other Oka emails go here; Google/email login is unchanged.
+            </p>
+          </div>
         </div>
         <div><FieldLabel>Age range</FieldLabel><Pills options={AGE_RANGES} value={draft.age_range} onChange={(v) => set("age_range", v)} /></div>
         <div><FieldLabel>Relationship status</FieldLabel><Pills options={RELATIONSHIP_STATUSES} value={draft.relationship_status} onChange={(v) => set("relationship_status", v)} /></div>
