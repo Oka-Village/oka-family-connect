@@ -78,6 +78,17 @@ export function parseMemberBadgeSignals(value: unknown): MemberBadgeSignals | nu
   };
 }
 
+/** Parse member_badges_batch JSON object keyed by member id. */
+export function parseMemberBadgeSignalsMap(value: unknown): Record<string, MemberBadgeSignals> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Record<string, MemberBadgeSignals> = {};
+  for (const [id, row] of Object.entries(value as Record<string, unknown>)) {
+    const parsed = parseMemberBadgeSignals(row);
+    if (parsed) out[id] = parsed;
+  }
+  return out;
+}
+
 export const BADGE_LABEL: Record<MemberBadgeId, string> = {
   pod_member: "Pod member",
   lifetime_member: "Lifetime member",
