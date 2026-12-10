@@ -29,7 +29,12 @@ import {
 import { MAX_OCCURRENCES, REPEAT_LABELS, occurrenceStarts, type Repeat } from "@/lib/recurrence";
 import { canEditEvent } from "@/lib/event-edit";
 import { notifyEventCreated, saveEventDetails } from "@/lib/event-notifications.functions";
-import { assignStudio, checkStudioAvailability, releaseStudio } from "@/lib/event-studio.functions";
+import {
+  assignStudio,
+  checkStudioAvailability,
+  getCallerDedicatedStudio,
+  releaseStudio,
+} from "@/lib/event-studio.functions";
 import { detectMeetingPlatform, isRiversideGuestLink } from "@/lib/event-studio";
 import { eventMeetingLink, youtubeVideoId } from "@/lib/event-video";
 
@@ -67,6 +72,7 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
   const assignStudioFn = useServerFn(assignStudio);
   const releaseStudioFn = useServerFn(releaseStudio);
   const checkAvailabilityFn = useServerFn(checkStudioAvailability);
+  const getDedicatedStudioFn = useServerFn(getCallerDedicatedStudio);
   const tz0 = initial?.timezone || defaultTimezone();
   const [f, setF] = useState({
     title: initial?.title ?? "",
@@ -84,6 +90,7 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
   });
   const [meetingMode, setMeetingMode] = useState<MeetingMode>(() => resolveMeetingMode(initialLocation));
   const [studioWarning, setStudioWarning] = useState(false);
+  const [dedicatedStudioName, setDedicatedStudioName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [repeat, setRepeat] = useState<Repeat>("none");
   const [until, setUntil] = useState("");
@@ -119,6 +126,21 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
     void signPaths([f.photo_url]).then((sign) => alive && setPreview(sign(f.photo_url) ?? null));
     return () => { alive = false; };
   }, [f.photo_url]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const dedicated = await getDedicatedStudioFn();
+        if (!cancelled) setDedicatedStudioName(dedicated?.studioName ?? null);
+      } catch {
+        if (!cancelled) setDedicatedStudioName(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [getDedicatedStudioFn]);
 
   useEffect(() => {
     if (f.format !== "virtual" || meetingMode !== "riverside") {
@@ -191,20 +213,27 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
 
   async function assignStudiosFor(
     rows: { id: string; starts_at: string }[],
-  ): Promise<{ id: string; starts_at: string }[]> {
-    const failed: { id: string; starts_at: string }[] = [];
+  ): Promise<{ id: string; starts_at: string; message?: string }[]> {
+    const failed: { id: string; starts_at: string; message?: string }[] = [];
     for (const row of rows) {
       try {
         await assignStudioFn({ data: { eventId: row.id } });
-      } catch {
-        failed.push(row);
+      } catch (error) {
+        failed.push(
+          error instanceof Error ? { ...row, message: error.message } : row,
+        );
       }
     }
     return failed;
   }
 
-  function toastAssignFailures(failed: { starts_at: string }[]) {
+  function toastAssignFailures(failed: { starts_at: string; message?: string }[]) {
     if (!failed.length) return;
+    const dedicatedBusy = failed.find((row) => row.message?.includes("dedicated studio is already booked"));
+    if (dedicatedBusy?.message) {
+      toast.error(dedicatedBusy.message);
+      return;
+    }
     const dates = failed.map((row) => new Date(row.starts_at).toLocaleString()).join("; ");
     toast.error(`Couldn't assign an Oka studio for: ${dates}. Edit those dates or switch them to a custom link.`);
   }
@@ -477,8 +506,25 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
                 onChange={() => setMeetingMode("riverside")}
               />
               <span>
-                <span className="block text-sm text-foreground">Oka Riverside Studio (Recommended)</span>
-                <span className="mt-1 block text-xs text-muted-foreground">An Oka Riverside studio will be assigned to your gathering automatically.</span>
+                {dedicatedStudioName ? (
+                  <>
+                    <span className="block text-sm text-foreground">
+                      Dedicated Studio: {dedicatedStudioName} (Auto-assigned)
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Your dedicated Riverside studio will be assigned to this gathering automatically.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block text-sm text-foreground">
+                      Oka Riverside Studio (Assigned automatically from the general pool)
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      An Oka Riverside studio will be assigned to your gathering automatically.
+                    </span>
+                  </>
+                )}
               </span>
             </label>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background p-4">
@@ -493,7 +539,11 @@ export function EventForm({ mode, isAdmin, userId, initial, initialLocation }: P
             </label>
           </fieldset>
           {meetingMode === "riverside" && studioWarning && (
-            <p className="text-sm text-destructive">All Oka studios are booked at this time. Pick another time or use your own link.</p>
+            <p className="text-sm text-destructive">
+              {dedicatedStudioName
+                ? "Your dedicated studio is already booked for another gathering at this time. Please pick another time or use a custom meeting link."
+                : "All Oka studios are booked at this time. Pick another time or use your own link."}
+            </p>
           )}
           {meetingMode === "custom" && (
             <div className="grid gap-2">

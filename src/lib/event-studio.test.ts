@@ -35,8 +35,10 @@ describe("meetingPlatformLabel", () => {
 });
 
 describe("isRiversideGuestLink", () => {
-  it("recognizes Oka Riverside guest URLs", () => {
+  it("recognizes Riverside studio guest URLs", () => {
     expect(isRiversideGuestLink("https://riverside.com/studio/oka-studio-1/hzmn-rvgi")).toBe(true);
+    expect(isRiversideGuestLink("https://riverside.com/studio/prabodh-prem/mgbc-oaym")).toBe(true);
+    expect(isRiversideGuestLink("https://www.riverside.com/studio/anati-bloch/bwhh-eyov")).toBe(true);
     expect(isRiversideGuestLink("https://zoom.us/j/123")).toBe(false);
     expect(isRiversideGuestLink(null)).toBe(false);
   });
