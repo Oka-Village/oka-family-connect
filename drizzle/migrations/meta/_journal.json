@@ -503,7 +503,6 @@
       "idx": 71,
       "version": "7",
       "when": 1796900000007,
-      "tag": "0076_facilitator_dedicated_studios",
       "tag": "0071_member_badges",
       "breakpoints": true
     },
@@ -554,6 +553,13 @@
       "version": "7",
       "when": 1796900000014,
       "tag": "0078_apply_notification_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796900000015,
+      "tag": "0079_facilitator_dedicated_studios",
       "breakpoints": true
     }
   ]

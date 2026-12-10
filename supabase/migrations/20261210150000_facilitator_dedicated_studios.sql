@@ -18,7 +18,7 @@ VALUES
     'https://riverside.com/studio/prabodh-prem?t=349942a035ea6dd1c43f',
     101,
     true,
-    'b553b0ec-a068-45b0-bfb0-b5ea5f43dfc6'::uuid
+    'b553b0ec-cca8-465e-8223-5eed69772e98'::uuid
   ),
   (
     'Jasmina Capellán',
@@ -26,7 +26,7 @@ VALUES
     'https://riverside.com/studio/jasmina-capella?t=2056fa088d8b99371089',
     102,
     true,
-    '995150e6-b924-4f5a-93e1-fa4f0c78a0b0'::uuid
+    '995150e6-28c3-4877-9ff9-3250e8179315'::uuid
   ),
   (
     'Anati Bloch',
@@ -34,7 +34,7 @@ VALUES
     'https://riverside.com/studio/anati-bloch?t=5b47a110a112fc33c5e0',
     103,
     true,
-    '985b1d9d-5eb2-4361-9f9f-09556fa5fdb2'::uuid
+    '985b1d9d-6a45-457f-8ec4-247cc3e0028f'::uuid
   ),
   (
     'Colinda',
@@ -42,7 +42,7 @@ VALUES
     'https://riverside.com/studio/colinda?t=5ca3203fc321cf7ba1ea',
     104,
     true,
-    '89d71d83-4ee5-4b11-9e7f-fcb80327f2c8'::uuid
+    '89d71d83-c9d3-4d44-a7c4-836d3e480c1f'::uuid
   ),
   (
     'Hanna',
@@ -50,7 +50,7 @@ VALUES
     'https://riverside.com/studio/hannas-studio?t=4d4f40f3ea28ebefef2f',
     105,
     true,
-    '46f6d968-0857-4b77-aa9c-1c5c93c4e0a7'::uuid
+    '46f6d968-cb4c-457a-bf84-9842c39f793c'::uuid
   ),
   (
     'Yoga with Shabana',
@@ -66,7 +66,7 @@ VALUES
     'https://riverside.com/studio/lirans-studio?t=8b74a148a032822a969f',
     107,
     true,
-    'a4591bd4-f178-4eb1-b0db-6e690f055da5'::uuid
+    'a4591bd4-f359-4f10-aee8-66cdc663cdbf'::uuid
   )
 ON CONFLICT (facilitator_id) WHERE (facilitator_id IS NOT NULL) DO NOTHING;
 
