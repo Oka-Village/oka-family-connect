@@ -9,12 +9,21 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { resolvePhotoUrl } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
+import type { MemberBadgeSignals } from "@/lib/member-badges";
 import { AGE_RANGES, INTENTIONS, RELATIONSHIP_STATUSES, type OkaProfile } from "@/lib/profile";
 import { adminDeleteMember } from "@/lib/admin-members.functions";
 
-export function AdminMemberPhoto({ photoUrl, name }: { photoUrl: string | null; name: string | null }) {
+export function AdminMemberPhoto({
+  photoUrl,
+  name,
+  badges,
+}: {
+  photoUrl: string | null;
+  name: string | null;
+  badges?: MemberBadgeSignals | null;
+}) {
   const { data } = useQuery({ queryKey: ["profile-photo", photoUrl], queryFn: () => resolvePhotoUrl(photoUrl), enabled: Boolean(photoUrl) });
-  return <MemberAvatar src={data ?? null} name={name} className="size-12 shrink-0" />;
+  return <MemberAvatar src={data ?? null} name={name} className="size-12 shrink-0" badges={badges} />;
 }
 
 const TEXT_FIELDS = [

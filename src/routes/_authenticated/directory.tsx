@@ -7,10 +7,12 @@ import { Loader2, MapPin, Search, Users } from "lucide-react";
 import { z } from "zod";
 
 import { EmptyState } from "@/components/oka/empty-state";
+import { MemberBadgePills, useMemberBadgesMap } from "@/components/oka/member-badges";
 import { MemberAvatar } from "@/components/oka/profile-sections";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchDirectoryPage, type DirectoryCursor } from "@/lib/directory";
+import { earnedBadgeIds } from "@/lib/member-badges";
 import { INTENTIONS } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { DealtHand } from "@/components/oka/dealt-hand";
@@ -72,10 +74,11 @@ function DirectoryContent() {
     getNextPageParam: (last) => last.next,
   });
   const members = query.data?.pages.flatMap((p) => p.members) ?? [];
+  const badgesById = useMemberBadgesMap(members.map((m) => m.id));
   const filtered = Boolean(filters.q || filters.intention || filters.location);
 
   const fanCard = (m: DirectoryMember, front: boolean) => <Link to="/members/$memberId" params={{ memberId: m.id }} className="flex h-full min-h-0 flex-col bg-card">
-    <MemberAvatar src={m.photo} name={m.display_name} className="h-[48%] w-full rounded-none sm:h-[60%]" />
+    <MemberAvatar src={m.photo} name={m.display_name} className="h-[48%] w-full rounded-none sm:h-[60%]" badges={badgesById.data?.[m.id]} />
     <div className="flex min-h-0 flex-1 flex-col p-3 sm:p-5"><h3 className="text-xl leading-none text-foreground sm:text-2xl">{m.display_name ?? "Oka member"}</h3><p className="mt-1 text-xs text-muted-foreground sm:mt-2">{m.location ?? "Somewhere in the family"}</p></div>
   </Link>;
 
@@ -124,14 +127,22 @@ function DirectoryContent() {
       ) : (
         <>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {members.map((m) => (
+            {members.map((m) => {
+              const signals = badgesById.data?.[m.id];
+              const showBadges = Boolean(signals && earnedBadgeIds(signals).length);
+              return (
               <Link key={m.id} to="/members/$memberId" params={{ memberId: m.id }} className="surface-card discovery-card group flex flex-col items-center p-6 text-center">
-                <MemberAvatar src={m.photo} name={m.display_name} className="size-24" />
+                <MemberAvatar src={m.photo} name={m.display_name} className="size-24" badges={signals} />
                 <p className="mt-4 font-serif text-2xl text-foreground group-hover:text-primary">{m.display_name ?? "Oka member"}</p>
                 {m.location && (
                   <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
                     <MapPin className="size-3.5 text-primary" strokeWidth={1.5} />{m.location}
                   </p>
+                )}
+                {showBadges && (
+                  <div className="mt-3 flex justify-center">
+                    <MemberBadgePills signals={signals} />
+                  </div>
                 )}
                 {m.intentions.length > 0 && (
                   <div className="mt-4 flex flex-wrap justify-center gap-1.5">
@@ -142,7 +153,8 @@ function DirectoryContent() {
                   </div>
                 )}
               </Link>
-            ))}
+              );
+            })}
           </div>
           {query.hasNextPage && (
             <div className="mt-10 flex justify-center">

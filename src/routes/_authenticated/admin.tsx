@@ -31,6 +31,7 @@ import { NewsletterSection } from "@/components/oka/admin-newsletter";
 import { PaidMembersSection } from "@/components/oka/admin-paid-members";
 import { cn } from "@/lib/utils";
 import { AdminDeleteMember, AdminEditProfile, AdminMemberPhoto, AdminSuspendMember, BlockedEmails, useSuspendedIds } from "@/components/oka/admin-member-tools";
+import { MemberBadgePills, useMemberBadgesMap } from "@/components/oka/member-badges";
 import { AdminTrialDialog } from "@/components/oka/admin-trial-dialog";
 import { TRIAL_ACCESS_LAUNCH_AT, trialEndDate } from "@/lib/trial-access";
 import { listPendingPods, publishPod } from "@/lib/pods/pods.functions";
@@ -552,6 +553,8 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
       return { members, total: found.total };
     },
   });
+  const badgeIds = q.data?.members.map((m) => m.id) ?? [];
+  const badgesById = useMemberBadgesMap(badgeIds);
 
   const toggle = useMutation({
     mutationFn: async ({ userId, role, grant }: { userId: string; role: "admin" | "moderator" | "facilitator"; grant: boolean }) => {
@@ -613,13 +616,13 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
           return (
             <Card key={p.id}>
               <div className="flex items-start gap-4">
-              <AdminMemberPhoto photoUrl={p.photo_url} name={p.display_name} />
+              <AdminMemberPhoto photoUrl={p.photo_url} name={p.display_name} badges={badgesById.data?.[p.id]} />
               <div>
                 <p className="font-serif text-xl text-foreground">{p.display_name || "Unnamed member"}{self && <span className="ml-2 text-sm text-muted-foreground">(you)</span>}</p>
                 {p.email && <p className="text-sm text-muted-foreground">{p.email}</p>}
                 <p className="text-sm text-muted-foreground">{[p.profession, p.location].filter(Boolean).join(" · ") || "—"}</p>
                 <p className="mt-1 text-xs text-muted-foreground">Joined {new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(p.created_at))}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                   {p.pendingApproval && <span className="rounded-full bg-golden-tint px-3 py-0.5 text-xs text-golden-ink">Pending approval</span>}
                   {viewerIsAdmin && isAdmin && <span className="rounded-full bg-primary/15 px-3 py-0.5 text-xs text-primary">Admin</span>}
                   {viewerIsAdmin && isMod && <span className="rounded-full bg-secondary px-3 py-0.5 text-xs text-secondary-foreground">Moderator</span>}
@@ -631,6 +634,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
                   {p.affiliate === "active" && <span className="rounded-full bg-sage-light px-3 py-0.5 text-xs text-foreground">Affiliate</span>}
                   {suspendedIds?.has(p.id) && <span className="rounded-full bg-destructive/15 px-3 py-0.5 text-xs text-destructive">Suspended</span>}
                   {viewerIsAdmin && !isAdmin && !isMod && <span className="rounded-full bg-accent px-3 py-0.5 text-xs text-muted-foreground">Member</span>}
+                  <MemberBadgePills signals={badgesById.data?.[p.id]} />
                 </div>
               </div>
               </div>
