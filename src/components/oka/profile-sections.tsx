@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Gift, Heart, MapPin, Plane, Sparkles, User } from "lucide-react";
 
+import { MemberBadgeCrest } from "@/components/oka/member-badges";
 import { TagList } from "@/components/oka/tag-input";
 import {
   SECTION_WHY,
@@ -8,14 +9,48 @@ import {
   type OkaProfile,
   type ProfileEditSectionId,
 } from "@/lib/profile";
+import type { MemberBadgeSignals } from "@/lib/member-badges";
+import { cn } from "@/lib/utils";
 
-export function MemberAvatar({ src, name, className = "size-20" }: { src: string | null | undefined; name?: string | null | undefined; className?: string }) {
+export function MemberAvatar({
+  src,
+  name,
+  className = "size-20",
+  badges,
+}: {
+  src: string | null | undefined;
+  name?: string | null | undefined;
+  className?: string;
+  /** When set, shows pod sage ring and strongest crest on the avatar. */
+  badges?: MemberBadgeSignals | null;
+}) {
   const [failed, setFailed] = useState<string | null>(null);
-  return src && failed !== src ? (
-    <img src={src} alt={name ?? "Member photo"} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} className={`${className} shrink-0 rounded-full bg-secondary object-cover`} />
+  const photo = src && failed !== src ? (
+    <img
+      src={src}
+      alt={name ?? "Member photo"}
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(src)}
+      className={cn(className, "shrink-0 rounded-full bg-secondary object-cover")}
+    />
   ) : (
-    <span className={`${className} flex shrink-0 items-center justify-center rounded-full bg-secondary`}>
+    <span className={cn(className, "flex shrink-0 items-center justify-center rounded-full bg-secondary")}>
       <User className="size-1/3 text-primary" strokeWidth={1.5} />
+    </span>
+  );
+
+  if (!badges) return photo;
+
+  return (
+    <span
+      className={cn(
+        "relative inline-flex shrink-0 rounded-full",
+        badges.pod_member && "shadow-[0_0_0_2px_var(--background),0_0_0_4px_#6FA887]",
+      )}
+    >
+      {photo}
+      <MemberBadgeCrest signals={badges} />
     </span>
   );
 }

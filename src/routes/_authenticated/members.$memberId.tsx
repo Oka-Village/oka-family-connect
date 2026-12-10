@@ -8,6 +8,7 @@ import { Postcard } from "@/components/oka/postcard";
 import { Button } from "@/components/ui/button";
 import { useRoles } from "@/hooks/use-is-admin";
 import { MemberAvatar, ProfileSections } from "@/components/oka/profile-sections";
+import { MemberBadgePills, useMemberBadges } from "@/components/oka/member-badges";
 import { resolvePhotoUrl } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { groupEventSeries, type SeriesEvent } from "@/lib/event-series";
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/members/$memberId")({
 function MemberPage() {
   const { memberId } = Route.useParams();
   const roles = useRoles();
+  const badges = useMemberBadges(memberId);
   const [editing, setEditing] = useState(false);
   const q = useQuery({
     queryKey: ["member", memberId],
@@ -77,10 +79,13 @@ function MemberPage() {
       {/* Member header — a paper card with washi tape, like a postcard from the family. */}
       <Postcard tape="sand" rotate={-0.6} className="mt-6 p-6 md:p-10">
         <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:text-left">
-          <MemberAvatar src={d.photo} name={p.display_name} className="size-28 ring-4 ring-postcard-inner md:size-32" />
+          <MemberAvatar src={d.photo} name={p.display_name} className="size-28 ring-4 ring-postcard-inner md:size-32" badges={badges.data} />
           <div className="min-w-0">
             <p className="section-label">Member of the family</p>
             <h1 className="mt-2 font-serif text-4xl leading-tight text-foreground md:text-5xl">{p.display_name ?? "Oka member"}</h1>
+            <div className="mt-3 flex justify-center sm:justify-start">
+              <MemberBadgePills signals={badges.data} />
+            </div>
             <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground sm:justify-start">
               {p.location && <span className="flex items-center gap-1.5"><MapPin className="size-4 text-primary" strokeWidth={1.5} />{p.location}</span>}
               {p.profession && <span className="flex items-center gap-1.5"><Briefcase className="size-4 text-primary" strokeWidth={1.5} />{p.profession}</span>}
