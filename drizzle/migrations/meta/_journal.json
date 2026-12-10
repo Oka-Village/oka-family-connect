@@ -510,8 +510,14 @@
       "idx": 72,
       "version": "7",
       "when": 1796900000008,
-      "tag": "0072_member_badges_batch",
       "tag": "0072_member_badges",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796900000009,
+      "tag": "0073_member_badges_batch",
       "breakpoints": true
     }
   ]
