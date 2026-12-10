@@ -3,9 +3,32 @@ import { z } from "zod";
 
 import { toCsv } from "@/lib/csv";
 import { hasPaidMembership } from "@/lib/membership";
+import {
+  BADGE_FILTER_IDS,
+  crestRank,
+  memberHasBadge,
+  parseMemberBadgeSignalsMap,
+  type MemberBadgeId,
+  type MemberBadgeSignals,
+} from "@/lib/member-badges";
 import { trialEndDate } from "@/lib/trial-access";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertActiveCaller } from "@/lib/active-caller";
+
+const EMPTY_BADGES: MemberBadgeSignals = {
+  pod_member: false,
+  lifetime_member: false,
+  vetted_facilitator: false,
+  practice_count: 0,
+};
+
+export type AdminMemberListRow = {
+  id: string;
+  display_name: string | null;
+  email: string | null;
+  created_at: string;
+  badges: MemberBadgeSignals;
+};
 
 type StaffReader = {
   rpc: (name: "is_staff", args: { _user_id: string }) => PromiseLike<{ data: boolean | null; error: { message: string } | null }>;
@@ -62,21 +85,24 @@ export const getAdminMemberStatuses = createServerFn({ method: "POST" })
     return byUser;
   });
 
-/** Pure helper: filter members by name or email (case-insensitive), named first alphabetically, then paginate. */
+/** Pure helper: filter by name/email + optional badge, sort badge-first then newest, then paginate. */
 export function filterAdminMembers(
-  rows: { id: string; display_name: string | null; email: string | null }[],
+  rows: AdminMemberListRow[],
   term: string,
   offset: number,
   limit: number,
+  badge: MemberBadgeId | "" = "",
 ) {
   const t = term.trim().toLowerCase();
   const matched = rows
     .filter((r) => !t || (r.display_name ?? "").toLowerCase().includes(t) || (r.email ?? "").toLowerCase().includes(t))
+    .filter((r) => !badge || memberHasBadge(r.badges, badge))
     .sort((a, b) => {
-      if (!a.display_name && !b.display_name) return (a.email ?? "").localeCompare(b.email ?? "");
-      if (!a.display_name) return 1;
-      if (!b.display_name) return -1;
-      return a.display_name.localeCompare(b.display_name);
+      const rankDiff = crestRank(a.badges) - crestRank(b.badges);
+      if (rankDiff !== 0) return rankDiff;
+      const createdDiff = Date.parse(b.created_at) - Date.parse(a.created_at);
+      if (createdDiff !== 0) return createdDiff;
+      return b.id.localeCompare(a.id);
     });
   return { page: matched.slice(offset, offset + limit), total: matched.length };
 }
@@ -114,11 +140,30 @@ export function authContactPhone(user: { phone?: string | null; user_metadata?: 
   return "";
 }
 
+async function loadAdminBadgeSignals(
+  client: { rpc: (name: "member_badges_batch", args: { _member_ids: string[] }) => PromiseLike<{ data: unknown; error: { message: string } | null }> },
+  ids: string[],
+): Promise<Record<string, MemberBadgeSignals>> {
+  const out: Record<string, MemberBadgeSignals> = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const { data, error } = await client.rpc("member_badges_batch", { _member_ids: chunk });
+    if (error) throw new Error("We couldn't read member badges. Please try again.");
+    Object.assign(out, parseMemberBadgeSignalsMap(data));
+  }
+  return out;
+}
+
 /** Staff read-only: page through all members (including unfinished profiles), searching by name or email. */
 export const searchAdminMembers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) =>
-    z.object({ term: z.string().max(200), offset: z.number().int().min(0), limit: z.number().int().min(1).max(100) }).parse(value),
+    z.object({
+      term: z.string().max(200),
+      offset: z.number().int().min(0),
+      limit: z.number().int().min(1).max(100),
+      badge: z.enum(["", ...BADGE_FILTER_IDS] as [string, ...string[]]).optional().default(""),
+    }).parse(value),
   )
   .handler(async ({ data, context }) => {
     await assertStaffReader(context.supabase, context.userId, "list members");
@@ -126,12 +171,24 @@ export const searchAdminMembers = createServerFn({ method: "POST" })
     const users = await readAuthUsers(supabaseAdmin);
     const emails = new Map(users.map((u) => [u.id, u.email ?? null]));
     const profiles = await readAllRows(
-      (from, to) => supabaseAdmin.from("profiles").select("id,display_name").order("created_at").order("id").range(from, to),
+      (from, to) => supabaseAdmin.from("profiles").select("id,display_name,created_at").order("created_at").order("id").range(from, to),
       "We couldn't read members.",
     );
-    const rows = profiles.map((p) => ({ id: p.id, display_name: p.display_name, email: emails.get(p.id) ?? null }));
-    const { page, total } = filterAdminMembers(rows, data.term, data.offset, data.limit);
-    return { members: page.map((m) => ({ id: m.id, email: m.email })), total };
+    const ids = profiles.map((p) => p.id);
+    // Use the caller's session so member_badges_batch sees auth.uid() + is_staff().
+    const badgesById = await loadAdminBadgeSignals(context.supabase, ids);
+    const rows: AdminMemberListRow[] = profiles.map((p) => ({
+      id: p.id,
+      display_name: p.display_name,
+      email: emails.get(p.id) ?? null,
+      created_at: p.created_at,
+      badges: badgesById[p.id] ?? EMPTY_BADGES,
+    }));
+    const { page, total } = filterAdminMembers(rows, data.term, data.offset, data.limit, (data.badge || "") as MemberBadgeId | "");
+    return {
+      members: page.map((m) => ({ id: m.id, email: m.email, badges: m.badges })),
+      total,
+    };
   });
 
 const EXPORT_PAGE_SIZE = 1000;

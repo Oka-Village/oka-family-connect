@@ -12,6 +12,7 @@ import practice108Icon from "@/assets/badges/badge-practice-108-icon.svg";
 import practice108Pill from "@/assets/badges/badge-practice-108-pill.svg";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  BADGE_FILTER_IDS,
   BADGE_LABEL,
   earnedBadgeIds,
   parseMemberBadgeSignals,
@@ -20,6 +21,7 @@ import {
   type MemberBadgeId,
   type MemberBadgeSignals,
 } from "@/lib/member-badges";
+import { cn } from "@/lib/utils";
 
 const ICON: Record<MemberBadgeId, string> = {
   pod_member: podIcon,
@@ -94,4 +96,33 @@ export function MemberBadgeCrest({
   const id = strongestCrest(signals);
   if (!id) return null;
   return <img src={ICON[id]} alt="" aria-hidden className={className} />;
+}
+
+/** Shared All + badge filter chips for Admin Members and Directory. */
+export function MemberBadgeFilterChips({
+  value,
+  onChange,
+  className,
+}: {
+  value: MemberBadgeId | "";
+  onChange: (next: MemberBadgeId | "") => void;
+  className?: string;
+}) {
+  const chip = (active: boolean) =>
+    cn(
+      "rounded-full border px-4 py-1.5 text-sm transition-colors",
+      active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-secondary",
+    );
+  return (
+    <div className={cn("flex flex-wrap gap-2", className)} aria-label="Filter by badge">
+      <button type="button" className={chip(!value)} onClick={() => onChange("")}>
+        All badges
+      </button>
+      {BADGE_FILTER_IDS.map((id) => (
+        <button key={id} type="button" className={chip(value === id)} onClick={() => onChange(value === id ? "" : id)}>
+          {BADGE_LABEL[id]}
+        </button>
+      ))}
+    </div>
+  );
 }

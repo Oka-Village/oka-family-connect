@@ -31,7 +31,8 @@ import { NewsletterSection } from "@/components/oka/admin-newsletter";
 import { PaidMembersSection } from "@/components/oka/admin-paid-members";
 import { cn } from "@/lib/utils";
 import { AdminDeleteMember, AdminEditProfile, AdminMemberPhoto, AdminSuspendMember, BlockedEmails, useSuspendedIds } from "@/components/oka/admin-member-tools";
-import { MemberBadgePills, useMemberBadgesMap } from "@/components/oka/member-badges";
+import { MemberBadgeFilterChips, MemberBadgePills } from "@/components/oka/member-badges";
+import type { MemberBadgeId, MemberBadgeSignals } from "@/lib/member-badges";
 import { AdminTrialDialog } from "@/components/oka/admin-trial-dialog";
 import { TRIAL_ACCESS_LAUNCH_AT, trialEndDate } from "@/lib/trial-access";
 import { listPendingPods, publishPod } from "@/lib/pods/pods.functions";
@@ -489,6 +490,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
   const qc = useQueryClient();
   const { data: me } = useCurrentUserId();
   const [term, setTerm] = useState("");
+  const [badge, setBadge] = useState<MemberBadgeId | "">("");
   const [adjusting, setAdjusting] = useState<string | null>(null);
   const [adjustingBalance, setAdjustingBalance] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -509,19 +511,20 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
   };
   const { data: suspendedIds } = useSuspendedIds(viewerIsAdmin);
   const q = useQuery({
-    queryKey: ["admin", "members", term, shown],
+    queryKey: ["admin", "members", term, badge, shown],
     placeholderData: (prev) => prev,
     queryFn: async () => {
       const BASE = "id,display_name,location,profession,photo_url,created_at,trial_started_at,trial_ends_at,complimentary_access";
-      const found = await searchAdminMembers({ data: { term: term.trim(), offset: 0, limit: 100 } });
+      const found = await searchAdminMembers({ data: { term: term.trim(), offset: 0, limit: 100, badge } });
       const all = found.members.slice(0, shown);
       // Fetch in batches of 100 when more are shown.
       for (let off = 100; off < shown && off < found.total; off += 100) {
-        const more = await searchAdminMembers({ data: { term: term.trim(), offset: off, limit: Math.min(100, shown - off) } });
+        const more = await searchAdminMembers({ data: { term: term.trim(), offset: off, limit: Math.min(100, shown - off), badge } });
         all.push(...more.members);
       }
       const order = all.map((m) => m.id);
       const emailBy = new Map(all.map((m) => [m.id, m.email]));
+      const badgesBy = new Map(all.map((m) => [m.id, m.badges as MemberBadgeSignals]));
       const run = (cols: string) => supabase.from("profiles").select(cols).in("id", order.length ? order : ["00000000-0000-0000-0000-000000000000"]);
       type Person = { id: string; display_name: string | null; location: string | null; profession: string | null; photo_url: string | null; created_at: string; trial_started_at: string | null; trial_ends_at: string | null; complimentary_access: boolean; approved_at?: string | null };
       // approved_at may not exist yet; fall back to today's query if it errors.
@@ -550,12 +553,11 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
         affiliate: affBy.get(p.id) ?? null,
         membership: membershipBy[p.id] ?? null,
         pendingApproval: hasApproval && p.approved_at == null,
+        badges: badgesBy.get(p.id) ?? null,
       }));
       return { members, total: found.total };
     },
   });
-  const badgeIds = q.data?.members.map((m) => m.id) ?? [];
-  const badgesById = useMemberBadgesMap(badgeIds);
 
   const toggle = useMutation({
     mutationFn: async ({ userId, role, grant }: { userId: string; role: "admin" | "moderator" | "facilitator"; grant: boolean }) => {
@@ -601,6 +603,11 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
         </div>
         <Button variant="outline" className="rounded-full" disabled={exporting} onClick={exportCsv}><Download className="size-4 text-primary" strokeWidth={1.5} /> {exporting ? "Exporting…" : "Export members (.csv)"}</Button>
       </div>
+      <MemberBadgeFilterChips
+        className="mt-3"
+        value={badge}
+        onChange={(next) => { setBadge(next); setShown(25); }}
+      />
       {!viewerIsAdmin && <p className="mt-3 text-sm text-muted-foreground">Read-only member support access. Account and role changes remain admin-only.</p>}
       <ul className="mt-6 grid gap-3">
         {q.data && <p className="text-sm text-muted-foreground">Showing {q.data.members.length} of {q.data.total} members</p>}
@@ -617,7 +624,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
           return (
             <Card key={p.id}>
               <div className="flex items-start gap-4">
-              <AdminMemberPhoto photoUrl={p.photo_url} name={p.display_name} badges={badgesById.data?.[p.id] ?? null} />
+              <AdminMemberPhoto photoUrl={p.photo_url} name={p.display_name} badges={p.badges} />
               <div>
                 <p className="font-serif text-xl text-foreground">{p.display_name || "Unnamed member"}{self && <span className="ml-2 text-sm text-muted-foreground">(you)</span>}</p>
                 {p.email && <p className="text-sm text-muted-foreground">{p.email}</p>}
@@ -635,7 +642,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
                   {p.affiliate === "active" && <span className="rounded-full bg-sage-light px-3 py-0.5 text-xs text-foreground">Affiliate</span>}
                   {suspendedIds?.has(p.id) && <span className="rounded-full bg-destructive/15 px-3 py-0.5 text-xs text-destructive">Suspended</span>}
                   {viewerIsAdmin && !isAdmin && !isMod && <span className="rounded-full bg-accent px-3 py-0.5 text-xs text-muted-foreground">Member</span>}
-                  <MemberBadgePills signals={badgesById.data?.[p.id]} />
+                  <MemberBadgePills signals={p.badges} />
                 </div>
               </div>
               </div>

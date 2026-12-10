@@ -2363,6 +2363,28 @@ export type Database = {
       }
       member_badges: { Args: { _member_id: string }; Returns: Json }
       member_badges_batch: { Args: { _member_ids: string[] }; Returns: Json }
+      list_directory_members: {
+        Args: {
+          _q?: string | null
+          _location?: string | null
+          _intention?: string | null
+          _badge?: string | null
+          _limit?: number
+          _cursor_rank?: number | null
+          _cursor_created_at?: string | null
+          _cursor_id?: string | null
+        }
+        Returns: {
+          id: string
+          display_name: string | null
+          photo_url: string | null
+          location: string | null
+          intentions: string[] | null
+          created_at: string
+          crest_rank: number
+          badges: Json
+        }[]
+      }
       my_credit_history: {
         Args: { _before_created?: string; _before_id?: string; _limit?: number }
         Returns: {

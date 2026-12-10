@@ -526,6 +526,13 @@
       "when": 1796900000010,
       "tag": "0074_apply_member_earnings_ledger_admin_insert_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796900000011,
+      "tag": "0075_list_directory_members",
+      "breakpoints": true
     }
   ]
 }
