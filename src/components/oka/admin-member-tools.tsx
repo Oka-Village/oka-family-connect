@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { resolvePhotoUrl } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import type { MemberBadgeSignals } from "@/lib/member-badges";
+import { isValidNotificationEmail, normalizeNotificationEmail } from "@/lib/notification-email";
 import { AGE_RANGES, INTENTIONS, RELATIONSHIP_STATUSES, type OkaProfile } from "@/lib/profile";
 import { adminDeleteMember } from "@/lib/admin-members.functions";
 
@@ -52,8 +53,18 @@ export function AdminEditProfile({ userId, onDone }: { userId: string; onDone: (
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!draft) return onDone();
+    const rawNotification = draft.notification_email;
+    if (typeof rawNotification === "string" && rawNotification.trim() && !isValidNotificationEmail(rawNotification)) {
+      return void toast.error("Please enter a valid notification email, or leave it blank.");
+    }
+    const payload = {
+      ...draft,
+      ...(rawNotification !== undefined
+        ? { notification_email: normalizeNotificationEmail(rawNotification) }
+        : {}),
+    };
     setBusy(true);
-    const { error } = await supabase.from("profiles").update(draft as never).eq("id", userId).select("id").single();
+    const { error } = await supabase.from("profiles").update(payload as never).eq("id", userId).select("id").single();
     setBusy(false);
     if (error) return void toast.error(error.message);
     toast.success("Profile saved");
@@ -69,6 +80,17 @@ export function AdminEditProfile({ userId, onDone }: { userId: string; onDone: (
           <Input value={(d[k] as string | null) ?? ""} onChange={(e) => set(k, e.target.value || null)} className="rounded-full" />
         </label>
       ))}
+      <label className="grid gap-1 text-sm text-muted-foreground sm:col-span-2">Notification email (optional)
+        <Input
+          type="email"
+          maxLength={254}
+          placeholder="Leave blank to use login email"
+          value={d.notification_email ?? ""}
+          onChange={(e) => set("notification_email", e.target.value || null)}
+          className="rounded-full"
+        />
+        <span className="text-xs">Event alerts and other Oka emails go here; login email is unchanged.</span>
+      </label>
       <label className="grid gap-1 text-sm text-muted-foreground">Age range
         <select className={select} value={d.age_range ?? ""} onChange={(e) => set("age_range", e.target.value || null)}>
           <option value="">—</option>{AGE_RANGES.map((a) => <option key={a}>{a}</option>)}

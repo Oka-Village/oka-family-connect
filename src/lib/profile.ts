@@ -11,6 +11,8 @@ export type OkaProfile = {
   age_range: string | null;
   profession: string | null;
   contact?: string | null;
+  /** Optional Resend delivery address; blank uses Auth login email. */
+  notification_email?: string | null;
   relationship_status: string | null;
   intentions: string[] | null;
   gift_excited_to_give: string | null;

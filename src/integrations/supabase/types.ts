@@ -1850,6 +1850,7 @@ export type Database = {
           member_status: string
           membership_tier: string
           moves_around: boolean
+          notification_email: string | null
           onboarded_at: string | null
           photo_url: string | null
           profession: string | null
@@ -1886,6 +1887,7 @@ export type Database = {
           member_status?: string
           membership_tier?: string
           moves_around?: boolean
+          notification_email?: string | null
           onboarded_at?: string | null
           photo_url?: string | null
           profession?: string | null
@@ -1920,6 +1922,7 @@ export type Database = {
           member_status?: string
           membership_tier?: string
           moves_around?: boolean
+          notification_email?: string | null
           onboarded_at?: string | null
           photo_url?: string | null
           profession?: string | null

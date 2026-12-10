@@ -12,6 +12,7 @@ import {
   reviewWindowClosesAt,
 } from "@/lib/open-accounting/event-points";
 import { TEMPLATE_VERSION, type EventNotice, noticeText } from "@/lib/event-notifications";
+import { emailOf } from "@/server/community-alerts.server";
 import { sendResendEmail, resendConfigured } from "@/server/email.server";
 
 type DbError = { code?: string; message?: string } | null;
@@ -71,12 +72,6 @@ function reviewNotice(input: { title: string; reviewHref: string }): EventNotice
     kumoji: true,
     mood: "warm",
   };
-}
-
-async function memberEmail(userId: string) {
-  const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
-  if (error) return null;
-  return data.user?.email ?? null;
 }
 
 async function claimAndFinish(
@@ -294,7 +289,7 @@ export async function runEventReviewNotifications(now = new Date()) {
         timezone: event.timezone,
         notice,
       });
-      const email = await memberEmail(userId);
+      const email = await emailOf(userId);
       await deliverReview({
         channel: "email",
         recipientUserId: userId,
