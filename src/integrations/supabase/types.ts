@@ -2362,7 +2362,6 @@ export type Database = {
         Returns: string
       }
       member_badges: { Args: { _member_id: string }; Returns: Json }
-      member_badges_batch: { Args: { _member_ids: string[] }; Returns: Json }
       my_credit_history: {
         Args: { _before_created?: string; _before_id?: string; _limit?: number }
         Returns: {
