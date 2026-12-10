@@ -125,6 +125,7 @@ export function EventCard({ event, rsvp, seriesLabel }: { event: EventRow; rsvp?
     <Link
       to="/events/$eventId"
       params={{ eventId: event.id }}
+      {...(live ? { hash: "room" } : {})}
       className={cn(
         "discovery-card group flex min-h-44 flex-col rounded-2xl border p-4",
         TYPE_TINT[event.event_type],
@@ -175,6 +176,7 @@ export function FeaturedEvent({ event, rsvp }: { event: EventRow; rsvp?: string 
       <Link
         to="/events/$eventId"
         params={{ eventId: event.id }}
+        {...(live ? { hash: "room" } : {})}
         className="absolute inset-0 z-0 rounded-[inherit]"
         aria-label={event.title}
       />
@@ -204,7 +206,7 @@ export function FeaturedEvent({ event, rsvp }: { event: EventRow; rsvp?: string 
           </div>
           <div className="relative z-10 flex flex-wrap items-center gap-3 pt-1">
             <Button asChild className="min-h-10 rounded-full bg-golden px-6 text-brown hover:bg-golden/90">
-              <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp, live)}</Link>
+              <Link to="/events/$eventId" params={{ eventId: event.id }} {...(live ? { hash: "room" } : {})}>{subscribeLabel(event, rsvp, live)}</Link>
             </Button>
             <EventInviteChip event={event} label="Invite a friend" dark />
           </div>
@@ -232,6 +234,7 @@ export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; 
       <Link
         to="/events/$eventId"
         params={{ eventId: event.id }}
+        {...(live ? { hash: "room" } : {})}
         className="absolute inset-0 z-0 rounded-[inherit]"
         aria-label={event.title}
       />
@@ -260,7 +263,7 @@ export function ComingSoonCard({ event, rsvp, seriesLabel }: { event: EventRow; 
           <p className="mr-auto text-xs text-muted-foreground">{spotsText(event)}</p>
           <EventInviteChip event={event} />
           <Button asChild className="min-h-10 rounded-full bg-sage-deep px-5 text-cream hover:bg-sage-dark">
-            <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp, live)}</Link>
+            <Link to="/events/$eventId" params={{ eventId: event.id }} {...(live ? { hash: "room" } : {})}>{subscribeLabel(event, rsvp, live)}</Link>
           </Button>
         </div>
       </div>
@@ -277,6 +280,7 @@ export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
       <Link
         to="/events/$eventId"
         params={{ eventId: event.id }}
+        {...(live ? { hash: "room" } : {})}
         className="absolute inset-0 z-0 rounded-[inherit]"
         aria-label={event.title}
       />
@@ -312,7 +316,7 @@ export function EventListRow({ event, rsvp, seriesLabel }: { event: EventRow; rs
             <RsvpBadge status={rsvp} />
             <EventInviteChip event={event} />
             <Button asChild className="min-h-10 rounded-full bg-sage-deep px-5 text-cream hover:bg-sage-dark">
-              <Link to="/events/$eventId" params={{ eventId: event.id }}>{subscribeLabel(event, rsvp, live)}</Link>
+              <Link to="/events/$eventId" params={{ eventId: event.id }} {...(live ? { hash: "room" } : {})}>{subscribeLabel(event, rsvp, live)}</Link>
             </Button>
           </div>
         </div>

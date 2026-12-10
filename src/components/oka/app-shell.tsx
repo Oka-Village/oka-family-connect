@@ -157,7 +157,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return count ?? 0;
     },
     enabled: Boolean(profile),
-    refetchOnWindowFocus: true,
+    staleTime: 2 * 60_000,
+    refetchOnWindowFocus: false,
   });
   const unreadCount = unreadQuery.data ?? 0;
   const { data: suspended } = useQuery({
@@ -168,7 +169,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return Boolean(data);
     },
     enabled: Boolean(profile),
-    refetchOnWindowFocus: true,
+    staleTime: 2 * 60_000,
+    refetchOnWindowFocus: false,
   });
   const items = [
     ...NAV_ITEMS,
@@ -179,6 +181,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoading && profile && !profile.onboarded_at && access.fullAccess) {
       navigate({ to: "/onboarding", replace: true });
+      return;
+    }
+    if (!isLoading && profile && profile.onboarded_at && !profile.arrival_completed_at && access.fullAccess) {
+      navigate({ to: "/arrival", replace: true });
     }
   }, [isLoading, profile, navigate, access.fullAccess]);
 

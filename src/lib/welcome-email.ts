@@ -8,6 +8,9 @@ export const WELCOME_EVENTS_URL = "https://www.oneworldfamily.app/events";
 export const WELCOME_GUY_EMAIL = "guy@okavillage.com";
 /** Optional one-on-one welcome talk booking (Guy). Shared by Home and Profile CTAs. */
 export const WELCOME_TALK_URL = "https://cal.com/guy-oka/welcome-talk";
+/** Community announcements WhatsApp group (events + live-session reminders). */
+export const ANNOUNCEMENT_WHATSAPP_URL =
+  "https://chat.whatsapp.com/K5sToBnNEUNIpKNvClNrJB?s=cl&p=i&mlu=0&ilr=4";
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

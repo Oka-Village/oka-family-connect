@@ -11,8 +11,11 @@ import { saveReturnTo } from "@/lib/join-link";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+    // The root MembershipBoundary already confirms the session with the server;
+    // the stored session is enough here and keeps page changes instant.
+    const { data: { session } } = await supabase.auth.getSession();
+    const data = { user: session?.user ?? null };
+    if (!data.user) {
       const next = location.href.startsWith("/") ? location.href.split("#")[0] ?? location.pathname : location.pathname;
       saveReturnTo(next);
       throw redirect({ to: "/" });
@@ -25,8 +28,8 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthenticatedLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  // Onboarding is a full-bleed experience: no navigation around it.
-  if (pathname.startsWith("/onboarding")) {
+  // Onboarding and arrival are full-bleed experiences: no navigation around them.
+  if (pathname.startsWith("/onboarding") || pathname.startsWith("/arrival")) {
     return <Outlet />;
   }
 
