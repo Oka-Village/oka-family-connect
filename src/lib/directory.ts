@@ -36,14 +36,16 @@ export async function fetchDirectoryPage(filters: DirectoryFilters, cursor: Dire
   const q = safe(filters.q);
   const loc = safe(filters.location);
   const { data, error } = await supabase.rpc("list_directory_members", {
-    _q: q || null,
-    _location: loc || null,
-    _intention: filters.intention || null,
-    _badge: filters.badge || null,
+    ...(q ? { _q: q } : {}),
+    ...(loc ? { _location: loc } : {}),
+    ...(filters.intention ? { _intention: filters.intention } : {}),
+    ...(filters.badge ? { _badge: filters.badge } : {}),
     _limit: DIRECTORY_PAGE_SIZE,
-    _cursor_rank: cursor?.crest_rank ?? null,
-    _cursor_created_at: cursor?.created_at ?? null,
-    _cursor_id: cursor?.id ?? null,
+    ...(cursor ? {
+      _cursor_rank: cursor.crest_rank,
+      _cursor_created_at: cursor.created_at,
+      _cursor_id: cursor.id,
+    } : {}),
   });
   if (error) throw error;
 

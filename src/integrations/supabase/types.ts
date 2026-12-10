@@ -2353,6 +2353,28 @@ export type Database = {
       is_event_manager: { Args: { _event_id: string }; Returns: boolean }
       is_full_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      list_directory_members: {
+        Args: {
+          _badge?: string
+          _cursor_created_at?: string
+          _cursor_id?: string
+          _cursor_rank?: number
+          _intention?: string
+          _limit?: number
+          _location?: string
+          _q?: string
+        }
+        Returns: {
+          badges: Json
+          created_at: string
+          crest_rank: number
+          display_name: string
+          id: string
+          intentions: string[]
+          location: string
+          photo_url: string
+        }[]
+      }
       mark_event_rsvps_awaiting_reconfirmation: {
         Args: { _event_id: string }
         Returns: number
