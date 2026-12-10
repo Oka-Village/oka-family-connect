@@ -22,7 +22,7 @@ export function MemberAvatar({
   name?: string | null | undefined;
   className?: string;
   /** When set, shows pod sage ring and strongest crest on the avatar. */
-  badges?: MemberBadgeSignals | null;
+  badges?: MemberBadgeSignals | null | undefined;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const photo = src && failed !== src ? (

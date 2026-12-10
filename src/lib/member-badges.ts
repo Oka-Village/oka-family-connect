@@ -60,20 +60,20 @@ export function strongestCrest(signals: MemberBadgeSignals): MemberBadgeId | nul
 export function parseMemberBadgeSignals(value: unknown): MemberBadgeSignals | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
-  const practice = row.practice_count;
+  const practice = row["practice_count"];
   if (
-    typeof row.pod_member !== "boolean" ||
-    typeof row.lifetime_member !== "boolean" ||
-    typeof row.vetted_facilitator !== "boolean" ||
+    typeof row["pod_member"] !== "boolean" ||
+    typeof row["lifetime_member"] !== "boolean" ||
+    typeof row["vetted_facilitator"] !== "boolean" ||
     typeof practice !== "number" ||
     !Number.isFinite(practice)
   ) {
     return null;
   }
   return {
-    pod_member: row.pod_member,
-    lifetime_member: row.lifetime_member,
-    vetted_facilitator: row.vetted_facilitator,
+    pod_member: row["pod_member"],
+    lifetime_member: row["lifetime_member"],
+    vetted_facilitator: row["vetted_facilitator"],
     practice_count: Math.max(0, Math.floor(practice)),
   };
 }

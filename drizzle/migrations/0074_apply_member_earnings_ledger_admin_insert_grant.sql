@@ -1,0 +1,1 @@
+GRANT INSERT ON public.member_earnings_ledger TO authenticated;
