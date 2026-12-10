@@ -2353,6 +2353,28 @@ export type Database = {
       is_event_manager: { Args: { _event_id: string }; Returns: boolean }
       is_full_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      list_directory_members: {
+        Args: {
+          _badge?: string
+          _cursor_created_at?: string
+          _cursor_id?: string
+          _cursor_rank?: number
+          _intention?: string
+          _limit?: number
+          _location?: string
+          _q?: string
+        }
+        Returns: {
+          badges: Json
+          created_at: string
+          crest_rank: number
+          display_name: string
+          id: string
+          intentions: string[]
+          location: string
+          photo_url: string
+        }[]
+      }
       mark_event_rsvps_awaiting_reconfirmation: {
         Args: { _event_id: string }
         Returns: number
@@ -2363,28 +2385,6 @@ export type Database = {
       }
       member_badges: { Args: { _member_id: string }; Returns: Json }
       member_badges_batch: { Args: { _member_ids: string[] }; Returns: Json }
-      list_directory_members: {
-        Args: {
-          _q?: string | null
-          _location?: string | null
-          _intention?: string | null
-          _badge?: string | null
-          _limit?: number
-          _cursor_rank?: number | null
-          _cursor_created_at?: string | null
-          _cursor_id?: string | null
-        }
-        Returns: {
-          id: string
-          display_name: string | null
-          photo_url: string | null
-          location: string | null
-          intentions: string[] | null
-          created_at: string
-          crest_rank: number
-          badges: Json
-        }[]
-      }
       my_credit_history: {
         Args: { _before_created?: string; _before_id?: string; _limit?: number }
         Returns: {
