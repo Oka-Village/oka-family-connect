@@ -490,6 +490,7 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
   const { data: me } = useCurrentUserId();
   const [term, setTerm] = useState("");
   const [adjusting, setAdjusting] = useState<string | null>(null);
+  const [adjustingBalance, setAdjustingBalance] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [accessing, setAccessing] = useState<string | null>(null);
   const [shown, setShown] = useState(25);
@@ -662,11 +663,22 @@ function MembersSection({ viewerIsAdmin }: { viewerIsAdmin: boolean }) {
                   </Button>
                   <Button size="sm" variant="outline" className="rounded-full" onClick={() => setAccessing(p.id)}>Trial & access</Button>
                   <Button size="sm" variant="outline" className="rounded-full" onClick={() => setAdjusting(adjusting === p.id ? null : p.id)}>Adjust credits</Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full"
+                    disabled={self}
+                    title={self ? "You can't adjust your own earnings balance" : undefined}
+                    onClick={() => setAdjustingBalance(adjustingBalance === p.id ? null : p.id)}
+                  >
+                    Adjust balance
+                  </Button>
                   <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEditing(editing === p.id ? null : p.id)}>Edit profile</Button>
                   {!self && <AdminSuspendMember userId={p.id} suspended={Boolean(suspendedIds?.has(p.id))} />}
                   {!self && <AdminDeleteMember userId={p.id} name={p.display_name} />}
                 </div>
                 {adjusting === p.id && <AdjustCredits userId={p.id} onDone={() => setAdjusting(null)} />}
+                {adjustingBalance === p.id && <AdjustBalance userId={p.id} memberName={p.display_name} onDone={() => setAdjustingBalance(null)} />}
                 {editing === p.id && <AdminEditProfile userId={p.id} onDone={() => setEditing(null)} />}
                 {accessing === p.id && <AdminTrialDialog userId={p.id} name={p.display_name} trialStartedAt={p.trial_started_at} trialEndsAt={p.trial_ends_at} complimentaryAccess={p.complimentary_access} open onOpenChange={(open) => { if (!open) setAccessing(null); }} />}
               </>}
@@ -709,7 +721,200 @@ function AdjustCredits({ userId, onDone }: { userId: string; onDone: () => void 
       <Input type="number" step={1} placeholder="+2 or -1" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-28 rounded-full" />
       <Input placeholder="Note shown to the member" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className="min-w-56 flex-1 rounded-full" />
       <Button type="submit" size="sm" className="rounded-full" disabled={busy}>Record</Button>
+      <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={onDone} disabled={busy}>Close</Button>
     </form>
+  );
+}
+
+type BalanceLedgerRow = {
+  id: string;
+  kind: string;
+  amount_cents: number;
+  description: string;
+  reference_code: string;
+  period_month: string;
+  created_at: string;
+};
+
+function formatBalanceCents(cents: number) {
+  const sign = cents < 0 ? "-" : "";
+  return `${sign}$${(Math.abs(cents) / 100).toFixed(2)}`;
+}
+
+function balanceKindLabel(kind: string) {
+  if (kind === "advance") return "Advance";
+  if (kind === "deduction") return "Deduction";
+  if (kind === "credit") return "Credit";
+  return kind;
+}
+
+function AdjustBalance({ userId, memberName, onDone }: { userId: string; memberName: string | null; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [kind, setKind] = useState<"advance" | "deduction">("advance");
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const history = useQuery({
+    queryKey: ["admin", "balance-ledger", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("member_earnings_ledger")
+        .select("id, kind, amount_cents, description, reference_code, period_month, created_at")
+        .eq("user_id", userId)
+        .in("kind", ["advance", "deduction", "credit"])
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return (data ?? []) as BalanceLedgerRow[];
+    },
+  });
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const cents = Math.round(parseFloat(amount) * 100);
+    if (!Number.isFinite(cents) || cents <= 0) {
+      toast.error("Please enter a valid positive dollar amount.");
+      return;
+    }
+    if (!note.trim()) {
+      toast.error("Please add a note explaining the adjustment.");
+      return;
+    }
+    setBusy(true);
+    const periodMonth = new Date().toISOString().slice(0, 7);
+    const { error } = await supabase.from("member_earnings_ledger").insert({
+      user_id: userId,
+      kind,
+      amount_cents: cents,
+      status: "approved",
+      period_month: periodMonth,
+      reference_code: kind === "advance" ? "MANUAL_ADVANCE" : "MANUAL_DEDUCTION",
+      description: note.trim().slice(0, 300),
+    });
+    setBusy(false);
+    if (error) {
+      toast.error(error.message || "Could not record balance adjustment.");
+      return;
+    }
+    toast.success(`Recorded $${(cents / 100).toFixed(2)} ${kind} for ${memberName || "member"}`);
+    setAmount("");
+    setNote("");
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["admin", "balance-ledger", userId] }),
+      qc.invalidateQueries({ queryKey: ["admin"] }),
+      qc.invalidateQueries({ queryKey: ["my-earnings"] }),
+      qc.invalidateQueries({ queryKey: ["earnings"] }),
+    ]);
+  }
+
+  return (
+    <div className="mt-4 w-full max-w-3xl rounded-2xl border border-border bg-card p-3 sm:p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-medium text-foreground">Adjust Balance</p>
+        <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={onDone} disabled={busy}>Close</Button>
+      </div>
+
+      <div className="mt-3 grid gap-4 md:grid-cols-2 md:items-start">
+        <form onSubmit={save} className="space-y-3">
+          <div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Action</p>
+            <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-muted/60 p-2 sm:flex-row">
+              <button
+                type="button"
+                aria-pressed={kind === "advance"}
+                onClick={() => setKind("advance")}
+                className={cn(
+                  "flex flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+                  kind === "advance" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className={cn("size-3.5 shrink-0 rounded-full border", kind === "advance" ? "border-primary bg-primary" : "border-border")} aria-hidden />
+                <span>
+                  <span className="block font-medium text-foreground">Advance</span>
+                  <span className="block text-xs text-muted-foreground">Cash given</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={kind === "deduction"}
+                onClick={() => setKind("deduction")}
+                className={cn(
+                  "flex flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+                  kind === "deduction" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className={cn("size-3.5 shrink-0 rounded-full border", kind === "deduction" ? "border-primary bg-primary" : "border-border")} aria-hidden />
+                <span>
+                  <span className="block font-medium text-foreground">Deduction</span>
+                  <span className="block text-xs text-muted-foreground">Unpaid fee</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor={`balance-amount-${userId}`} className="text-xs uppercase tracking-widest text-muted-foreground">Amount</label>
+            <Input
+              id={`balance-amount-${userId}`}
+              type="number"
+              step="0.01"
+              placeholder="$200.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              className="mt-2 max-w-40 rounded-2xl bg-muted/40"
+            />
+          </div>
+
+          <div>
+            <label htmlFor={`balance-note-${userId}`} className="text-xs uppercase tracking-widest text-muted-foreground">Note (shown on statement)</label>
+            <Input
+              id={`balance-note-${userId}`}
+              type="text"
+              placeholder="Cash advance for December"
+              maxLength={300}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              required
+              className="mt-2 rounded-2xl bg-muted/40"
+            />
+          </div>
+
+          <Button type="submit" className="rounded-full" disabled={busy}>{busy ? "Saving…" : "Save entry"}</Button>
+        </form>
+
+        <div className="min-w-0 border-t border-border pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">Recent balance adjustments</p>
+          <div className="mt-2 max-h-64 overflow-y-auto">
+            {history.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+            {history.isError && <p className="text-sm text-destructive">Could not load balance history.</p>}
+            {history.data && history.data.length === 0 && (
+              <p className="text-sm text-muted-foreground">No balance adjustments yet.</p>
+            )}
+            {history.data && history.data.length > 0 && (
+              <ul className="divide-y divide-border">
+                {history.data.map((row) => {
+                  const displayCents = row.kind === "credit" ? row.amount_cents : -row.amount_cents;
+                  return (
+                    <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-foreground">
+                          <span className="font-medium">{balanceKindLabel(row.kind)}</span>
+                          <span className="text-muted-foreground"> · {new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(row.created_at))}</span>
+                        </p>
+                        <p className="truncate text-muted-foreground">{row.description || row.reference_code}</p>
+                      </div>
+                      <p className="shrink-0 text-foreground">{formatBalanceCents(displayCents)}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
