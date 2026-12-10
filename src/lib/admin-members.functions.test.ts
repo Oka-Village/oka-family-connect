@@ -7,23 +7,29 @@ import {
   filterAdminMembers,
 } from "./admin-members.functions";
 
+const none = { pod_member: false, lifetime_member: false, vetted_facilitator: false, practice_count: 0 };
 const rows = [
-  { id: "1", display_name: "Zoe", email: "zoe@x.com" },
-  { id: "2", display_name: null, email: "shabana@y.com" },
-  { id: "3", display_name: "Anna", email: "anna@x.com" },
+  { id: "1", display_name: "Zoe", email: "zoe@x.com", created_at: "2026-11-01T00:00:00.000Z", badges: { ...none, practice_count: 30 } },
+  { id: "2", display_name: null, email: "shabana@y.com", created_at: "2026-12-01T00:00:00.000Z", badges: none },
+  { id: "3", display_name: "Anna", email: "anna@x.com", created_at: "2026-10-01T00:00:00.000Z", badges: { ...none, vetted_facilitator: true } },
+  { id: "4", display_name: "Ben", email: "ben@x.com", created_at: "2026-12-05T00:00:00.000Z", badges: { ...none, pod_member: true } },
 ];
 
 describe("filterAdminMembers", () => {
   it("finds members by email even without a name", () => {
     expect(filterAdminMembers(rows, "SHABANA", 0, 25).page.map((r) => r.id)).toEqual(["2"]);
   });
-  it("lists named members alphabetically, unnamed last", () => {
-    expect(filterAdminMembers(rows, "", 0, 25).page.map((r) => r.id)).toEqual(["3", "1", "2"]);
+  it("sorts badge-first then newest within a crest tier", () => {
+    expect(filterAdminMembers(rows, "", 0, 25).page.map((r) => r.id)).toEqual(["3", "4", "1", "2"]);
+  });
+  it("filters by badge chip using earned-badge rules", () => {
+    expect(filterAdminMembers(rows, "", 0, 25, "pod_member").page.map((r) => r.id)).toEqual(["4"]);
+    expect(filterAdminMembers(rows, "", 0, 25, "practice_30").page.map((r) => r.id)).toEqual(["1"]);
   });
   it("pages beyond the first batch", () => {
     const r = filterAdminMembers(rows, "", 2, 2);
-    expect(r.page.map((x) => x.id)).toEqual(["2"]);
-    expect(r.total).toBe(3);
+    expect(r.page.map((x) => x.id)).toEqual(["1", "2"]);
+    expect(r.total).toBe(4);
   });
 });
 
