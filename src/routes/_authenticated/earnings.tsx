@@ -306,6 +306,40 @@ function EarningsPage() {
               <p className="text-sm text-muted-foreground">
                 Net balance = approved earnings + credits − advances − deductions − previous payouts.
               </p>
+              {(() => {
+                const advancesCents = data.statement.filter((row) => row.kind === "advance").reduce((total, row) => total + row.cents, 0);
+                const deductionsCents = data.statement.filter((row) => row.kind === "deduction").reduce((total, row) => total + row.cents, 0);
+                const loggedEarlierCents = advancesCents + deductionsCents;
+                return (
+                  <div className="mt-4">
+                    <p className="text-xs uppercase tracking-widest text-muted-foreground">How payout day works</p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center">
+                      <div className="rounded-2xl bg-sage-light/70 p-4">
+                        <p className="text-xs uppercase tracking-widest text-muted-foreground">Earned</p>
+                        <p className="mt-1 font-serif text-2xl tabular-nums text-foreground">{formatCents(data.earnedCents)}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Events + referrals</p>
+                      </div>
+                      <p className="hidden text-center text-lg text-primary sm:block" aria-hidden>−</p>
+                      <div className="rounded-2xl bg-accent p-4">
+                        <p className="text-xs uppercase tracking-widest text-muted-foreground">Advances &amp; deductions</p>
+                        <p className="mt-1 font-serif text-2xl tabular-nums text-foreground">{formatCents(loggedEarlierCents)}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Logged earlier</p>
+                      </div>
+                      <p className="hidden text-center text-lg text-primary sm:block" aria-hidden>=</p>
+                      <div className="rounded-2xl bg-primary p-4 text-primary-foreground">
+                        <p className="text-xs uppercase tracking-widest text-primary-foreground/80">{data.balance.title}</p>
+                        <p className="mt-1 font-serif text-2xl tabular-nums">{formatSigned(data.balance.cents)}</p>
+                        <p className="mt-1 text-xs text-primary-foreground/80">After offsets</p>
+                      </div>
+                    </div>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      {data.balance.tone === "offset"
+                        ? "Remaining advance or deduction carries forward and keeps offsetting future earnings until the balance settles."
+                        : "If earnings are lower than advances or deductions, the remaining amount rolls into later months until it reaches zero."}
+                    </p>
+                  </div>
+                );
+              })()}
               {data.statement.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">No advances, deductions, or credits yet.</p>
               ) : (
