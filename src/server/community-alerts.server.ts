@@ -13,6 +13,7 @@ import {
   type PaymentFacts,
 } from "@/lib/community-notifications";
 import { firstNameFromDisplayName, type EventNotice } from "@/lib/event-notifications";
+import { preferNotificationEmail } from "@/lib/notification-email";
 import { sendResendEmail } from "@/server/email.server";
 import { sendWelcomeEmailToMember } from "@/server/welcome-mail.server";
 import { sendSlackEventAlert } from "@/server/slack.server";
@@ -35,7 +36,11 @@ async function completedSignupProfile(userId: string) {
   return { name, createdAt: row.created_at ?? new Date().toISOString() };
 }
 
+/** Resend recipient: profiles.notification_email when valid, else Auth login email. */
 export async function emailOf(userId: string) {
+  const { data: profile } = await db().from("profiles").select("notification_email").eq("id", userId).maybeSingle();
+  const override = preferNotificationEmail((profile as { notification_email?: string | null } | null)?.notification_email);
+  if (override) return override;
   const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
   return error ? null : data.user?.email ?? null;
 }
