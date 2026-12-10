@@ -2361,7 +2361,6 @@ export type Database = {
         Args: { _letter_id: string; _recipient_id: string }
         Returns: string
       }
-      member_badges: { Args: { _member_id: string }; Returns: Json }
       my_credit_history: {
         Args: { _before_created?: string; _before_id?: string; _limit?: number }
         Returns: {
